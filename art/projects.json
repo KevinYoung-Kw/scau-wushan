@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "version": "8977093035a055783eea8823f03bfeb0ee4a85280da5ca02f7fb172539073515",
+  "version": "2b1522d856d39957b03cc43d6ac168788ed1ac590b13da3dfba8b712f23a3f96",
   "root": "src/districts",
   "counts": {
     "districts": 10,
-    "projects": 26,
-    "files": 365,
+    "projects": 32,
+    "files": 391,
     "previews": 5,
     "byEvidence": {
       "site": 12,
       "revision": 4,
       "export": 0,
-      "sha256": 6
+      "sha256": 18
     }
   },
-  "fingerprint": "de9faa1e5e47e3cda28441cf0afb309127c11393793347dac84129c3de2b62cf",
+  "fingerprint": "9ba8ca64ac9502f48c7c40137e524b6e495743613c4921750cf302e275776a6d",
   "projects": [
     {
       "id": "project.root",
@@ -473,6 +473,123 @@
       "matches": []
     },
     {
+      "id": "project.history.art_college",
+      "directory": "src/districts/history/art_college",
+      "name": "艺术学院 · 二十四号楼",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/history/art_college/README.md",
+          "id": "art.716ab1f2afbedb9eaebc3a31",
+          "bytes": 1429,
+          "sha256": "4b54c81dc828705bf16faaab904c4985e8a5f1bf5fa49ced7bdf56b68443f67d"
+        },
+        {
+          "path": "src/districts/history/art_college/assembly-inputs.json",
+          "id": "art.30a88a580979729f54e0867c",
+          "bytes": 196,
+          "sha256": "b973c52356c007351fb4d2b485c6c7ec10182aa411462a1ed7ba4ba75c03eeee"
+        },
+        {
+          "path": "src/districts/history/art_college/build_r2.py",
+          "id": "art.486628bed6547127ef8ca1f1",
+          "bytes": 23120,
+          "sha256": "bf691ba5f35c6df8980edcb00b33e617cee51862a9117a402bc2e5c9f5401a87"
+        },
+        {
+          "path": "src/districts/history/art_college/campus.py",
+          "id": "art.f3e6dff2759cbfb243443253",
+          "bytes": 7056,
+          "sha256": "6c6929523217e29ed3f213810d8b6fcc86d99a0a0c3d6fbdbf7748c9627be74a"
+        },
+        {
+          "path": "src/districts/history/art_college/geometry.py",
+          "id": "art.9d09312f3c71ac8c1c98b984",
+          "bytes": 63790,
+          "sha256": "2619b41e3f76a510f9d1a99e5678642a22a00e45ac208b28098a5230c75b4f8c"
+        },
+        {
+          "path": "src/districts/history/art_college/inscriptions.json.gz",
+          "id": "art.a6810e683ae60da9cff02e62",
+          "bytes": 67021,
+          "sha256": "e44f5933e20447ad2b3092442debd184a3fb605940e76123ade19338475c209e"
+        },
+        {
+          "path": "src/districts/history/art_college/interior_geometry.py",
+          "id": "art.ddc018ec103c8ae9e073faa7",
+          "bytes": 48979,
+          "sha256": "4a0c5c9cd0706fc0b984ae70fecd82e1cbc45540309e08c7d700b123291ce4b6"
+        },
+        {
+          "path": "src/districts/history/art_college/interior_params.py",
+          "id": "art.b73930987832b1bcd0736261",
+          "bytes": 15593,
+          "sha256": "aac41401bd8000081f3be758afaf5a5ff026f5b5c388e69407c5d5ea37b99f26"
+        },
+        {
+          "path": "src/districts/history/art_college/params.py",
+          "id": "art.4c631b50d6ed431eb11aa485",
+          "bytes": 15809,
+          "sha256": "14ec59917e8942f7352a4edf9ca5f50f150eb78ee3a4f8080cbaabf2556e4e09"
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.art24",
+          "site": "history-art-college-24",
+          "path": "src/districts/history/art_college/campus.py",
+          "via": "sha256",
+          "sourceHash": "dd59be24decc467349d24adf635362efa5a3079e454dfe5fd3bf3418fcd9e6b5",
+          "basis": "ordered",
+          "inputs": [
+            "src/districts/history/art_college/geometry.py",
+            "src/districts/history/art_college/params.py",
+            "src/districts/history/art_college/interior_geometry.py",
+            "src/districts/history/art_college/interior_params.py",
+            "src/districts/history/art_college/campus.py",
+            "src/districts/history/art_college/inscriptions.json.gz"
+          ],
+          "manifest": "src/districts/history/art_college/assembly-inputs.json"
+        }
+      ]
+    },
+    {
+      "id": "project.history.buildings",
+      "directory": "src/districts/history/buildings",
+      "name": "历史建筑区 · 公共管理学院",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/history/buildings/LS-017.glb.xz",
+          "id": "art.d79e076d8f150d67e74ba2f0",
+          "bytes": 258424,
+          "sha256": "3c64c563a836bcfe766d82bbd5aa5f148ee6df761ce294cfca6f0e1157498c94",
+          "unpacked": {
+            "bytes": 3811488,
+            "sha256": "995e1855dc5e11045abee6f169387311c9c2e90a5f9c3d9b6f0818a1a8291e4f"
+          }
+        },
+        {
+          "path": "src/districts/history/buildings/README.md",
+          "id": "art.9596a66c14597ee1862fb5af",
+          "bytes": 650,
+          "sha256": "028a9d769142833884f4d931f5ea51f8add3c466d5c5205b53dbdde384ac630c"
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.ls017",
+          "site": "history-ls017",
+          "path": "src/districts/history/buildings/LS-017.glb.xz",
+          "via": "sha256",
+          "sourceHash": "995e1855dc5e11045abee6f169387311c9c2e90a5f9c3d9b6f0818a1a8291e4f",
+          "basis": "glb"
+        }
+      ]
+    },
+    {
       "id": "project.history",
       "directory": "src/districts/history",
       "name": "历史建筑区",
@@ -655,6 +772,149 @@
       "matches": []
     },
     {
+      "id": "project.huashan.buildings",
+      "directory": "src/districts/huashan/buildings",
+      "name": "华山 · 教学楼、学院与音乐楼",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/huashan/buildings/HS-029.glb.xz",
+          "id": "art.d3277c960e0c181d5c03d819",
+          "bytes": 134272,
+          "sha256": "a4d1d03bced1b88f7d87db07530d43f39c3a1b149b04bf4a1a196da1578c1e87",
+          "unpacked": {
+            "bytes": 1517868,
+            "sha256": "171ec3891e2a04a3645d3fbc68035483e6b867793c1e96c78b7ea9827cd63ac4"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-030.glb.xz",
+          "id": "art.7b76f882a4d6904826d39bba",
+          "bytes": 1139996,
+          "sha256": "e9ba1f0942ddbbc5ac5f741d938e32ebcf93846ad34443d44ee4b1db749888b1",
+          "unpacked": {
+            "bytes": 3544648,
+            "sha256": "0ef011fd58fad0d9a3b152e7a7968ee0a928371c2409c022378fd342a096a6b6"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-031.glb.xz",
+          "id": "art.089bcd996e4c7090aaae0a95",
+          "bytes": 963272,
+          "sha256": "828217858aff25561a081907478eb5f54719242873b117be0e5c267f802a56df",
+          "unpacked": {
+            "bytes": 5059900,
+            "sha256": "b8582307b10a9fa254326ba785612cf68c967b0f8bfd53e1e206644d57d215bc"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-032.glb.xz",
+          "id": "art.ffcbef540b219601c160b344",
+          "bytes": 376668,
+          "sha256": "6f8027a530d42c6695186a6c1b8cf8bbe0dccf9b3cb5429c44c3e7c46cf335d3",
+          "unpacked": {
+            "bytes": 6060816,
+            "sha256": "007541905d4ea9f5ea471ce40b50d96bdd3db8f112e96804900645013367fe9a"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-037.glb.xz",
+          "id": "art.4bb7882fcb631acd0aae7523",
+          "bytes": 743516,
+          "sha256": "d0f316d1917f7ed3dfb52509927bcfd3c8bb288e90569dd50b5f8cd2ff8ef141",
+          "unpacked": {
+            "bytes": 5756856,
+            "sha256": "ac7be28c6737f1c88f838aaee2afe05c9c7efc27eff8d5b65765338489258b0e"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-042.glb.xz",
+          "id": "art.a8c6d9d4fe31c5846f7537bf",
+          "bytes": 493944,
+          "sha256": "12c7bcda155f3d54c0630904cb741e86c34be0bc7d632548e224a215f2d9862a",
+          "unpacked": {
+            "bytes": 4494420,
+            "sha256": "25f97c72924775ed7b69c87bddbb2d107df181337839a96faa22fc323c3d1674"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/HS-053.glb.xz",
+          "id": "art.5b0a5e94a9f58333954bdd55",
+          "bytes": 3079952,
+          "sha256": "195d6e22054f30fbec328d7fd0e1d9d31b1c2e9d13b8fbd7f15a5e7854f2f39e",
+          "unpacked": {
+            "bytes": 5157460,
+            "sha256": "3c1b9c4189d7656a28cd932c14487c0d46f23a56ec007db41753a2498599d827"
+          }
+        },
+        {
+          "path": "src/districts/huashan/buildings/README.md",
+          "id": "art.17928d96a57bb5136c831a61",
+          "bytes": 2478,
+          "sha256": "c27dd8f668dbb5176ad1cedc3672a44abbdde626de58af000cf888401d73cd2e"
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.hs031",
+          "site": "huashan-hs031",
+          "path": "src/districts/huashan/buildings/HS-031.glb.xz",
+          "via": "sha256",
+          "sourceHash": "b8582307b10a9fa254326ba785612cf68c967b0f8bfd53e1e206644d57d215bc",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs032",
+          "site": "huashan-hs032",
+          "path": "src/districts/huashan/buildings/HS-032.glb.xz",
+          "via": "sha256",
+          "sourceHash": "007541905d4ea9f5ea471ce40b50d96bdd3db8f112e96804900645013367fe9a",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs042",
+          "site": "huashan-hs042",
+          "path": "src/districts/huashan/buildings/HS-042.glb.xz",
+          "via": "sha256",
+          "sourceHash": "25f97c72924775ed7b69c87bddbb2d107df181337839a96faa22fc323c3d1674",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs029",
+          "site": "huashan-hs029",
+          "path": "src/districts/huashan/buildings/HS-029.glb.xz",
+          "via": "sha256",
+          "sourceHash": "171ec3891e2a04a3645d3fbc68035483e6b867793c1e96c78b7ea9827cd63ac4",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs030",
+          "site": "huashan-hs030",
+          "path": "src/districts/huashan/buildings/HS-030.glb.xz",
+          "via": "sha256",
+          "sourceHash": "0ef011fd58fad0d9a3b152e7a7968ee0a928371c2409c022378fd342a096a6b6",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs037",
+          "site": "huashan-hs037",
+          "path": "src/districts/huashan/buildings/HS-037.glb.xz",
+          "via": "sha256",
+          "sourceHash": "ac7be28c6737f1c88f838aaee2afe05c9c7efc27eff8d5b65765338489258b0e",
+          "basis": "glb"
+        },
+        {
+          "id": "model.hs053",
+          "site": "huashan-hs053",
+          "path": "src/districts/huashan/buildings/HS-053.glb.xz",
+          "via": "sha256",
+          "sourceHash": "3c1b9c4189d7656a28cd932c14487c0d46f23a56ec007db41753a2498599d827",
+          "basis": "glb"
+        }
+      ]
+    },
+    {
       "id": "project.huashan.dorm_12_13",
       "directory": "src/districts/huashan/dorm_12_13",
       "name": "华山 12、13 栋与内院",
@@ -765,15 +1025,7 @@
           "sha256": "8b1f5576acebe4c2f6bd84b9752b979ad966b7caf90579c10e0b3ea22134516c"
         }
       ],
-      "matches": [
-        {
-          "id": "model.hs17",
-          "site": "huashan-dorm-12-13",
-          "path": "src/districts/huashan/dorm_12_13/six.py",
-          "via": "sha256",
-          "sourceHash": "f1fa92e575eb80f34683e451ae257ac6f8ee96be4678cc7ff8f766333decc7b2"
-        }
-      ]
+      "matches": []
     },
     {
       "id": "project.huashan",
@@ -1119,6 +1371,41 @@
       "matches": []
     },
     {
+      "id": "project.qilin_north.buildings",
+      "directory": "src/districts/qilin_north/buildings",
+      "name": "启林北 · 温氏综合训练馆",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/qilin_north/buildings/QB-020.glb.xz",
+          "id": "art.73279bb82b4ce6ba44c62685",
+          "bytes": 417804,
+          "sha256": "29d36e130b6bb9662f714876cf581b470849bc58e5bbe1169d323627a69bf9c8",
+          "unpacked": {
+            "bytes": 1008592,
+            "sha256": "fed57e8a33508b7bfcae792874485ca0c446d25d52e050b625a70030f7536006"
+          }
+        },
+        {
+          "path": "src/districts/qilin_north/buildings/README.md",
+          "id": "art.1bb9e7893148e9d54b51cf2d",
+          "bytes": 662,
+          "sha256": "b2043481c02feed1cfa3223565fbcc690bb8a88edc78552ac011026bcb4fc84b"
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.qb020",
+          "site": "qilin-north-qb020",
+          "path": "src/districts/qilin_north/buildings/QB-020.glb.xz",
+          "via": "sha256",
+          "sourceHash": "fed57e8a33508b7bfcae792874485ca0c446d25d52e050b625a70030f7536006",
+          "basis": "glb"
+        }
+      ]
+    },
+    {
       "id": "project.qilin_north",
       "directory": "src/districts/qilin_north",
       "name": "启林北",
@@ -1394,6 +1681,41 @@
           "site": "qilin-south-36",
           "path": "src/districts/qilin_south/dorm36.json",
           "via": "site"
+        }
+      ]
+    },
+    {
+      "id": "project.songshan.buildings",
+      "directory": "src/districts/songshan/buildings",
+      "name": "嵩山 · 生命科学学院",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/songshan/buildings/README.md",
+          "id": "art.c49c0acbb114121e14a55176",
+          "bytes": 625,
+          "sha256": "2b7e8754ad6aa6bd0ff6b9011adf5ab78185b8105236aa7fc949254e4d7e3a0a"
+        },
+        {
+          "path": "src/districts/songshan/buildings/SS-003.glb.xz",
+          "id": "art.9b0da87cae7e8801f7a6981c",
+          "bytes": 1889176,
+          "sha256": "7cb34d8cdb45d3162cfb808a28493854b559870cf5f26eb601adb897998beb54",
+          "unpacked": {
+            "bytes": 7095920,
+            "sha256": "31c28ac0db35e2bc23a3345059ae16f4f1a63bbb0f2b262f8cc66bc080b8fe63"
+          }
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.ss003",
+          "site": "songshan-ss003",
+          "path": "src/districts/songshan/buildings/SS-003.glb.xz",
+          "via": "sha256",
+          "sourceHash": "31c28ac0db35e2bc23a3345059ae16f4f1a63bbb0f2b262f8cc66bc080b8fe63",
+          "basis": "glb"
         }
       ]
     },
@@ -2381,6 +2703,59 @@
         }
       ],
       "matches": []
+    },
+    {
+      "id": "project.yanshan.buildings",
+      "directory": "src/districts/yanshan/buildings",
+      "name": "燕山 · 园艺学院与莘园饭堂",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/yanshan/buildings/README.md",
+          "id": "art.3555aca90fc9d33f3420128b",
+          "bytes": 928,
+          "sha256": "482230576423cb11342da988525940632dfdc4ef59dbb3e461314605a2714c11"
+        },
+        {
+          "path": "src/districts/yanshan/buildings/YS-002.glb.xz",
+          "id": "art.175082c795451335c6cd99a0",
+          "bytes": 372784,
+          "sha256": "13d3da8d09fff183d4e98a4363cf7931276e1f2f5124fb6fbcc0d2e6274de280",
+          "unpacked": {
+            "bytes": 4208496,
+            "sha256": "0ff567e38f187e461be4b8185da504540b427cba19e2bfcde84c6826c89b4ceb"
+          }
+        },
+        {
+          "path": "src/districts/yanshan/buildings/YS-008.glb.xz",
+          "id": "art.63aaab27a4a0fffd92c9e5fe",
+          "bytes": 1018920,
+          "sha256": "5fba5d06e5c208aacc6c18f3f2e6b1a985f0ed580cd3e3c8157cadb9319b71cf",
+          "unpacked": {
+            "bytes": 6941888,
+            "sha256": "5f404e266244b1fcc0b54e8e38e455f1f6108fde1b3387f4ee480df62de71dbe"
+          }
+        }
+      ],
+      "matches": [
+        {
+          "id": "model.ys002",
+          "site": "yanshan-ys002",
+          "path": "src/districts/yanshan/buildings/YS-002.glb.xz",
+          "via": "sha256",
+          "sourceHash": "0ff567e38f187e461be4b8185da504540b427cba19e2bfcde84c6826c89b4ceb",
+          "basis": "glb"
+        },
+        {
+          "id": "model.ys008",
+          "site": "yanshan-ys008",
+          "path": "src/districts/yanshan/buildings/YS-008.glb.xz",
+          "via": "sha256",
+          "sourceHash": "5f404e266244b1fcc0b54e8e38e455f1f6108fde1b3387f4ee480df62de71dbe",
+          "basis": "glb"
+        }
+      ]
     },
     {
       "id": "project.yanshan",
