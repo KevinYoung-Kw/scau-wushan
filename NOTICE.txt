@@ -1051,6 +1051,217 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 jackets.webp 为本机台独立生成的四格插画图集，使用 OpenAI 内置图像生成工具。机台为校园自制音游的美术与交互资产。设备比例参考 [SEGA 公布的双机规格](https://segaarcade.com/games/maimai-dx-twin) 和[公开设备图](https://gcis.nat.gov.tw/graphics/game_pic/295/game295d_040.pdf)。未使用原版游戏的图标、角色、谱面、程序或声音。
 
 
+# 应用空间与选装玩法
+
+宿主、构建器、图标和本次适配采用本仓库 MIT 许可。各项贡献按源文件与随附声明保留原作者和授权。点击客户端中的「GitHub」可以访问项目、源码与共建指南。
+
+- Qiongkura 的 [#49](https://github.com/KevinYoung-Kw/scau-wushan/pull/49) 与 [#62](https://github.com/KevinYoung-Kw/scau-wushan/pull/62) 合为[清运列车](convoy/NOTICE.md)。普通车辆、基础碰撞和垃圾桶留在校园，接桶、侧翻与乘桶随应用加载。
+- yc5991 的 [#54](https://github.com/KevinYoung-Kw/scau-wushan/pull/54) 提供[校园背包](bag/NOTICE.md)和[随身物品](carry/NOTICE.md)，[#55](https://github.com/KevinYoung-Kw/scau-wushan/pull/55) 提供[五山突围](breakout/NOTICE.md)。复用两者的物品规则和美术，重新设计应用入口、启停与空降体验。两个存档独立。
+- 双腕飞索沿用本仓库已有 MIT 实现与测试，可追溯到 KevinYoung-Kw 的 4fd2b85d。保留原装备偏好与挑战记录。
+
+仓库地址 https://github.com/KevinYoung-Kw/scau-wushan
+
+
+# 清运列车
+
+作者 Qiongkura。原始引擎代码、测试及本次适配采用 [MIT](../../LICENSE-MIT) 许可。
+
+- [#49 西北广场清运队](https://github.com/KevinYoung-Kw/scau-wushan/pull/49)，作者版本 `05388c1e7b7f6f7b42236a9c15139ca23c965387`。复用校园内已有的青柠清运车、分类桶、各车型挂点、倒车和救援。巡班车与四只专用桶保留为独立场景示例。
+- [#62 一人一桶](https://github.com/KevinYoung-Kw/scau-wushan/pull/62)，适配来源 `ebbbfcccf772920af72482ce73be5b6918a5c9d2`，后续按 [3046a61a](https://github.com/KevinYoung-Kw/scau-wushan/commit/3046a61a9a8e9c410444aecd5b5c27e92e224291) 补齐近身动作与乘桶的交接。采用敞口桶体、乘坐姿态、惯性、倾翻修正与联机乘桶机制。应用通过本机安装按需加载接桶及乘坐规则，适配新版动作控制、存档恢复、两端玩法协商和离场清理。
+
+[玩法与测试说明](../../docs/collection.md)。本应用没有另行引入模型、图片或音频。
+
+
+# 选装包航机素材
+
+下列资源均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 取得。
+
+- `commuter.glb` 来自 3DAssets.dev 的 [Twin Prop Commuter](https://3dassets.dev/assets/transport-collection-hd-twin-prop-commuter-1962f66e)。保留下载版本，原件 SHA-256 为 `be8ae85a46454a5f66f0f2d1780ad23a6604cb896efa1bd0cc55b6004b16d800`。涂装、板缝、螺旋桨动画和材质由玩法在运行时生成。
+- `metal_plate_02*.webp` 源自 Rob Tuytel 的 [Metal Plate 02](https://polyhaven.com/a/metal_plate_02)。采用漫反射、OpenGL 法线与粗糙度贴图，从 1K JPG 缩至 384 × 384 像素并转为 WebP。见 [Poly Haven 素材许可](https://polyhaven.com/license)。
+
+伞翼为程序生成的分舱网格，使用物品组件提供的[织物纹理](../carry/NOTICE.md)。校园地形、航拍、人物和道具的出处见基础版声明。
+
+
+# 校园随身物品
+
+下列资源均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 取得。GLB 文件保留下载版本。引擎在运行时调整比例、生成纹理坐标并替换材质，训练包另加提手、袋盖和缝边。
+
+- `hiking.glb` 来自 Quaternius 的 [Backpack](https://poly.pizza/m/2g9Jm7kvIU)。原件 SHA-256 为 `315a559dc389f0a3a98395222d56c2db45b4bd505c93db282c7e34011f6e5c0f`。
+- `duffel.glb` 来自 3DAssets.dev 的 [Duffel Bag](https://3dassets.dev/assets/backpacks-and-expedition-storage-duffel-bag-ff023cb1)。原件 SHA-256 为 `bb3752295493dc24af195b4954ac459ab1535ada2c62986faa8ab10ce2f52f1c`。
+- `denim.webp` 和 `denim_nor.webp` 采用 Greg Zaal、Rico Cilliers 的 [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) 漫反射与 OpenGL 法线贴图。
+- `stretch_poplin*.webp` 采用 colormass、Rico Cilliers 的 [Stretch Poplin](https://polyhaven.com/a/stretch_poplin) 漫反射、OpenGL 法线与粗糙度贴图。
+
+[Poly Haven 素材许可](https://polyhaven.com/license) 适用于原贴图。随包版本从 1K JPG 缩至 384 × 384 像素并转为 WebP。
+
+
+# 五山突围与共享物品
+
+玩法、物资、界面、角色与载具接入、航拍远景、路线构建及测试来自
+[yc5991 的 #55](https://github.com/KevinYoung-Kw/scau-wushan/pull/55)，
+固定版本 `cb355389eae125edd6d132f42644a03191bd3499`。
+库存、背包组件和旅行包渲染来自同一作者的
+[#54](https://github.com/KevinYoung-Kw/scau-wushan/pull/54)，
+固定版本 `2b91ba37b8a051cda75eb290ba2ada72be59c7c0`。
+代码遵循本仓 MIT 许可，保留各源件原有声明。
+
+本次适配将二者接入应用空间，复用校园引擎与同一个渲染器。
+路线与远景按当前地图重新生成，活动结束后还原校园存档、操作记录和动作控制器。
+航空器与金属材质见 [航机声明](../art/NOTICE.md)，旅行包模型和织物见
+[物品声明](../carry/NOTICE.md)。场地、人物、武器道具、音效与动作沿用校园对应许可。
+
+
+# 校园背包
+
+来源为 [yc5991 的 #54](https://github.com/KevinYoung-Kw/scau-wushan/pull/54) 提交 `2b91ba37b8a051cda75eb290ba2ada72be59c7c0`。按原 [MIT 许可](../../../LICENSE-MIT) 适配 `engine/src/systems/campusBag.ts`、`engine/src/app/backpack.ts`、`engine/tests/campus-bag*.test.ts`。物品、通用图标、容器和 [CC0 材质及模型](../carry/NOTICE.md) 由 `wushan.inventory` 提供。随身物品、储物柜和西湖采风所用的原创彩色图标已移到共享物品组件，和五山突围共用，遵循 MIT 许可。
+
+## 玩法声明
+
+在手机「应用空间」安装校园背包。在「补给点」搜索「相机」或「西湖」，选择「西湖 · 步桥北口」，用原地图导航或直接到达。站稳后点地名，取相机和胶卷。「全部拾取」会预先核对剩余格数和负重，放不下的物品会留在原地。在「背包」选胶片相机，取出、拍照和放下均沿用校园操作。胶卷可以打开相册，拍照不消耗胶卷。全校 19 个补给点，地库使用地图标记，食物和饮料按校园时间每天零点补充。储物柜可存放纪念物，背包限 12 格、12 公斤。
+
+背包沿用独立的本机进度 `wushan.campus.bag.1`。首次启用时如只有旧手机存档中的 `save.campusBag`，校验后迁移。重读普通校园进度不会回滚背包。停用和卸载保留进度，移除地面容器和交互。拍过的照片和已装备的校园物品继续由校园管理。独立对局与联机期间暂停背包。未引入默认背包、全局快捷键和旧市场界面。
+
+
+# 工坊动作 · HOLD
+
+`src/systems/clips/hold.generated.json` 收录四个 `wushan.motion.v1` 片段，采用角色坐标，+Y 向上、−Z 向前。每秒 30 次采样，帧数包含首尾两个采样点。
+
+| 键 | 动作 | 源区间（秒） | 时长（秒） | 帧数 | 行进或转角 |
+| --- | --- | --- | --- | --- | --- |
+| `turnL` | 原地左转 | 22.56667 – 23.86667 | 1.3 | 40 | +90° |
+| `turnR` | 原地右转，镜像左转 | 同上 | 1.3 | 40 | −90° |
+| `walk` | 步行一周期 | 6.9 – 7.96667 | 1.06667 | 33 | 1.31138 米 |
+| `run` | 快跑一周期 | 2.2 – 2.83333 | 0.63333 | 20 | 2.11336 米 |
+
+## 署名与许可
+
+[HOLD: Humanoid Omniskill Loco-manipulation Dataset](https://github.com/rai-opensource/hold)（2026），RAI Institute 与 Boston Dynamics 联合发布。表演者 Jonathan Foster。原始数据采用 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) 授权，发布方已对光学动捕进行运动学清理。五山引擎将所选片段裁切、降采样、重定向、对齐和量化，并对转向和循环做了下述调整。四段衍生动作保留 CC BY 4.0 署名和许可信息，编译脚本采用 MIT 许可。
+
+- 步行和转身取自 [Walk_Random_Speed_Transitions_Take_001.bvh](https://github.com/rai-opensource/hold/blob/f80b04d384d4ec8922c88deada878c88597a3cf9/data/bvh/100_percent_scale/Walk_Random_Speed_Transitions_Take_001.bvh)。
+- 快跑取自 [S0_sprint_0.bvh](https://github.com/rai-opensource/hold/blob/f80b04d384d4ec8922c88deada878c88597a3cf9/data/bvh/100_percent_scale/S0_sprint_0.bvh)。
+
+## 重建与播放
+
+从上述 GitHub 文件页下载原始文件，保留文件名并放在同一目录。两份 BVH 的首行应为 `HIERARCHY`。若拿到 HTML 页面或 Git LFS 指针，请重新取得文件内容。
+
+以下命令会覆盖 `hold.generated.json`，不支持只读的 `--check`。仅做复现比对时，在独立工作副本中运行并与原文件比较。安装项目依赖后，在仓库根目录执行，参数指向本地源文件目录。
+
+```sh
+node --import tsx scripts/avatar/clips/hold.ts /path/to/100_percent_scale
+```
+
+脚本校验两份文件的 SHA-256，使用 `loadTake` 和 `bakeClip` 将 Z 向上的源姿态转换为 17 个角色空间关节，检查输出结构、行进轴、足底参考点和拼接误差，然后重建 JSON。每个片段的 `source` 都保留原文件的固定版本链接、哈希、截取起点、署名和修改说明。项目不需在运行时读取原始 BVH。
+
+**转身**取自一次自然的两步换向。先转头、移重，左脚换位后右脚跟上。脚步较低，源接触推断有时把正在移动的脚也判为支撑脚。左转在第 11–22 帧释放左脚，第 28–37 帧释放右脚，按 0 起算。收尾姿态由起点和它的镜像平均得到，末帧套用四分之一圈旋转，消除骨盆水平净漂移。右转在矢状面镜像，同时互换关节、接触位与手指弯曲通道。
+
+`q` 已包含全部转角。`yaw` 记录骨盆相对首帧的偏航。单段播放时保持角色根朝向不动，接续下一段时将上一段净偏航加入根朝向一次。先左转再右转的接缝，按 17 个关节逐一比较，最大误差约 0.00492°。转身时 `travel` 为零，`root` 仅供查看源轨迹。
+
+**步行和快跑**各取一次同脚再次支撑的周期。以骨盆起止连线将行进方向转到 −Z，按目标腿长换算距离。读取两端各四个额外采样，跨缝混合相邻周期并重算髋高，保留快跑腾空高度。最终帧与起点具有相同的姿态、局部髋位和支撑标记，`travel` 累计行进距离。循环时只播放半开区间 `[0, duration)`，避免把首尾相同的姿态显示两次。
+
+接触位来自运动轨迹估计。鞋底高度使用踝下前后两个参考点，实际网格的鞋跟和鞋头形状会影响接地效果。地面适配和变速由调用方处理，详见[片段播放器与采样定义](clip-import.md)。
+
+
+# 人物工坊 · Quaternius 动作
+
+工坊从 `src/systems/clips/ual.generated.json` 读取六段 `wushan.motion.v1`。每段保留作者、许可、源文件 SHA-256、版本链接和原始动作名。运行时无需请求素材站，也无需分发整套人偶、贴图或 GLB。
+
+## 来源
+
+作者为 **Quaternius**。本次使用 [Universal Animation Library](https://github.com/tilakpatell/tilakverse-assets/tree/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/universal-animation-library) 和 [Universal Animation Library 2](https://github.com/tilakpatell/tilakverse-assets/tree/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/universal-animation-library-2) 的 `Unreal-Godot` 根运动版本。两份随包许可均标明 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)，可核对 [UAL1 许可](https://github.com/tilakpatell/tilakverse-assets/blob/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/universal-animation-library/License.txt) 和 [UAL2 许可](https://github.com/tilakpatell/tilakverse-assets/blob/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/universal-animation-library-2/License.txt)。此清单只覆盖本文件中的六段动作。
+
+| 本地输入 | SHA-256 |
+| --- | --- |
+| UAL1_RM.glb | `9caacb49bc1bf22457d9152288f2e5c37ff52e6546706bdf7755102108c55a53` |
+| UAL2_RM.glb | `a295ddb1fe171ed225517e88aa1baeaa3939cd00c775b39c75745c3e6a57060d` |
+| UAL1-License.txt、UAL2-License.txt（内容相同） | `d77329b05c4c206e76c83285ecdd1e5f2b3df2350ec80657ebdb5a706a0fc0de` |
+
+## 片段
+
+工坊的[移动动作注册表](../scripts/atelier/sources.ts)使用其中五段。`crouchIdle` 是备用的原地蹲姿，仅保存在生成文件中。当前工坊的 `crouch.deep` 使用 `crouch` 蹲走片段。
+
+采样率为 30 Hz，索引从 0 开始，含首尾两帧。表中距离为目标骨架每个完整周期双脚合计前进的距离。两个转身各自裁去了 2 秒原片中的尾部停顿。
+
+| 键 | 库 | 源动作 | 帧范围 | 时长（秒） | 前进（米） | 末帧相对转角 |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| walk | UAL2 | Walk_Fwd_Loop | 0–40 | 1.33333 | 1.31618 | 0° |
+| run | UAL1 | Jog_Fwd_Loop | 0–28 | 0.93333 | 4.87473 | 0° |
+| crouch | UAL1 | Crouch_Fwd_Loop | 0–60 | 2 | 1.46242 | 0° |
+| crouchIdle | UAL1 | Crouch_Idle_Loop | 0–88 | 2.93333 | 0 | 0° |
+| turnL | UAL1 | Turn90_L | 0–34 | 1.13333 | 0 | +90° |
+| turnR | UAL1 | Turn90_R | 0–30 | 1 | 0 | −90° |
+
+- 角色局部坐标采用 +Y 向上、−Z 向前。直行按完整周期的位移定向，消除了首帧左右髋扭角导致的侧漂。原地蹲姿与蹲走的首帧视线对齐。
+- `root` 记录源骨盆位移，`travel` 表示重定向后的平面路径，`hip` 是角色局部骨盆位置。保留 `yaw` 的自然超调。旋转已经写入关节，叠加下一次转身时只继承上一次落点及末帧角度。
+- 跑步保留原片的迈步节奏和腾空阶段，压缩骨盆起伏到约 11.8 厘米。按源脚踝、前脚掌的相对高度重算刚性鞋底的俯仰，再以双段腿长修正膝弯。调整头部俯仰并保留转头与侧倾。
+- `contact` 的低四位依次为左跟、左前掌、右跟、右前掌。支撑窗口按这六段动作的实际帧号标注。着地点的世界坐标由运行时控制，插值检查使用标准骨架和水平地面。
+
+## 复现
+
+以下命令会覆盖 `ual.generated.json`，不支持只读的 `--check`。仅做复现比对时，在独立工作副本中运行并与原文件比较。已有四个输入时，可将 `assets` 设为所在目录并跳过下载。在装好锁定依赖的项目根目录执行。
+
+```sh
+set -eu
+assets="$(mktemp -d)"
+base=https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/universal-animation-library
+for n in 1 2; do
+  suffix=""
+  if [ "$n" = 2 ]; then suffix=-2; fi
+  curl --fail --location --retry 3 "$base$suffix/License.txt" -o "$assets/UAL$n-License.txt"
+  curl --fail --location --retry 3 "$base$suffix/Unreal-Godot/UAL${n}_RM.glb" -o "$assets/UAL${n}_RM.glb"
+done
+node --import tsx scripts/avatar/clips/workshop.ts "$assets"
+shasum -a 256 src/systems/clips/ual.generated.json
+```
+
+编译器校验输入指纹，经 `loadTake`、`bakeClip` 和 `readClip` 处理，再用 `sampleClip` 对每个帧间隔做 16 等分插值，检查方向、转角、接地标记和鞋跟、鞋尖的最低点。全部通过后才写出 JSON。
+
+本版 JSON 为 150,372 字节，SHA-256 为 `22722c978e09c4d41a63e592a589117776737e2e93399a629b4be980e7371b54`。另用实际角色骨架驱动器按每帧间隔 64 等分抽查，共 17,926 个时点。最低鞋底标记高于地面 0.226 毫米。按左右两种顺序交替转身，每个衔接点前后的鞋跟、鞋尖位差均小于 0.05 毫米。
+
+
+# 100STYLE 直行动作
+
+[100STYLE Dataset](https://zenodo.org/records/8127870)（2022）由 Ian Mason、Sebastian Starke、Taku Komura 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。五山引擎节选了三个完整步态周期，做了重采样、骨架重定向、行进方向对齐、头颈姿态和足底接触修正、循环混合。各片段的 `source` 含原文件名、SHA-256、作者、许可、出处及修改说明。分发衍生动作时请保留这些署名和链接。
+
+## 播放
+
+[生成文件](../src/systems/clips/style100.generated.json) 包含三个 `wushan.motion.v1` 片段。世界坐标为 +Y 向上、−Z 前进，零相位都在左脚落地附近。每周期含左右各一步，30 Hz，末尾另存一帧用于衔接。
+
+| 键 | 原始 BVH | 60 Hz 起始帧，零基 | 30 Hz 间隔数 | 周期（秒） | 重定向后周期距离（米） | 原节奏速度（米/秒） |
+|---|---|---:|---:|---:|---:|---:|
+| walk | Neutral_FW.bvh | 572 | 40 | 1.33333 | 1.14694 | 0.86021 |
+| crouch | Crouched_FW.bvh | 5170 | 35 | 1.16667 | 0.79677 | 0.68295 |
+| run | Neutral_FR.bvh | 498 | 24 | 0.80000 | 1.39317 | 1.74147 |
+
+按世界中的实际行进距离驱动相位。若 `d` 是本帧角色实际向前移动的米数，采样时钟增加 `d * clip.duration / -clip.frames.at(-1)!.travel[1]` 秒。切换动作时可保留周期百分比。`root` 记录对齐后的源骨盆位移，`travel` 是角色腿长下的位移，控制器只计算一次平移。`hip` 含侧摆、起伏与周期内的前后加减速。
+
+## 动作观察
+
+三个周期在作者 [Frame_Cuts 有效区间](https://www.ianxmason.com/100style/) 内选取。按相邻两次左脚接触筛选，比较前后半段行进方向、胸口与视线朝向、切点两侧的关节角差。选中的慢跑有明显的曲肘摆臂，离地时间短。蹲行时上身前倾，平均髋高约 0.879 米，比普通走路低约 3 厘米。需要明显压低身形时，仍要单独处理深蹲姿态。
+
+下表的朝向旋转是把原 BVH 世界路径转到 −Z 所需的绕 +Y 旋转。俯角为用绑定姿态重定向后、混合和视线修正前的平均值，向下为正。头部沿局部 X 轴上抬固定角度，颈部取其 46%，保留演员的自然转动。
+
+| 动作 | 路径旋转 | 胸廓原俯角 | 头部原俯角 | 头部上抬 | 成片头部平均俯角 |
+|---|---:|---:|---:|---:|---:|
+| 走路 | +175.10° | 0.35° | 17.96° | 15° | 2.9° |
+| 蹲行 | +43.32° | 22.87° | 37.39° | 24° | 13.3° |
+| 慢跑 | +169.58° | 11.93° | 31.15° | 23° | 8.3° |
+
+在切点前后各取 6 个采样间隔，按相同相位混合相邻周期。脚跟和脚尖分别估算支撑，并对髋部做小幅水平修正。用默认人体和 `createClipPlayer` 逐帧测量，对连续两帧都有接触标记且距地小于 3 厘米的同一支撑点，计入 `travel` 后的平均帧间水平移动分别约 1.9、2.9、2.1 毫米。此数值针对平地、原步幅、全权重回放。
+
+## 复现
+
+从上方 Zenodo 记录下载 `100STYLE.zip`，保留原始字节。在仓库根目录安装锁定依赖后运行下列命令。先用 `--check` 将编译结果与仓内原有 JSON 比较。若出现差异，先核对输入、转换脚本和已提交版本。
+
+```sh
+src="$(mktemp -d)"
+unzip -j 100STYLE.zip 100STYLE/Neutral/Neutral_FW.bvh 100STYLE/Neutral/Neutral_FR.bvh 100STYLE/Crouched/Crouched_FW.bvh -d "$src"
+node --import tsx scripts/avatar/clips/atelierStyle100.ts "$src" --check
+```
+
+有意更新片段时，运行 `node --import tsx scripts/avatar/clips/atelierStyle100.ts "$src"` 会覆盖原有 JSON。提交前检查差异和工坊回放。
+
+脚本检查三个原文件的 SHA-256，按文件标注的 0.016667 秒定位起始帧，使用 `loadTake` 和 `bakeClip` 以 30 Hz 采样。编译时验证首尾姿态、髋部、手指和接触位完全相同，行进方向单调，无明显穿地或单帧关节跳变。
+
+
 ## 五山人物工坊
 
 学生身体的基础网格为 Mint 提供的 [Young Man in White T-Shirt](https://mint.gg/free-3d-models/young-man-in-white-t-shirt)，按 CC0 1.0 提供。
@@ -2517,7 +2728,7 @@ SOFTWARE.
 
 游历五山 · 动作与驾驶 / Movement and vehicle source materials
 https://github.com/KevinYoung-Kw/scau-wushan/tree/main/engine/next
-可编辑源件、改编记录与许可 / Source, changes and licences: ./motion/sources.86080025fb7e.zip
+可编辑源件、改编记录与许可 / Source, changes and licences: ./motion/sources.a384114d6a80.zip
 原始网格 / Corresponding source meshes (relative to play.html):
 fleet/licenses/bikes/engine/public/models/blue.glb.gz	models/blue.glb.f9fa8371728c.gz	f9fa8371728c262d2ef176000b21ad610955fd15d50d626c8d85480357f0549d
 fleet/licenses/bikes/engine/public/models/cycle.glb.gz	models/cycle.glb.047afff4ce52.gz	047afff4ce5296d39698b490efbf5ca0686f6e80e2a5fb846ac6a260e1dc86ff
