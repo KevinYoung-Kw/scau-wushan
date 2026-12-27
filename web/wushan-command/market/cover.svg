@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+ <defs>
+  <pattern id="grid" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#b1d9db" stroke-opacity=".14"/></pattern>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#152f3d"/><stop offset="1" stop-color="#07151d"/></linearGradient>
+  <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 3 5Z" fill="#94ecfa"/></marker>
+ </defs>
+ <rect width="800" height="450" fill="url(#bg)"/>
+ <path fill="#26566c" d="M552 0Q516 83 628 119T711 172T800 207V0Z"/>
+ <g stroke="#40616a" stroke-width="16" fill="none" opacity=".65">
+  <path d="M390 -25V117Q389 168 471 172L828 185M335 353 565 355Q657 351 656 456M518 -20V467M698 503 712 143M371 110 232 -16"/>
+ </g>
+ <g fill="#32616a" opacity=".63"><path d="M419 19h66v81h-66zm120 193h130v110h-43v-41h-87zm-115 0h66v98h-66zm302 0h99v71h-99zM549 377h67v88h-67z"/></g>
+ <rect width="800" height="450" fill="url(#grid)"/>
+ <g stroke="#9bdfe8" stroke-width="3" fill="#123041"><path d="m71 60 38 20v42l-38 20-38-20V80Z"/><path d="m46 111 21-29 19 27m-9-19 8-11 14 28M52 119h40" fill="none"/></g>
+ <g font-family="Microsoft YaHei, sans-serif"><text x="44" y="227" fill="#e3f5f8" font-size="67" letter-spacing="6" font-weight="600">五山兵棋</text>
+ <text x="48" y="286" fill="#9cd5de" font-size="29" letter-spacing="6">全校战役</text><text x="48" y="394" fill="#87b0be" font-size="19" letter-spacing="5">WUSHAN COMMAND</text></g>
+ <g stroke="#ffdb8b" fill="#182c36"><circle cx="518" cy="175" r="59" fill-opacity=".36"/><path d="m518 145 30 30-30 30-30-30Z" stroke-width="3"/></g>
+ <text x="518" y="184" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#ffe9ae">A</text>
+ <g stroke="#94ecfa" fill="none" stroke-width="4" stroke-dasharray="9 7" marker-end="url(#a)"><path d="M378 353H518V223"/><path d="M390 82V167H465"/></g>
+ <path stroke="#ff9782" stroke-width="4" stroke-dasharray="9 7" fill="none" d="m702 309 4-121-142-10"/>
+ <g stroke-width="3" stroke="#9eeffe" fill="#234e62"><rect x="352" y="338" width="51" height="29" rx="4"/><rect x="365" y="68" width="51" height="29" rx="4"/><path d="m354 340 47 25m-47 0 47-25m-34-269 47 24m-47 0 47-24" fill="none"/></g>
+ <path stroke="#ffa387" stroke-width="3" fill="#753629" d="m702 272 38 32-38 32-38-32z"/>
+</svg>

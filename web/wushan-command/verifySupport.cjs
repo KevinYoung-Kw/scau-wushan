@@ -1,0 +1,52 @@
+'use strict';
+const B=require('../engine/sim.cjs'),assert=require('node:assert/strict');
+const {airEffects}=require('./airSupport.js');
+const {accrueLines}=require('./fronts.js');
+const init=(mode='control')=>B.init({field:'campus',size:24,mode});
+const step=(s,n)=>{for(let i=0;i<n;i++)B.step(s,.05,false)};
+const drop=(s,t=0,zone=6,extra={})=>B.order(s,t,{mode:'air',air:2,action:'drop',ids:[t*24],zone,...extra});
+const s=init();
+for(const v of [-1,9,2.25,null,true,'1'])assert.equal(drop(s,0,v),0);
+assert.equal(drop(s,0,6,{air:1}),0);
+assert.equal(drop(s,0,6,{ids:[24]}),0);
+assert.equal(drop(s,0,6,{x:0,z:0,damage:1e9,cd:0}),1);
+assert.equal(drop(s,0,5),0);
+assert.equal(B.order(s,0,{mode:'air',air:2,ids:[0],action:'return'}),1);
+step(s,2);assert.equal(s.raids.length,0);
+assert.equal(drop(s),1);step(s,1);
+const r=s.raids[0];assert.equal(r.zone,6);assert.equal(r.done,false);
+assert.deepEqual(r.end.filter((v,i)=>i!==1),[s.zones[6].x,s.zones[6].z]);
+assert.equal(drop(s),0);
+const ours=B.perspective(s,0),theirs=B.perspective(s,1);
+assert.equal(ours.raids[0].start.length,3);assert(!('start' in theirs.raids[0]));
+assert(!('stop' in theirs.raids[0]));assert(theirs.air.every(a=>a.mode==='ready'));
+const ally=s.u[0],target=s.u[24],z=s.zones[6];
+for(const u of [target,ally])Object.assign(u,{x:z.x,z:z.z,safe:true,hp:115});
+step(s,89);assert.equal(target.hp,115);assert.equal(ally.hp,115);
+step(s,1);assert.equal(target.hp,5);assert.equal(ally.hp,115);assert.equal(z.closed,s.time+12);
+assert.equal(s.stats[0].drops,1);step(s,4);assert.equal(target.hp,5);assert.equal(drop(s),0);
+step(s,1410);assert.equal(drop(s),1);
+let clipped=0;
+for(const t of [0,1])for(let i=0;i<9;i++){
+ const w=init();
+ assert.equal(drop(w,t,i),1);
+ for(let k=0;k<1260&&!w.raids.some(v=>v.done);k++)B.step(w,.05,false);
+ const h=w.raids[0];assert(h?.done);
+ if(h.blocked){clipped++;assert(!w.zones[i].closed)}
+ else assert(w.zones[i].closed>w.time);
+ assert.equal(w.stats[t].drops,1)
+}
+assert(clipped>0&&clipped<18);
+const w=init();const control=w.zones[6];const victim=w.u[24];
+drop(w);step(w,1);
+Object.assign(victim,{x:control.x,z:control.z,safe:true});
+w.time=w.raids[0].until;
+let count=0;
+airEffects({height:()=>0,hit:()=>({solid:true})},w,()=>{},()=>count++);
+assert.equal(count,0);
+const x=init();x.zones.slice(0,3).forEach(p=>p.team=0);
+accrueLines(x,1,()=>{});assert.equal(x.score[0],1);
+x.zones[1].contest=true;accrueLines(x,1,()=>{});assert.equal(x.score[0],1);
+x.zones[1].contest=false;x.zones[2].closed=10;accrueLines(x,1,()=>{});assert.equal(x.score[0],1.5);
+x.zones[0].team=1;accrueLines(x,1,()=>{});assert.equal(x.score[0],1.5);
+console.log('PASS release, cancellation, cooldown, team-safe exercise effect, warning privacy, cover, 18 approaches, '+clipped+' intercepted, links and interruption');

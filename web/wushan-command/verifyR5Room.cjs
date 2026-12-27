@@ -1,0 +1,50 @@
+// node source/verifyR5Room.cjs 4410 . --latency
+'use strict';
+const A=require('node:assert/strict');
+const {pair,start,finish,suite}=require('./verifyRoom.cjs');
+async function compare(){
+ const delay=process.argv.includes('--latency')?100:0,players=await pair(4,delay,{size:24,mode:'control',field:'campus',difficulty:'normal'});
+ const [blue,red]=players;
+ const jet={mode:'air',action:'drop',air:2,ids:[0],x:1163.7,z:-553.25};
+ const op={mode:'op',ids:[0,1,2,3],action:'send',zone:1,until:100};
+ await blue.order(op,4);await blue.order({...op,zone:7},0);
+ await blue.wait(()=>blue.state.s.tasks[0]?.until===100,'temporary task');
+ A.equal(red.state.s.tasks[0],null);A(!('prior' in blue.state.s.tasks[0]));
+ await blue.order({...op,action:'recall'},4);
+ await blue.order({mode:'defense',ids:[3,7,11],action:'guard'},3);
+ await red.order({mode:'defense',ids:[3],action:'auto'},0);
+ await blue.order({...jet,x:9999},0);await blue.order({...jet,air:1},0);
+ await red.order({...jet,air:0,action:'hunt',enemy:2,ids:[24]},0);
+ await blue.order({...jet,air:0,action:'hunt',x:-638,z:-289},1);
+ await red.order({mode:'air',air:1,action:'quiet',ids:[24]},1);
+ const east=blue.state.s.u[16],spread={mode:'line',action:'push',x:east.x,z:east.z,x2:east.x+30,z2:east.z,ids:[16,17,18]};
+ await red.order(spread,0);
+ await blue.order({...spread,x2:null},0);
+ await blue.order(spread,3);
+ await blue.order(jet,1);await blue.order(jet,0);
+ await blue.wait(()=>blue.state.s.air[2].mode==='run','server acknowledged free selection');
+ A.equal(red.state.s.air[2].mode,'ready');
+ A.equal(red.state.s.sky.length,0);
+ A.equal(red.state.s.raids.length,0);
+ A(red.state.s.air[1].quiet);
+ A(blue.state.s.u[3].aa&&!('aa' in red.state.s.u[3]));
+ A.equal(red.state.s.stats[0].drops,undefined);
+ A.deepEqual(blue.state.s.air[2].goal,[jet.x,jet.z]);
+ await start(players,16000);
+ await Promise.all(players.map(w=>w.wait(()=>w.state.s.raids.length>0,'warning')));
+ const [own,other]=players.map(w=>w.state.s.raids[0]);
+ A(own.start);A(!other.start&&!other.stop);
+ A.equal(other.zone,-1);A.equal(other.until,own.until);
+ A.deepEqual([other.end[0],other.end[2]],[jet.x,jet.z]);
+ await Promise.all(players.map(w=>w.wait(()=>w.state.s.raids[0]?.done,'impact',18000)));
+ for(const w of players)A(!w.state.s.zones.some(z=>z.closed));
+ await blue.order(jet,0);
+ const rush={mode:'rush',ids:[0],air:2,action:'air',round:0};
+ const until=blue.state.s.air[2].available;
+ await blue.order(rush,1);await blue.order(rush,0);
+ await blue.wait(()=>blue.state.s.logistics.spent,'supply applied');
+ A.equal(blue.state.s.air[2].available,until-20);A(!red.state.s.logistics.spent);
+ console.log('PASS R5 private orders, two seats, shared free point, cooldown, limited window, guarded support, drag command. One-way delay',delay);
+ await finish(players)
+}
+if(require.main===module)suite(compare);

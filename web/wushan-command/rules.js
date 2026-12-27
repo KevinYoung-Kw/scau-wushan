@@ -1,0 +1,134 @@
+import {opportunity} from './initiative.js';
+import {accrueLines} from './fronts.js';
+import {initWargame,adjudicateRealExercise} from './wargame.js';
+// Authoritative victory conditions shared by single-player, the host and the lobby.
+// Only these three choices come from the client. Score and reserve limits never do.
+export const sizes=[4,8,12,16,24,32,48];
+// A company owns four persistent slots. Battalions own 1, 2 or 4 companies (4, 8 or 16 units).
+export function rules(config){
+ const size=sizes.includes(config?.size)?config.size:4;
+ const field=config?.field==='campus'?'campus':'lake',campus=field==='campus';
+ const brigades=size>=32?4:size>=16?2:1,armies=size/(4*brigades);
+ const mode=['control','rotate','eliminate'].includes(config?.mode)?config.mode:'control';
+ const difficulty=['easy','normal','hard'].includes(config?.difficulty)?config.difficulty:'normal';
+ const real=config?.exercise==='real';
+ return {size,mode,field,difficulty,brigades,armies,rotation:campus?90:ROTATION,radius:campus?32:20,
+  target:mode==='eliminate'?size:mode==='rotate'?(campus?300:90):(campus?({4:480,8:900,12:1250,16:1400,24:1500,32:1700,48:2000})[size]:150),
+  limit:campus?900:240,stock:mode==='eliminate'||real?0:size};
+}
+
+export const ROTATION=45;
+export const REINFORCE=17;
+const team=t=>t?'红方':'蓝方';
+const counters=()=>({supplies:0,airShots:0,aaShots:0,intercepts:0,airKills:0,bonus:0,drops:0,captures:0,losses:0,reinforced:0,orders:0,shots:0,reports:0,transitions:0});
+const eps=1e-7;
+
+export function startMatch(r,points){
+ const activeZone=r.mode==='rotate'?0:-1;
+ const zones=points.map(([x,z,name],i)=>({x,z,name,i,bar:0,team:-1,contest:false}));
+ const match={rules:r,activeZone,plans:Array(r.size*2).fill(null),planId:0,raids:[],commandLog:[[],[]],wrecks:[],wreckId:0,smokes:[],history:[],mvp:[],doctrines:['balanced','balanced'],wg:initWargame(r),zones,time:0,win:-1,reason:'',score:[0,0],kills:[0,0],
+   stock:[r.stock,r.stock],stats:[counters(),counters()],timeline:[]};
+ const label=r.mode==='rotate'?'首个焦点 · '+zones[0].name:r.mode==='control'?(r.field==='campus'?'全校九点争夺':'三点争夺'):'全歼演习';
+ record(match,label+' · 双方各 '+r.size+' 队');
+ return match;
+}
+
+// Reports contain public milestones only, never private routes, sightings or orders.
+export function record(s,text,t=-1){
+ s.timeline.push({at:s.time,text,t});
+ if(s.timeline.length>48)s.timeline.splice(1,1);
+}
+
+export function loseUnit(s,v,attacker,log,call){
+ // Reserve the replacement at loss time. Pending replacements remain in play
+ // even when the stock counter has reached zero.
+ const t=v.t,replace=s.stock[t]>0;
+ s.stats[t].losses++;
+ s.kills[attacker]++;
+ if(replace)s.stock[t]--;
+ Object.assign(v,{out:!replace,dead:replace?REINFORCE:1,hp:0,v:0,path:[],mode:'hold',
+   lock:-1,engage:-1,breach:null,flash:0});
+ log(s,call(v)+(replace?' 退出战斗 · 等待补员':' 永久退出'),t);
+ if(s.rules.mode==='eliminate')s.score[attacker]=s.kills[attacker];
+ const count=s.kills[attacker];
+ if(count===1)record(s,team(attacker)+' 首次击退对方编队',attacker);
+ else if(count%4===0)record(s,team(attacker)+' 累计击退 '+count+' 队',attacker);
+ if(replace&&!s.stock[t])record(s,team(t)+' 最后一次补员已安排',t);
+}
+
+function finish(s,win,reason){
+ s.win=win;s.reason=reason;
+ record(s,(win===2?'平局':team(win)+'获胜')+' · '+reason,win===2?-1:win);
+}
+
+function adjudicate(s){
+ const left=[0,0],active=[0,0];
+ for(const u of s.u)if(!u.out){left[u.t]++;if(!u.dead)active[u.t]++}
+ if(!left[0]||!left[1]){
+  if(!left[0]&&!left[1])finish(s,2,'双方编队全部退出');
+  else finish(s,left[0]?0:1,'对方编队全部退出');
+  return;
+ }
+ const reached=Math.max(...s.score)>=s.rules.target-eps;
+ if(!reached&&s.time<s.rules.limit-eps)return;
+ for(const [values,criterion] of [[s.score,'积分'],[s.kills,'击退数'],[active,'在场编队数']]){
+  if(Math.abs(values[0]-values[1])<=eps)continue;
+  const why=reached&&criterion==='积分'?'达到目标积分':(reached?'同时达标':'时间到')+' · '+criterion+'领先';
+  finish(s,values[0]>values[1]?0:1,why);
+  return;
+ }
+ finish(s,2,'积分、击退数和在场编队数相同');
+}
+
+function updateZone(s,z,dt,P,log){
+ if(z.closed>s.time){z.contest=false;return}
+ const w=[0,0],ground=P.height(z.x,z.z)+1.7;
+ for(const u of s.u)if(!u.dead&&(u.x-z.x)**2+(u.z-z.z)**2<s.rules.radius**2&&
+  !P.hit(u.x,P.height(u.x,u.z)+1.7,u.z,z.x,ground,z.z,s.damage))w[u.t]+=u.k===2?1.6:1;
+ z.contest=!!(w[0]&&w[1]);
+ if(z.contest)return;
+ const before=z.team;
+ const capRate=s.rules.field==='campus'?.14:.22;
+ z.bar=Math.max(-1,Math.min(1,z.bar+(w[0]-w[1])*dt*capRate));
+ if(z.bar>=1)z.team=0;
+ else if(z.bar<=-1)z.team=1;
+ else if(z.team===0&&z.bar<=0||z.team===1&&z.bar>=0)z.team=-1;
+ if(z.team===-1)return;
+ if(z.team!==before){
+  const text=team(z.team)+' 控制'+z.name;
+  s.stats[z.team].captures++;
+  record(s,text,z.team);log(s,text);
+ }
+ s.score[z.team]=Math.min(s.rules.target,Math.round((s.score[z.team]+dt)*1e6)/1e6);
+}
+
+export function sampleHistory(s,force=false){
+ s.history??=[];
+ const last=s.history.at(-1);
+ if(!force&&last&&s.time-last.t<10)return;
+ let u0=0,u1=0;
+ for(const u of s.u||[])if(!u.dead&&!u.out){if(u.t===0)u0++;else u1++}
+ const pt={t:Math.round(s.time),s0:Math.round(s.score[0]),s1:Math.round(s.score[1]),u0,u1};
+ if(last&&last.t===pt.t)s.history[s.history.length-1]=pt;
+ else s.history.push(pt);
+ if(s.history.length>120)s.history.shift();
+}
+export function settleMatch(s,dt,P,log){
+ if(s.rules.mode==='control'){
+  for(const z of s.zones)updateZone(s,z,dt,P,log);
+  accrueLines(s,dt,log);opportunity(s,dt,log,record);
+ }else if(s.rules.mode==='rotate'){
+  // Settle the elapsed interval first. At 45.00 the displayed, fresh objective
+  // advances immediately; an unopposed zone never banks points while inactive.
+  updateZone(s,s.zones[s.activeZone],dt,P,log);
+  const next=Math.floor((s.time+eps)/s.rules.rotation)%s.zones.length;
+  if(next!==s.activeZone&&s.time<s.rules.limit-eps&&Math.max(...s.score)<s.rules.target-eps){
+   for(const z of s.zones)Object.assign(z,{team:-1,contest:false,bar:0});
+   s.activeZone=next;
+   const text='焦点轮换 · '+s.zones[next].name;
+   record(s,text);log(s,text);
+  }
+ }
+ if(!adjudicateRealExercise(s,dt,finish))adjudicate(s);
+ sampleHistory(s,s.win!==-1);
+}

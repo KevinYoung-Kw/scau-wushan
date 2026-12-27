@@ -1,0 +1,10 @@
+import {unpackCampus} from './campusCodec.js';
+import {binary} from './base.cjs';
+import {physics} from './physical.js';
+import {installInfantry} from './infantry.js';
+import {exercise} from './sim.js';
+export {encoder} from './protocol.js';
+const raw=binary('campus.dat');
+const P=physics(raw?unpackCampus(raw):binary('physics.bin'),raw?binary('path.bin'):null),nav=binary(raw?'foot-campus.bin':'infantry.bin');
+if(nav)installInfantry(P,nav);
+export const {init,order,step,trace,fire,perspective,sight,rules,pump,pendingCount,metrics,seenBy}=exercise(P);
