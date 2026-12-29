@@ -164,7 +164,7 @@
 #hud:has(>#log13:not([hidden])) #dirSafe{--dir-log:42px}
 #hud:has(#hoiDeck .pop13:not([hidden])) #dirSafe{z-index:22}
 #hud:has(>#modal:not([hidden])) :is(#director,#dirPin){visibility:hidden}
-#hud #modal:has(#sysPanel13){z-index:170}
+#hud #modal{z-index:170}
 @media(max-width:899px){
  #hud #dirSafe{inset:var(--bar,88px) 0 calc(var(--deck,140px) + var(--dir-log,0px))}
 }
