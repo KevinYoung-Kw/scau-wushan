@@ -1,3 +1,4 @@
+import {walkSegment} from './infantry.js';
 import {splashScale} from './terrainStock.js';
 import {sceneryDamage} from './matchTerrain.js';
 import {hasRole} from './specialty.js';
@@ -102,10 +103,18 @@ export function layered(base){
    if(!P.clear(a,b,r)||extra?.has(key(a,b)))return null;
    let step=null,best=Infinity;
    const u=Math.round(a),v=Math.round(b);
-   for(let i=u-2;i<=u+2;i++)for(let j=v-2;j<=v+2;j++){
-    const d=(i-a)**2+(j-b)**2;
-    if(d>=best||blocked.has(key(i,j))||!P.segment(a,b,i,j,r))continue;
-    best=d;step=[i,j]
+   // A narrow gap between a long sandbag wall and a building may lose
+   // its whole centre line to the half-cell margin. If no nearby cell
+   // works, try the ends of the wall. Use exact, continuous clearance on
+   // the connector. Never widen a vehicle route or skip a caller's mask.
+   const reach=r<=.55&&!extra?6:2;
+   for(let span=2;span<=reach&&!step;span+=2){
+    for(let i=u-span;i<=u+span;i++)for(let j=v-span;j<=v+span;j++){
+     if(span>2&&Math.max(Math.abs(i-u),Math.abs(j-v))<=span-2)continue;
+     const d=(i-a)**2+(j-b)**2;
+     if(d>=best||blocked.has(key(i,j))||!P.segment(a,b,i,j,r))continue;
+     best=d;step=[i,j]
+    }
    }
    return step
   }
@@ -129,6 +138,22 @@ export function layered(base){
      // Only an individual rejoining a moving formation may take a prefix.
      // A player order must still reach the requested destination in full.
      if(o?.partial&&j&&(x-sx)**2+(z-sz)**2>16**2)return path.slice(0,j);
+     // A barrier across the first leg leaves no usable prefix. A returning
+     // member can try four visible corners instead of another map search.
+     if(o?.partial&&!j&&!o.blocked&&r<=.55){
+      const d=Math.hypot(a-x,c-z);
+      if(d<=16||d>48)return null;
+      const b=subset(x,z,d+r).find(h=>clip(h,x,h.y,z,a,h.y,c,r));
+      if(!b)return null;
+      let turn,best=d+6;
+      for(const dx of [-1,1])for(const dz of [-1,1]){
+       const u=b.x+dx*(b.dx+r+.9),v=b.z+dz*(b.dz+r+.9);
+       const length=Math.hypot(u-x,v-z)+Math.hypot(a-u,c-v);
+       if(length>=best||!walkSegment(P,x,z,u,v,r)||!walkSegment(P,u,v,a,c,r))continue;
+       turn=[u,v];best=length
+      }
+      if(turn)return [turn,path[0]]
+     }
      return null
     }
     x=a;z=c

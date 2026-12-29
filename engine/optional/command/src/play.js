@@ -1,6 +1,6 @@
 import {canClear,worksIn,nearbyWork,reach,workLabel} from './obstacleUI.js';
 import {instantReview,moments} from './echo13.js';
-import {sampleView} from './sample13.js';
+import {presentationClock,sampleView} from './sample13.js';
 import {fieldGuide} from './orders13.js';
 import {systemMenu} from './system13.js';
 import {siegeBrief} from './brief13.js';
@@ -90,6 +90,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  if(!roomsEnabled())$('room').style.display='none';
  const lesson=training(g,action,choose),reports=journal(g,{choose,wide});
  const tour=showcase(g,{issue,action,choose,pickArmy,listen});
+ const poseTime=presentationClock();
  let previous=null,arrival=0;
  function centerLine(s){
   mapZoom.cancel();
@@ -113,7 +114,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   onThread(mode){g.simThread=mode;if(mode==='local')g.simMetrics=null},
   onFrame(m,op){
    if(g.room||disposed)return;
-   const target=g.lab?saved.g:g;target.simMetrics=m.metrics;target.simTransport={workMs:m.workMs,rtt:m.rtt};
+   const target=g.lab?saved.g:g;target.simMetrics=m.metrics;
+   target.simTransport={workMs:m.workMs,rtt:m.rtt,packMs:m.packMs,unpackMs:m.unpackMs,poseBytes:m.poseBytes};
    if(m.view){if(g.lab)target.s=m.view;else publish(m.view)}
    if(perf&&!g.lab){
     for(const ms of m.times)perf.step(ms);
@@ -133,12 +135,9 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  function present(now,dt){
   const state=g.s;P.use(state);
   if(g.air>=0&&state.air?.[g.air]?.mode==='down'&&(r.flight>=0||aiming())){g.big=true;r.flight=-1;g.mode='';toast('飞机已被拦截 · 查看整备倒计时')}
-  if(previous&&!g.lab&&!g.paused&&!dialog&&!g.big&&state.time>previous.time){
-   const t=clamp((now-arrival)*.001*g.rate/(state.time-previous.time),0,1);
-   if(t<1){
-    g.s=sampleView(previous,state,t)
-   }
-  }
+  const blend=previous&&!g.lab&&!g.paused&&!dialog&&!g.big;
+  const t=poseTime(blend?previous.time:state.time,state.time,now,arrival,g.rate);
+  if(t<1)g.s=sampleView(previous,state,t);
   const mapMoving=mapZoom.tick(dt);g.wholeMap=mapZoom.whole;
   if(!g.big||now>=next3D){f.draw(g,dt);next3D=now+850}
   g.commandView=g.air<0&&!g.big&&innerWidth>1180&&r.d>=105&&r.follow<0;
@@ -764,7 +763,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(m.type==='ack'){if(m.count)notify(confirmations.get(m.id));confirmations.delete(m.id);return toast(m.message)}
    if(m.type!=='state')return;
    if(m.s?.battle&&(m.s.zones?.length!==9||m.s.zones[8]?.name!=='启林南操场')){
-    return leave('联机主机仍在运行旧版攻防。请使用 R13 包的「启动局域网联机」开房。单机不受影响。')
+    return leave('联机主机仍在运行旧版攻防。请使用与客户端同版的「启动局域网联机」开房。单机不受影响。')
    }
    until=0;
    const init=!g.room,was=g.room?.phase,newRound=g.s.win>=0&&m.s.win<0||was!=='waiting'&&m.phase==='waiting';

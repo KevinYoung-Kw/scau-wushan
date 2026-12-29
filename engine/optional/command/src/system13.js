@@ -12,7 +12,9 @@ export function systemMenu(g,{modal,close,action,save,read,canSave,canLoad,revie
  '<div class="sysRow13"><b>光照</b>'+buttons('weather',weather)+'</div>'+
  '<div class="sysRow13"><b>画质</b>'+buttons('quality',quality)+'</div>'+
  '<div class="sysRow13"><b>声音</b><button id="sysMute13"></button><small>仅更改本机效果</small></div>'+
- (ledger?'<div class="sysLedger13"><div><b>本方兵力</b><small>建制 '+ledger.establishment+' 人 · 含补员最多累计入场 '+ledger.limit+' 人</small></div><div>'+[['在场',ledger.field],['损失',ledger.losses],['待进场',ledger.due],['待分配补员',ledger.reserve]].map(([name,n])=>'<span>'+name+'<b>'+n+'</b></span>').join('')+'</div><small>本段还可进场 '+ledger.admission+' 人。蓝方每损失一人扣一张兵力票。</small></div>':'')+
+ (ledger?'<div class="sysLedger13"><div><b>本方兵力</b><small>建制 '+ledger.establishment+' 人 · 含补员最多累计入场 '+ledger.limit+' 人</small></div><div>'+[['在场',ledger.field],['损失',ledger.losses],['待进场',ledger.due],['待分配补员',ledger.reserve]].map(([name,n])=>'<span>'+name+'<b>'+n+'</b></span>').join('')+'</div><small>'+
+ (ledger.admissionPending?'当前可进场 '+ledger.admission+' 人，另有 '+ledger.admissionPending+' 个名额待开放，下一批在 '+ledger.nextReleaseIn+' 秒后开放。':'本段还可进场 '+ledger.admission+' 人。')+
+ '蓝方每损失一人扣一张兵力票。</small></div>':'')+
  '<div class="sysSlot13"><div><b>手动存档</b><small id="manualNote13"></small></div>'+
  '<button id="saveSolo" '+(can?'':'disabled')+'>保存本局</button><button id="readSolo" '+(canLoad()?'':'disabled')+'>读取</button></div>'+
  '<div class="sysSlot13"><div><b>自动存档</b><small id="autoNote13"></small></div><button id="readAuto13" '+(canLoad()?'':'disabled')+'>读取</button></div>'+

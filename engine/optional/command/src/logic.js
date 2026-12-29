@@ -23,21 +23,38 @@ export function perspective(s,team){
  if(team!==0&&team!==1)throw Error('Unknown seat');
  const seen=i=>seenBy(s,team,i);
  const target=i=>seen(i)?i:-1;
+ // Only build rows from public fields. Keep the common fields in a single
+ // literal per role: spreading each optional flag created dozens of temporary
+ // objects for every squad on every simulation tick (including reserves).
  const u=s.u.map(a=>{
-  if(a.t===team){
-   // Never send detour/scheduler state, queued jobs or pathfinding internals.
-   const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance}=a;
-   return {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,...(a.people!=null?{people:a.people,cap:a.cap,...(a.men&&!a.dead?{foot:packFoot(a,s.time)}:{})}:{}),vision,wait,safe,cd,dead,out,mode,shots,stance,
-    ...(a.occupying?{occupying:a.occupying,claimZone:a.claimZone}:{}),...(a.manualOrder?{manualOrder:true}:{}),
-    ...(a.heldBack?{heldBack:true}:{}),...(a.entry?{entry:a.entry}:{}),...(a.jobSite?{jobSite:a.jobSite}:{}),...(a.infil?{infil:true}:{}),...(a.shelter?{shelter:true}:{}),sup:Math.round(a.sup||0),smokeCd:Math.ceil(a.smokeCd||0),covered:!!a.covered,vet:a.vet||0,kills:a.kills||0,maxHp:a.maxHp,
-    aa:!!a.aa,flak:a.flak??-10,home:a.home?[...a.home]:undefined,path:a.path.map(([x,z])=>[x,z]),
-    breach:a.breach?{x:a.breach.x,y:a.breach.y,z:a.breach.z}:null,
-    ...(a.men&&!a.dead&&a.mode==='push'&&a.path.length?{paceHold:a.brakeUntil>s.time?'contact':a.waitLine>s.time?'queue':a.reroutedAt+6>s.time?'bypass':''}:{}),
-    pending:!!a.pending,...(a.routeFailed&&(a.retryOrder||s.tasks[i]?.kind==='zone'&&(s.tasks[i].retries||0)<3)?{replanning:true}:{}),routeFailed:!!a.routeFailed,regroup:!!a.regroup,lock:target(a.lock),engage:target(a.engage),contact:target(a.contact)};
+  const own=a.t===team;
+  if(!own&&!seen(a.i))return {i:a.i,t:a.t,k:a.k,slot:a.slot,group:a.group,hidden:true,dead:1};
+  const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance,maxHp}=a;
+  const sup=Math.round(a.sup||0),vet=a.vet||0;
+  const row=own?{i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance,
+   sup,smokeCd:Math.ceil(a.smokeCd||0),covered:!!a.covered,vet,kills:a.kills||0,maxHp,
+   aa:!!a.aa,flak:a.flak??-10,home:a.home?[...a.home]:undefined,path:a.path.map(([x,z])=>[x,z]),
+   breach:a.breach?{x:a.breach.x,y:a.breach.y,z:a.breach.z}:null,
+   pending:!!a.pending,routeFailed:!!a.routeFailed,regroup:!!a.regroup,
+   lock:target(a.lock),engage:target(a.engage),contact:target(a.contact)}
+   :{i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,sup,vet,maxHp,dead:0};
+  if(a.people!=null){
+   row.people=a.people;row.cap=a.cap;
+   if(a.men&&!dead)row.foot=packFoot(a,s.time,own)
   }
-  if(!seen(a.i))return {i:a.i,t:a.t,k:a.k,slot:a.slot,group:a.group,hidden:true,dead:1};
-  const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash}=a;
-  return {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,...(a.people!=null?{people:a.people,cap:a.cap,...(a.men&&!a.dead?{foot:packFoot(a,s.time,false)}:{})}:{}),sup:Math.round(a.sup||0),vet:a.vet||0,maxHp:a.maxHp,dead:0};
+  if(!own)return row;
+  if(a.occupying){row.occupying=a.occupying;row.claimZone=a.claimZone}
+  if(a.manualOrder)row.manualOrder=true;
+  if(a.heldBack)row.heldBack=true;
+  if(a.entry)row.entry=a.entry;
+  if(a.jobSite)row.jobSite=a.jobSite;
+  if(a.infil)row.infil=true;
+  if(a.shelter)row.shelter=true;
+  // A vehicle can yield on a valid route. Show this only to its owner.
+  if(!dead&&a.path.length&&(a.men&&mode==='push'||k!==2&&a.waitLine>s.time))
+   row.paceHold=a.brakeUntil>s.time?'contact':a.waitLine>s.time?'queue':a.reroutedAt+6>s.time?'bypass':'';
+  if(a.routeFailed&&(a.retryOrder||s.tasks[i]?.kind==='zone'&&(s.tasks[i].retries||0)<3))row.replanning=true;
+  return row
  });
  const mine=i=>s.u[i]?.t===team;
  // A shot first seen after launch must not expose an earlier, hidden origin.
@@ -54,7 +71,14 @@ export function perspective(s,team){
   const task=mine(i)&&s.tasks?.[i];
   if(!task)return null;
   const {kind,zone,formation,guard,front}=task;
-  return {kind,zone:task.held??zone,formation,...(s.battle&&task.autoSector===false?{assigned:true}:{}),...(task.reason?{reason:task.reason}:{}),...(task.duty?{duty:task.duty}:{}),...(task.until?{until:task.until}:{}),...(front!=null?{front}:{}),...(guard?{guard:true}:{})}
+  const row={kind,zone:task.held??zone,formation};
+  if(s.battle&&task.autoSector===false)row.assigned=true;
+  if(task.reason)row.reason=task.reason;
+  if(task.duty)row.duty=task.duty;
+  if(task.until)row.until=task.until;
+  if(front!=null)row.front=front;
+  if(guard)row.guard=true;
+  return row
  });
  const plans=s.u.map((a,i)=>mine(i)?s.plans?.[i]??null:null);
  const commandLog=s.commandLog?.[team]||[];

@@ -1,3 +1,5 @@
+import {sportsSurface} from './sportsSurface.js'
+import {terrain} from './terrainRevision.js'
 // Match the visible ground on loaded campus tiles. The navigation grid
 // can sit several centimetres above the rubber, turf or paving. Index
 // broad upward-facing triangles once per shared geometry and keep all
@@ -35,12 +37,14 @@ function indexMesh(mesh){
  return cells
 }
 export function visualGround(land,P){
+ const sports=sportsSurface(land,terrain.sports)
  const nearby=[],cache=new WeakMap();
  let px=Infinity,pz=Infinity,revision=-1,budget=0;
  function prepare(eye){
   if(!land?.loaded)return;
   budget=18000;
   if(land.groundRevision===revision&&(eye.x-px)**2+(eye.z-pz)**2<36)return;
+  sports.update();
   px=eye.x;pz=eye.z;revision=land.groundRevision;nearby.length=0;
   for(const e of land.loaded)for(const part of e.resident||[]){
    if(part.level!==0||part.material!==0)continue;
@@ -75,5 +79,5 @@ export function visualGround(land,P){
   }
   return value
  }
- return {prepare,height}
+ return {prepare,height,dispose:sports.dispose}
 }

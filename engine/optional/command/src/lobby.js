@@ -31,7 +31,7 @@ const chapterHTML=best=>chapters.map((chapter,i)=>{
 function layout(best,canBack){
  return `<article aria-label="演习设置">
  <header class="lobbyHeader">
-  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>雨过五山 <i></i> 宁荫 26</small></div>
+  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>雨过五山 <i></i> R14</small></div>
   <div class="modePick" data-setting="format" role="group" aria-label="对战模式">
    <button data-value="conquest">${nodes}<span><strong>全图占点</strong><small>九点同时开放</small></span></button>
    <button data-value="breakthrough">${forward}<span><strong>分区攻防</strong><small>由西向东逐区推进</small></span></button>

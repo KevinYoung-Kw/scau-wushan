@@ -56,7 +56,8 @@ export function sampleSpace(P,u,m,bins){
 
 function lookAround(u,m,now,dt){
  if(m.speed>.50){
-  m.faceX=(m.faceX||0)*.72+m.vx*.28;m.faceZ=(m.faceZ||0)*.72+m.vz*.28
+  const w=m.speed<1.2?.15:.28;
+  m.faceX=(m.faceX||0)*(1-w)+m.vx*w;m.faceZ=(m.faceZ||0)*(1-w)+m.vz*w
  }
  if(!m.aiming&&m.post?.arrived&&now>=m.lookUntil){
   // Independent glances with a pause, without a continuously sweeping torso.
@@ -65,9 +66,15 @@ function lookAround(u,m,now,dt){
   m.look=u.heading+Math.sin(m.id*1.85)*.82+(mix(seed)-.5)*1.07;
   m.lookUntil=now+2.6+mix(seed+2)*4.8
  }
- const angle=now<m.lookUntil?m.look:m.speed>.50&&sq(m.faceX,m.faceZ)>.085?
-  Math.atan2(m.faceX,m.faceZ):m.yaw;
- m.yaw+=limit(delta(angle,m.yaw),dt*3.9)
+ if(now<m.lookUntil){
+  m.yaw+=limit(delta(m.look,m.yaw),dt*3.9);
+  return
+ }
+ if(m.speed<=.50||sq(m.faceX,m.faceZ)<=.085)return;
+ // Terrain sliding produces short lateral corrections on narrow paths.
+ // Dampen ordinary gait only. Explicit looks and aim turn at full rate.
+ const turn=delta(Math.atan2(m.faceX,m.faceZ),m.yaw);
+ if(Math.abs(turn)>.025)m.yaw+=limit(turn*Math.min(1,dt*(m.speed<1.2?4.8:7.8)),dt*3.9)
 }
 
 // A lateral step can meet a wall even if the original route is clear.
@@ -81,7 +88,13 @@ function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest){
  const x=m.x,z=m.z;
  if(!P.segment(x,z,x+X*dt,z+Z*dt,.32)){
   const v=Math.min(cap,Math.max(0,forward),Math.sqrt(X*X+Z*Z));
-  if(v>.10&&P.segment(x,z,x+nx*v*dt,z+nz*v*dt,.32)){
+  // A glancing touch against a long wall should keep its tangent.
+  // Steering straight back toward the slot on every other frame causes
+  // repeated wall impacts, stops and abrupt direction changes.
+  const glide=m.track&&m.tight&&!m.crawling;
+  if(glide&&Math.abs(nx)>.82&&nx*X>.13&&Math.abs(X)>Math.abs(Z)&&P.segment(x,z,x+X*dt,z,.32))Z=0;
+  else if(glide&&Math.abs(nz)>.82&&nz*Z>.13&&Math.abs(Z)>Math.abs(X)&&P.segment(x,z,x,z+Z*dt,.32))X=0;
+  else if(v>.10&&P.segment(x,z,x+nx*v*dt,z+nz*v*dt,.32)){
    X=nx*v;Z=nz*v
   }else if(m.crawling)X=Z=0;
   else if(Math.abs(X)>.07&&P.segment(x,z,x+X*dt,z,.32))Z=0;
@@ -111,6 +124,36 @@ function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest){
  m.vx=X;m.vz=Z;m.x=x+X*dt;m.z=z+Z*dt;m.speed=Math.sqrt(X*X+Z*Z)
 }
 
+// A stationary vehicle centred on an approach can exactly cancel forward
+// movement. Commit briefly to a reachable shoulder before entering its
+// footprint. No vehicle references survive the decision or enter a save.
+function shoulder(P,m,near,v,now,nx,nz,offset){
+ const p=m.vehicleSide;
+ const passing=p&&p.i===v.i&&p.until>now-.6&&p.nx*nx+p.nz*nz>.62;
+ if(passing&&p.until>now)return p;
+ const preferred=passing&&p.sign?p.sign:Math.abs(offset)>.24?Math.sign(offset):m.id%2?1:-1;
+ let sign=0,outer=0;
+ for(const dir of [preferred,-preferred]){
+  const x=v.x+nz*dir*3.65,z=v.z-nx*dir*3.65;
+  if(!P.segment(m.x,m.z,x,z,.32))continue;
+  let other=null;
+  for(const b of near)if(b!==v&&sq(b.x-x,b.z-z)<3.3**2){other=b;break}
+  if(!other){sign=dir;break}
+  // One additional shoulder can clear a row of parked vehicles. Get
+  // sideways first, then reassess the nearest obstacle on the new line.
+  if(outer||Math.abs(other.v)>.9)continue;
+  const X=other.x+nz*dir*3.65,Z=other.z-nx*dir*3.65;
+  if(!P.segment(m.x,m.z,X-nx*4,Z-nz*4,.32)||!P.segment(X-nx*4,Z-nz*4,X,Z,.32))continue;
+  if(!near.some(b=>b!==other&&sq(b.x-X,b.z-Z)<3.3**2))outer=dir
+ }
+ return m.vehicleSide={i:v.i,sign:sign||outer,wide:!sign&&!!outer,nx,nz,until:now+(sign?1.4:.68)}
+}
+
+function takePost(m,post,now){
+ post.x=m.tx=m.x;post.z=m.tz=m.z;post.arrived=true;
+ m.stuck=0;m.lookUntil=now
+}
+
 export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const post=m.post;
  let dx=m.tx-m.x,dz=m.tz-m.z;
@@ -131,6 +174,10 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const paused=pivot||m.crawling&&m.poseReady>now||!m.avoid&&m.riseUntil>now;
  if(fixed||paused||resting&&!near.length&&!works?.length){
   m.speed=m.vx=m.vz=0;
+  // A post selected under the actor's feet still needs to be confirmed
+  // when the current posture prevents the integration step below.
+  if(fixed&&post&&!post.arrived&&d<.42&&d2<17**2&&!m.aiming&&!m.cover&&!m.role&&
+     !m.rejoining&&!m.work&&!m.runner&&!m.help)takePost(m,post,now);
   if(!m.crawling)lookAround(u,m,now,dt);
   exert(m,dt,march);
   return
@@ -144,6 +191,9 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const transit=!m.aiming&&!job&&!m.crawling&&!m.cover&&!m.avoid&&
   (m.rejoining||d>1.05&&(u.path.length>0||d2>14**2));
  const file=transit&&(u.inFile||u.flowing||m.tight);
+ // Crossing a constrained link. Keep the separate doorway behaviour
+ // when the guide is on open ground but a few walkers are still in transit.
+ const crossing=u.path.length&&(u.inFile||u.flowing);
  const turning=transit&&!m.track&&d<3.3;
  const single=file&&u.inFile&&u.leftWidth+u.rightWidth<.20;
  const gap=job?1.34:turning?1.74:m.avoid||m.cover||m.crawling||m.relocating?1.74:
@@ -162,7 +212,24 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     Math.min(4.5,gap+(m.interval+q.interval-6)*.32):gap;
    if(len>=space*space)continue;
    // Adjacent railings, floors and parallel corridors do not share pressure.
-   if((m.tight||q.tight||len>9)&&!P.segment(m.x,m.z,q.x,q.z,.32))continue;
+   if((m.tight||q.tight||len>9)&&!P.segment(m.x,m.z,q.x,q.z,.32)){
+    // Crossing a grid corner can toggle walkability each tick. At arm's
+    // length keep the physical brake if both bodies share the same floor
+    // and no actual wall separates them. Do not add cross-wall pressure.
+    // In a doorway the file and the returning actors already yield to
+    // each other. A second stop here can lock both sides of the corner.
+    // Keep a last-resort body brake at a raster corner, subject to the
+    // same floor and physical-wall checks as a normal approach.
+    const overlapping=crossing&&len<.8**2;
+    const approaching=!m.rejoining&&!q.rejoining&&!u.inFile&&len<1.06**2;
+    if((overlapping||approaching)&&len<clearance*clearance){
+     const h=P.height(m.x,m.z),y=P.height(q.x,q.z);
+     if(Math.abs(h-y)<.32&&!P.hit(m.x,h+.78,m.z,q.x,y+.78,q.z)){
+      nearest=q;clearance=Math.sqrt(len)
+     }
+    }
+    continue
+   }
    if(len<1e-6){a=m.id<q.id?-.01:.01;b=0}
    const L=Math.sqrt(a*a+b*b);
    if(L<clearance){
@@ -196,13 +263,16 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     const allowance=Math.max(0,following+closure);
     forward=Math.min(forward,allowance+Math.max(0,Math.abs(cross)-.55)*2.9);
     if(pass||(!file&&ahead<2.75)){
-     const sign=Math.abs(cross)>(headOn?.48:.22)?Math.sign(cross):headOn?1:m.id%2?1:-1;
+     // Keep the side already taken. A late crossover in a confined lane
+     // can turn a glancing encounter into a head-on collision.
+     const threshold=headOn?(crossing?.16:.48):.22;
+     const sign=Math.abs(cross)>threshold?Math.sign(cross):headOn?1:m.id%2?1:-1;
      side+=sign*Math.min(1.65,(space-L)*1.35)*(1-.45*Math.abs(cross))
     }
    }
    // A soft lateral preference makes room for the next person. Reserve
    // radial separation for very close contact, especially on narrow links.
-   const radius=pass&&file?.93:1.34;
+   const radius=pass&&file?(headOn&&crossing?1.28:.93):1.34;
    if(L<radius){
     const f=(radius-L)*5.4/L;
     rx+=a*f;rz+=b*f
@@ -213,7 +283,8 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    }else if(!job&&!m.crawling){
     const radial=Math.min(2.5,(space-L)*(file?.78:1.38));
     if(!file||Math.abs(cross)>.20)side+=cross/L*radial;
-    if(ahead>0&&Math.abs(cross)<1.7&&!pass&&L<space*.82){
+    // In a file, avoid braking against a parallel stream at shoulder level.
+    if(ahead>0&&Math.abs(cross)<(crossing?1.15:1.7)&&!pass&&L<space*.82){
      forward=Math.min(forward,Math.max(0,along)+(L-space*.8)*.74)
     }
    }
@@ -222,12 +293,40 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  side=limit(side,pace*(m.entering?.22:.84));
  let vx=nx*forward+nz*side+rx,vz=nz*forward-nx*side+rz;
  if(!resting&&!m.aiming&&!m.cover&&!m.crawling&&!job&&!m.avoid){
-  const scale=turning?0:transit&&d<4.2?.50:1;
+  // A moving slot can briefly fall inside the arrival radius. Do not
+  // double the crowd force there and push the walker past the same slot
+  // on each update. Close separation and the body brake stay active.
+  const scale=turning?0:m.track&&m.tight&&d<4.2?Math.min(.5,Math.max(0,(d-.45)*.33)):
+   transit&&d<4.2?.50:1;
   vx+=(m.flowX||0)*scale;vz+=(m.flowZ||0)*scale
  }
+ let vehicle=null,ahead=Math.min(d,6.4),offset=0;
  for(const v of near){
-  const a=m.x-v.x,b=m.z-v.z,L=Math.sqrt(a*a+b*b)||.01;
-  if(L<3.3){vx+=a*(3.3-L)*4/L;vz+=b*(3.3-L)*4/L;blocked=true}
+  const a=m.x-v.x,b=m.z-v.z,D=a*a+b*b;
+  if(D>54)continue;
+  if(D<3.3**2){
+   const L=Math.sqrt(D)||.01;
+   vx+=a*(3.3-L)*4/L;vz+=b*(3.3-L)*4/L;blocked=true
+  }
+  if((!transit&&!post||resting||m.aiming||m.cover||m.crawling||m.avoid||job)||Math.abs(v.v)>.9)continue;
+  const along=-a*nx-b*nz,cross=a*nz-b*nx;
+  if(along>.06&&along<ahead&&Math.abs(cross)<3.5){
+   vehicle=v;ahead=along;offset=cross
+  }
+ }
+ if(vehicle){
+  const {sign,wide}=shoulder(P,m,near,vehicle,now,nx,nz,offset);
+  if(sign){
+   const turn=sign*Math.min(pace*1.35,((wide?7.3:3.65)-sign*offset)*1.2);
+   const brake=Math.max(0,forward)*(wide?Math.min(1,Math.max(0,5.6-ahead)):
+    Math.max(0,1-ahead/5.4)*Math.max(0,1-Math.abs(offset)/3.3));
+   vx+=nz*turn-nx*brake;vz-=nx*turn+nz*brake
+  }
+  // An oblique approach may still point into a neighbouring hull.
+  // Retain the tangent and brake the inward part of the velocity.
+  const a=m.x-vehicle.x,b=m.z-vehicle.z,L=Math.sqrt(a*a+b*b);
+  const excess=-(a*vx+b*vz)-Math.max(0,L-3.44)*2.3*L;
+  if(excess>0){vx+=a*excess/(L*L);vz+=b*excess/(L*L)}
  }
  for(const b of works||[]){
   const a=m.x-b.x,c=m.z-b.z;
@@ -254,8 +353,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
   if(blocked)m.post=null;
   else if(!post.arrived&&m.speed<.36&&d2<17**2&&
           (d<.42||m.stuck>1.55&&clearance>1.65)){
-   post.x=m.tx=m.x;post.z=m.tz=m.z;post.arrived=true;
-   m.stuck=0;m.lookUntil=now
+   takePost(m,post,now)
   }
  }
  if(!m.crawling)lookAround(u,m,now,dt);

@@ -168,29 +168,46 @@ export function assignment(s,u,t){
   ({move:'机动',push:'推进',return:'归建',breach:'破障',target:'锁定'})[u.mode]||'待命'
 }
 
+export function trafficStatus(u){
+ if(u.dead||u.out||u.hidden||u.pending)return '';
+ if(u.routeFailed)return u.replanning?'重选路线':'前路受阻';
+ if(!u.path?.length||u.engage>=0||u.paceHold==='contact')return '';
+ if(u.paceHold==='bypass')return '绕行';
+ if(u.paceHold==='queue')return u.v>.1?'跟队缓行':'等待让行';
+ if(u.wait>.35)return u.v>.1?'缓行':'等待通路';
+ return ''
+}
+function trafficReason(u,state){
+ if(u.routeFailed)return u.replanning?'正重新找路，原命令保留':'没有找到通路，请另选位置';
+ if(state==='绕行')return '已改走其他通路，目的地不变';
+ // The guide can stop while other members are rounding the corner.
+ if(u.foot?.length){
+  let walking=0;
+  for(let j=4;j<u.foot.length;j+=7)if(u.foot[j]>2)walking++;
+  if(walking)return '班内仍有 '+walking+' 人移动，按队列通过';
+ }
+ if(u.paceHold==='queue')return '给前队留出空间，通路腾空后继续';
+ return '正在调整位置，原命令保留'
+}
+
 export function decision(s,u,t,planning=false){
  if(!own(u,t))return;
  const task=s.tasks?.[u.i],zone=s.zones[task?.zone];
- const moving=u.v>.1&&u.path?.length;
+ const moving=u.v>.1&&u.path?.length,traffic=trafficStatus(u);
  let state,why,tone;
  if(u.out)return {state:'已退场',why:'该分队已退出本局',tone:'quiet'};
  if(u.dead){
   if(u.heldBack)return {state:'梯队待命',why:'等待空出的进场名额',tone:'caution'};
   return {state:u.entry?'等待进场':'等待补员',why:'约 '+seconds(u.dead)+'后尝试进场',tone:'quiet'}
  }
- if(u.routeFailed){
-  state=u.replanning?'重选路线':'前路受阻';
-  why=u.replanning?'原路不通，正在改道':'暂时没有通路，可改派其他位置';tone='hot'
- }else if(u.pending){
+ if(u.pending){
   state='规划路线';why='正在寻找可通行的路线';tone='caution'
+ }else if(traffic&&(u.routeFailed||!planning)){
+  state=traffic;why=trafficReason(u,state);tone=u.routeFailed&&!u.replanning?'hot':'caution'
  }else if(planning){
   state=task||u.path?.length?'已部署':'等待命令';why='开战后执行当前部署';tone='quiet'
- }else if(u.paceHold==='queue'&&!moving){
-  state='等待前队';why='前方通道拥挤，等待让行';tone='caution'
  }else if(u.paceHold==='contact'&&!moving){
   state='接敌停步';why='接触后暂缓推进，队员就地掩护';tone='hot'
- }else if(u.wait>.35&&u.path?.length){
-  state=moving?'缓行':'等待通路';why='前路受阻，正在调整位置';tone='caution'
  }else if(u.stance==='scout'&&u.contact>=0){
   state=moving?'拉开距离':'侦察上报';why='保持观察，侦察时不主动开火';tone='ready'
  }else if(u.engage>=0){
@@ -200,8 +217,6 @@ export function decision(s,u,t,planning=false){
  }else if(u.jobSite){
   const site=s.sites?.find(b=>b.team===t&&b.id===u.jobSite);
   state=site?.state||'工程任务';why=site?.paused?'施工暂停，等待人员就位':'派工班负责建造工事';tone='go'
- }else if(u.paceHold==='bypass'&&u.path?.length){
-  state='绕行';why='调整路线，避开前方拥堵';tone='caution'
  }else if(u.regroup){
   state='集结中';why='等待本队集结';tone='caution'
  }else if(u.mode==='breach'){

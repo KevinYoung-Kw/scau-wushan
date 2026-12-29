@@ -20,6 +20,21 @@ function connect(start,goal,plan,P,D,wet){
     for(let k=p;k>=0;k=prev[k]-1)if(track[k]<165){
      track[k]=165;fixed.push([x0+k%w,z0+Math.floor(k/w)])
     }
+    // A minimum-width connection can have a one-cell right angle that
+    // fits the centre of a tank but not its turning hull. Survey only the
+    // immediate shoulders of that connection, never flood-fill from them.
+    const tested=new Set()
+    for(const [x,z] of fixed.slice()){
+     for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
+      const u=x+a,v=z+b,k=(v-z0)*w+u-x0
+      if(a*a+b*b>16||u<x0||u>=x0+w||k<0||k>=n||tested.has(k))continue
+      tested.add(k)
+      if(track[k]<150||track[k]>=165||!cost[k]||cost[k]&128)continue
+      if(!confirmWidth(P,wet,u,v))continue
+      track[k]=165
+      fixed.push([u,v])
+     }
+    }
     return fixed
    }
    for(const step of [-w,-1,1,w]){

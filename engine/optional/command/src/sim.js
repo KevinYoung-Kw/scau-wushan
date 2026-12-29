@@ -157,15 +157,19 @@ export function exercise(terrain){
   if(!count&&units.length&&mode!=='breach')log(s,call(units[0])+' 无法通行，保留原令',t);
   return count;
  }
- // Check the chassis at bumper and shoulder height against the original
- // solid triangle surfaces as well as the route clearance mask.
  function hull(x,z,yaw,m,damage){
   if(m.r<.6)return true;
   const sn=Math.sin(yaw),cs=Math.cos(yaw),len=m.length*.46;
-  const y=P.height(x,z)+.9;
-  for(let off of [-m.r*.82,0,m.r*.82]){
-   const a=x+off*cs,b=z-off*sn;
-   if(P.hit(a-len*sn,y,b-len*cs,a+len*sn,y,b+len*cs,damage))return false;
+  const dx=len*sn,dz=len*cs;
+  // Follow the road grade between the front and rear of the chassis.
+  // A horizontal sweep on an incline hits the ground under the rear corner.
+  // Limit the tilt to a drivable slope and sweep the full length, so a step
+  // or a solid between the two probes still blocks the move.
+  const y=P.height(x,z)+.9,front=P.height(x+dx,z+dz),back=P.height(x-dx,z-dz);
+  const pitch=clamp((front-back)*.5,-.34*len,.34*len);
+  for(let i=-1;i<=1;i++){
+   const off=i*m.r*.82,a=x+off*cs,b=z-off*sn;
+   if(P.hit(a-dx,y-pitch,b-dz,a+dx,y+pitch,b+dz,damage))return false;
   }
   return true
  }

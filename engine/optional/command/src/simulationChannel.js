@@ -1,15 +1,91 @@
 import {assetURL} from './assets.js';
 import {matchEngine} from './match13.js';
 
+// Only the worker's fresh, seat-filtered view enters this codec. A hidden
+// contact or a reserve waiting for admission often changes only its timer.
+// Compare every other field, including additions/removals. Live rows and
+// visibility transitions are always complete replacements.
+const inactive=a=>typeof a.dead==='number'&&a.dead!==0&&!a.foot&&!a.path?.length&&!a.breach;
+function sameInactive(a,b){
+ if(!a||a.hidden!==b.hidden)return false;
+ for(const k in b){
+  if(!Object.hasOwn(a,k))return false;
+  if(k==='dead'||(b[k]===null||typeof b[k]!=='object')&&Object.is(a[k],b[k]))continue;
+  if(k==='path'&&a.path?.length===0&&b.path?.length===0)continue;
+  if(k==='home'&&a.home?.length===2&&b.home?.length===2&&
+     Object.is(a.home[0],b.home[0])&&Object.is(a.home[1],b.home[1]))continue;
+  return false
+ }
+ for(const k in a)if(!Object.hasOwn(b,k))return false;
+ return true
+}
+// Transfer all foot poses and route vertices together, without quantisation.
+// The input view belongs to this message. Neither saved state nor the public
+// network protocol uses this representation.
+export function packView({u},base){
+ let n=0;
+ for(let i=0;i<u.length;i++){
+  const a=u[i];
+  if(inactive(a)){
+   if(sameInactive(base[i],a))u[i]=a.dead;
+   else base[i]=a
+  }else{
+   base[i]=null;n+=(a.foot?.length||0)+2*(a.path?.length||0)
+  }
+ }
+ const data=new Float64Array(n);
+ let j=0;
+ for(const a of u){
+  if(typeof a==='number')continue;
+  if(a.foot){data.set(a.foot,j);j+=a.foot.length;a.foot=a.foot.length}
+  if(a.path?.length){
+   for(const p of a.path){data[j++]=p[0];data[j++]=p[1]}
+   a.path=a.path.length
+  }
+ }
+ return data
+}
+function copyInactive(a,dead){
+ const b={...a,dead};
+ if(a.path)b.path=[];
+ if(a.home)b.home=a.home.slice();
+ return b
+}
+export function unpackView({u},data,base){
+ let j=0;
+ for(let i=0;i<u.length;i++){
+  const a=u[i];
+  if(typeof a==='number'){
+   if(!base[i])throw Error('Missing view baseline');
+   u[i]=copyInactive(base[i],a);
+   continue
+  }
+  if(typeof a.foot==='number'){
+   const foot=[];
+   for(let k=0;k<a.foot;k++)foot.push(data[j++]);
+   a.foot=foot
+  }
+  if(typeof a.path==='number'){
+   const path=[];
+   for(let k=0;k<a.path;k++)path.push([data[j++],data[j++]]);
+   a.path=path
+  }
+  // Published rows can be retained by instant replay or modified by QA.
+  base[i]=inactive(a)?copyInactive(a,a.dead):null
+ }
+ if(j!==data.length)throw Error('Invalid view payload')
+}
+
 // One unacknowledged step batch at most. Input is FIFO, including changes
 // to autonomy and explicit saves. Old replies cannot mutate a new match.
 export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,onFallback,onError}){
+ const base=[];
  let worker,gen=0,seq=0,sent=null,timer,usable=enabled&&typeof Worker!=='undefined';
  let active=false,pending=0,queue=[],history=[],config,backup,recovering=false;
  function stop(){
   ++gen;clearTimeout(timer);active=recovering=false;pending=0;
   for(const it of [sent,...queue])it?.reject?.(Error('对局已切换'));
-  sent=null;queue=[];backup=config=null;history=[];onThread('local')
+  sent=null;queue=[];backup=config=null;history=[];base.length=0;onThread('local')
  }
  function dispose(){stop();worker?.terminate();worker=null}
  function complete(m){
@@ -23,7 +99,7 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
  function pump(){
   if(!active||sent||!queue.length||recovering)return;
   sent=queue.shift();const op=sent.op;
-  const message={gen,id:sent.id,op};
+  const message={gen,id:sent.id,op,compact:true};
   if(op.kind==='start'&&op.boot)message.op={...op,bytes,paths,nav};
   // Do not charge shader compilation, tab suspension or other main-thread
   // stalls to the worker. Its reply may already be queued behind this timer.
@@ -44,6 +120,12 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
  function receive({data:m}){
   if(m.gen!==gen||sent?.id!==m.id||recovering)return;
   if(m.error)return fail(m.error);
+  if(m.packed){
+   const at=performance.now();
+   try{unpackView(m.view,m.packed,base)}catch(e){return fail(e)}
+   m.poseBytes=m.packed.byteLength;m.packed=undefined;
+   m.unpackMs=performance.now()-at
+  }
   m.rtt=performance.now()-sent.when;
   if(sent.op.kind==='start')onThread('worker');
   complete(m);pump()

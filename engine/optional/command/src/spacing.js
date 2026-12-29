@@ -77,14 +77,41 @@ function updateWidth(P,u,now,cs,sn){
  u.inFile=narrow||u.releaseFile>now
 }
 
-export function nextPlace(P,u,m,now,cs,sn,best){
- if(!u.widthAt||now>=u.widthAt)updateWidth(P,u,now,cs,sn);
- if(u.stagingAt!=null&&now-u.stagingAt>.6){
-  const depth=-(1.7+(m.fileRank??m.j)*1.04),side=m.lateral*.76;
-  const x=u.x+sn*depth,z=u.z+cs*depth;
-  if(P.segment(u.x,u.z,x+cs*side,z-sn*side,.32))return [x+cs*side,z-sn*side];
-  return [x,z]
+// Waiting for a crossing is a short halt. Reserve an individual place on
+// the approach, without pulling every file towards the same guide marker.
+function waitPlace(P,u,m,cs,sn,ctx){
+ const book=ctx.claims[u.t],old=m.waitPlace;
+ // Stay inside the moving squad's 20 m direct-rejoin threshold.
+ const radius=19;
+ if(old&&old.at===u.stagingAt&&m.stuck<1.4&&
+    (old.ax-u.x)**2+(old.az-u.z)**2<1.6&&
+    P.segment(m.x,m.z,old.x,old.z,.32)&&P.segment(u.x,u.z,old.x,old.z,.32)){
+  claim(book,m,old);return [old.x,old.z]
  }
+ let high=0,post=null;
+ function tryAt(x,z){
+  const travel=(x-m.x)**2+(z-m.z)**2;
+  const score=postGap(book,ctx.bins,m,x,z)-.034*travel;
+  if(score<=high||!P.segment(u.x,u.z,x,z,.32)||!P.segment(m.x,m.z,x,z,.32))return;
+  high=score;post={x,z,at:u.stagingAt,ax:u.x,az:u.z}
+ }
+ if((m.x-u.x)*sn+(m.z-u.z)*cs<-.7&&(m.x-u.x)**2+(m.z-u.z)**2<radius**2)tryAt(m.x,m.z);
+ for(let i=0;i<11&&high<14;i++){
+  const id=41*m.id+i*187,depth=1.6+mix(id)*16.4;
+  const side=i>8?0:(mix(id+21)-.5)*2*Math.sqrt(radius**2-depth**2);
+  tryAt(u.x-sn*depth+cs*side,u.z-cs*depth-sn*side)
+ }
+ m.waitPlace=post;
+ if(post){claim(book,m,post);return [post.x,post.z]}
+ return [m.x,m.z]
+}
+
+export function nextPlace(P,u,m,now,cs,sn,best,ctx){
+ if(!u.widthAt||now>=u.widthAt)updateWidth(P,u,now,cs,sn);
+ if(u.stagingAt!=null&&now-u.stagingAt>.6&&u.flowing&&u.engage<0&&Math.abs(u.v)<.35){
+  return waitPlace(P,u,m,cs,sn,ctx)
+ }
+ if(m.waitPlace)m.waitPlace=null;
  const width=m.lateral<0?u.leftWidth:u.rightWidth;
  const across=u.inFile?Math.min(.15,width):width;
  const w=m.lateral*across;
@@ -109,6 +136,11 @@ export function restPlace(P,u,m,now,ctx,best){
  const X=Math.cos(u.heading),Z=Math.sin(u.heading);
  const ax=u.x+X*m.lateral+Z*m.behind,az=u.z-Z*m.lateral+X*m.behind;
  const book=ctx.claims[u.t];
+ // Penalize standing directly in the mouth of the approach. Keep this a
+ // soft cost so a narrow one-way link still has usable destinations.
+ const p=u.trail?.[Math.max(0,u.trail.length-7)];
+ const len=p?Math.hypot(p.x-u.x,p.z-u.z):0;
+ const fx=len>1?(p.x-u.x)/len:0,fz=len>1?(p.z-u.z)/len:0;
  let high=-Infinity,post=null;
  function tryAt(x,z){
   const d=(x-u.x)**2+(z-u.z)**2;
@@ -118,7 +150,10 @@ export function restPlace(P,u,m,now,ctx,best){
   const travel=(x-m.x)**2+(z-m.z)**2;
   const slot=(ax-x)**2+(az-z)**2;
   const edge=!!P.clear&&!P.clear(x,z,1.95);
-  const score=Math.min(18,gap)+(edge?(best?3.3:1.5):0)-travel*.039-slot*.017;
+  const across=Math.abs((x-u.x)*fz-(z-u.z)*fx);
+  const back=(x-u.x)*fx+(z-u.z)*fz;
+  const obstruct=back>2&&across<5?(5-across)*Math.min(3,back*.4):0;
+  const score=Math.min(18,gap)+(edge?(best?3.3:1.5):0)-travel*.039-slot*.017-obstruct;
   if(score>high){
    high=score;post={x,z,ax:u.x,az:u.z,until:now+8+mix(m.id+3)*5,arrived:false}
   }

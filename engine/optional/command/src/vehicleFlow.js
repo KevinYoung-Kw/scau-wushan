@@ -121,6 +121,21 @@ export function vehicleFlow(P,nav,equipment){
    // leave the local search and return to ordinary route recovery.
    if(a.held<17)u.waitLine=s.time+1.7
   }
+  // Drivers further back cannot see the turn directly. Give the whole
+  // line time to follow a verified manoeuvre instead of abandoning the
+  // same route just as the front starts to clear. Bound cyclic forecasts.
+  for(const lane of lanes)for(const a of lane){
+   if(!(a.held>1.25)||a.kind!=='follow')continue;
+   let head=a;
+   for(let i=0;i<lane.length&&head?.other&&head.kind==='follow';i++){
+    head=frames.get(head.other);
+    if(!head||head===a)break;
+    const h=head.history;
+    if(!h?.corner||!(h.clearBy>s.time)||!head.u.path.includes(h.corner))continue;
+    a.history.at=s.time;a.held=0;a.u.waitLine=s.time+1.7;
+    break
+   }
+  }
  }
  // A vehicle firing from a single-lane bend can block the column until
  // its target disappears. Only delegated assaults may continue under fire.

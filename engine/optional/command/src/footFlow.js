@@ -94,7 +94,7 @@ function exiting(P,v,{x,z,fx,fz}){
  return false
 }
 function speedLimit(P,s,u,a,records){
- const {link,samples}=a;
+ const {link,samples,merge}=a;
  // Give the last members time to clear after their cursor leaves the link.
  let cap=link.entry>0&&a.clearBy>s.time?.24:Infinity;
  for(const v of s.u){
@@ -106,6 +106,13 @@ function speedLimit(P,s,u,a,records){
   if(dist>120**2)continue;
   let p=dist<=61**2&&project(P,samples,v);
   const other=records.get(v);
+  // Two single files can feed the same crowded junction from separate
+  // streets. Stage the farther file upstream. Only a connected approach
+  // counts, and the last few metres are always for clearing the exit.
+  const next=other?.merge;
+  if(merge&&merge.groups>=3&&merge.d>=12&&u.inFile&&next&&dist<40**2&&
+     (next.d<merge.d||next.d===merge.d&&v.i<u.i)&&sq(merge.x-next.x,merge.z-next.z)<14**2&&
+     P.segment(merge.x,merge.z,next.x,next.z,.32))a.meter=true;
   if(link.entry>0&&other?.link&&v.engage<0){
    const join=approach(P,v,other.end,link.gate,110);
    if(join?.dot<0){
@@ -190,6 +197,7 @@ export function footFlow(P,nav){
    if(old&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch)continue;
    const samples=preview(u,end),link=neck(P,samples);
    const same=old?.end===end,bay=same&&old.shoulder;
+   const side=same&&old.side;
    u.flowing=!!link||bay===u.path[0];
    const since=old?.link&&same?old.since:s.time;
    // Carry a release across a real retry only after the file has waited
@@ -200,6 +208,7 @@ export function footFlow(P,nav){
    const a={path:u.path,end,until:s.time+.42+(u.i%5)*.053,epoch:s.terrainEpoch,
     samples,link,since,shoulder:bay,bayAt:same?old.bayAt:0,clearBy:same?old.clearBy:0,
     last:mark,cap:Infinity,ahead:0,nextSide:same?old.nextSide:0,
+    side:side?.until>s.time&&(u.path[0]===side.turn||u.path[0]===side.exit||u.path[0]===side.goal)?side:null,
     task,zone:task?.zone,assigned:task?.since};
    if(bay!==u.path[0])a.merge=mergeAhead(P,s,u,a);
    // Keep the displacement clock while stationary, even if a few people
@@ -207,6 +216,7 @@ export function footFlow(P,nav){
    if(a.merge){
     // A new route may enter a different queue. Credit only this stop.
     a.mergeAt=same&&old.merge?old.mergeAt:mark.at;
+    if(same&&old.meter&&old.joinBy>s.time)a.joinBy=old.joinBy;
     // Do not start a second contact queue during the first step granted
     // by the preserved clock. Narrow and evacuation traffic keep priority.
     if(!same&&resume&&last===mark&&!link&&!a.merge.exiting)
@@ -224,11 +234,13 @@ export function footFlow(P,nav){
   for(const u of refresh){
    const a=records.get(u);
    if(a.merge){
-    if(sideLane(P,nav,s,u,a)){a.cap=Infinity;continue}
+    if(sideLane(P,nav,s,u,a,records)){a.cap=Infinity;continue}
     const t=s.time-a.mergeAt;
     // Match the moving tail after a short yield. Even if the crowd stays
     // put, release progressively instead of launching the next file into it.
-    if(t<17||a.merge.exiting){
+    if(a.meter&&!a.merge.exiting){
+     a.cap=Math.min(a.cap,Math.max(a.joinBy>s.time?.7:0,(a.merge.d-18)*.12))
+    }else if(t<17||a.merge.exiting){
      const gap=a.merge.d-12;
      const limit=a.merge.exiting?Math.max(0,gap*.12):Math.max(0,(t-5)*.16,gap*.17+a.merge.pace*.42);
      a.cap=Math.min(a.cap,limit);
@@ -238,13 +250,19 @@ export function footFlow(P,nav){
      if(a.cap<.35)u.flowing=true
     }
    }
-   if(a.link&&(a.yielding||a.ahead>=2))shoulder(P,s,u,a,records);
+   // A same-direction file already in the throat cannot pull out and
+   // retrace its steps without sending the tail back across the entrance.
+   if(a.link&&(a.yielding||a.ahead>=2&&!a.meter&&a.link.entry>=12))shoulder(P,s,u,a,records);
    // A common positive minimum speed compresses every queue into one
    // group. Let a follower stop, then release a short step if a leader
    // has not moved. The timeout is tied to displacement, not speed.
    if(a.cap<.14){
-    if(s.time-a.last.at>=6.4)a.cap=.7;
-    else if(a.cap<.05&&u.engage<0&&u.mode==='push'){
+    if(s.time-a.last.at>=6.4){
+     a.cap=.7;
+     // Keep the turn past the 1.3 m displacement reset. A slower leader
+     // or an evacuating file can still lower the limit on the next refresh.
+     if(a.meter&&!a.merge.exiting&&!a.joinBy)a.joinBy=s.time+6
+    }else if(a.cap<.05&&u.engage<0&&u.mode==='push'){
      u.waitLine=Math.max(u.waitLine||0,a.until);
      u.lineAt=Math.max(u.lineAt||0,a.until)
     }

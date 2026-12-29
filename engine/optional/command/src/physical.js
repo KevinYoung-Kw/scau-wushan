@@ -50,18 +50,25 @@ export function physics(bytes,pathBytes,{original=false}={}){
  // Supercover traversal for shortened segments. Avoid clipping corners or cutting
  // a bend across the verge when the searched path stays on the carriageway.
  function leg(a,b,g,r,preferRoad,heat,blocked){
-  const sx=b[0]-a[0],sz=b[1]-a[1],u=Math.sign(sx),v=Math.sign(sz);
-  let x=Math.round(a[0]),z=Math.round(a[1]),i=index(x,z);
-  const end=index(...b),tX=sx?1/Math.abs(sx):Infinity,tZ=sz?1/Math.abs(sz):Infinity;
-  let fx=sx?(x+.5*u-a[0])/sx:Infinity,fz=sz?(z+.5*v-a[1])/sz:Infinity;
+  return traverse(a[0],a[1],b[0],b[1],g,r,index(...a),index(...b),preferRoad,heat,blocked);
+ }
+ function traverse(ax,az,bx,bz,g,r,i,end,preferRoad,heat,blocked){
+  const sx=bx-ax,sz=bz-az,u=Math.sign(sx),v=Math.sign(sz),row=v*w;
+  const slope=g===foot?75:38;
+  let x=Math.round(ax),z=Math.round(az);
+  const tX=sx?1/Math.abs(sx):Infinity,tZ=sz?1/Math.abs(sz):Infinity;
+  let fx=sx?(x+.5*u-ax)/sx:Infinity,fz=sz?(z+.5*v-az)/sz:Infinity;
   for(let rem=w+h+1;rem>0;rem--){
    if(blocked?.has(i)||!(g[i]>=r)||preferRoad&&(cost[i]&63)>22)return false;
-   if(i===end)return true; if(heat&&heat(x,z)>12&&Math.hypot(x-b[0],z-b[1])>4&&Math.hypot(x-a[0],z-a[1])>3)return false; const prior=i;
-   if(Math.abs(fx-fz)<1e-8){
-    if(blocked?.has(i+u)||blocked?.has(i+v*w)||g[i+u]<r||g[i+v*w]<r)return false;
-    x+=u;z+=v;fx+=tX;fz+=tZ;
-   }else if(fx<fz){x+=u;fx+=tX}else{z+=v;fz+=tZ}
-   i=index(x,z); if(Math.abs(H[i]-H[prior])>(g!==foot?38:75)*(Math.abs(i-prior)%w&&Math.abs(i-prior)>1?1.41:1))return false;
+   if(i===end)return true;
+   if(heat&&heat(x,z)>12&&Math.hypot(x-bx,z-bz)>4&&Math.hypot(x-ax,z-az)>3)return false;
+   const prior=i,corner=Math.abs(fx-fz)<1e-8;
+   if(corner){
+    if(blocked?.has(i+u)||blocked?.has(i+row)||g[i+u]<r||g[i+row]<r)return false;
+    x+=u;z+=v;i+=u+row;fx+=tX;fz+=tZ;
+   }else if(fx<fz){x+=u;i+=u;fx+=tX}else{z+=v;i+=row;fz+=tZ}
+   if(x<x0||x>x1||z<z0||z>z1)return false;
+   if(Math.abs(H[i]-H[prior])>slope*(corner&&Math.abs(i-prior)>1?1.41:1))return false;
   }
   return false;
  }
@@ -96,10 +103,38 @@ export function physics(bytes,pathBytes,{original=false}={}){
   return labels[from]===labels[to];
  }
  function segment(x,z,tx,tz,radius=.4){
-  if(!clear(x,z,radius)||!clear(tx,tz,radius))return false;
-  return leg([x,z],[tx,tz],clearance(radius),Math.ceil(radius*100),false);
+  // Most single-person steps stay in the same metre cell. Validate both
+  // unrounded endpoints before skipping the traversal at the map boundary.
+  const g=clearance(radius),r=Math.ceil(radius*100),start=index(x,z),end=index(tx,tz);
+  if(!(radius>0&&g[start]>=r&&g[end]>=r))return false;
+  return start===end||traverse(x,z,tx,tz,g,r,start,end,false);
  }
 
+ function resetSearch(){
+  heap.length=0;
+  for(let i=0;i<dirty.length;i++)score[dirty[i]]=0;
+  dirty.length=0;
+ }
+ // A newly placed obstacle can seal the destination's only exit while
+ // the static portal graph still reports a long route. Flood backwards
+ // through the same symmetric edges as A*. Reject only a fully explored
+ // pocket. Hitting the probe budget always falls through to normal routing.
+ function sealed(start,end,g,r,blocked){
+  const rise=g===foot?75:38;
+  dirty.push(end);score[end]=1;
+  for(let head=0;head<dirty.length;head++){
+   const i=dirty[head],ix=i%w;
+   for(let j=0;j<8;j++){
+    const k=i+dirs[j];
+    if(score[k]||ix+dx[j]<0||ix+dx[j]>=w||!(g[k]>=r)||blocked.has(k))continue;
+    if(j>=4&&(g[i+dx[j]]<r||g[i+dz[j]*w]<r||blocked.has(i+dx[j])||blocked.has(i+dz[j]*w)))continue;
+    if(Math.abs(H[k]-H[i])>rise*(j<4?1:1.41))continue;
+    if(k===start||dirty.length===1024)return false;
+    dirty.push(k);score[k]=1;
+   }
+  }
+  return true;
+ }
  function route(x,z,tx,tz,radius=.4,opts,forceGraph=false,extra=0){
   const start=index(x,z),end=index(tx,tz),g=clearance(radius),r=Math.ceil(radius*100);
   const blocked=opts?.blocked;
@@ -109,11 +144,24 @@ export function physics(bytes,pathBytes,{original=false}={}){
   const plan=profile?.(r);
   if(plan&&!plan.connected(start,end))return null;
   const guided=plan&&(forceGraph||Math.hypot(tx-x,tz-z)>84);
+  resetSearch();
+  if(guided&&blocked&&!extra&&!opts?.localBudget){
+   if(sealed(start,end,g,r,blocked))return null;
+   resetSearch();
+  }
   const guide=guided?plan.corridor(start,end,opts?.heat,extra):null;
   if(guided&&!guide)return null;
-  heap.length=0;
-  for(let i=0;i<dirty.length;i++)score[dirty[i]]=0;
-  dirty.length=0;dirty.push(start);score[start]=1;push(start,1);
+  // The normal fieldwork mask is a plain Set, fixed for this search.
+  // Stamp it in the score grid, reusing the touched-cell reset. Leave
+  // custom membership/iteration and exits from blocked starts untouched.
+  const fixed=guide&&blocked&&Object.getPrototypeOf(blocked)===Set.prototype&&
+   !Object.hasOwn(blocked,'has')&&!Object.hasOwn(blocked,Symbol.iterator)&&!Object.hasOwn(blocked,'size')&&
+   blocked.size<=Math.min(65536,guide.length*256)&&!blocked.has(start);
+  const barrier=-2147483648,lookup=fixed?null:blocked;
+  if(fixed)for(const k of blocked)if(Number.isInteger(k)&&k>=0&&k<n){
+   score[k]=barrier;dirty.push(k)
+  }
+  dirty.push(start);score[start]=1;push(start,1);
   const ex=end%w,ez=end/w|0;
   // A failed click in disconnected terrain should not flood the whole map.
   let budget=guide?guide.length*256+1:(opts?.localBudget||32000);
@@ -122,7 +170,7 @@ export function physics(bytes,pathBytes,{original=false}={}){
    if(c<0){if(guide)budget++;continue}
    if(i===end){
     const raw=[];
-    for(let k=end;k!==start;k-=dirs[parent[k]])raw.push(pos(k));
+    for(let k=end;k!==start;k-=dirs[parent[k]&7])raw.push(pos(k));
     raw.reverse();
     const result=[],source=[x,z];
     for(let a=0;a<raw.length;){
@@ -148,18 +196,26 @@ export function physics(bytes,pathBytes,{original=false}={}){
    const ix=i%w;
    for(let j=0;j<8;j++){
     const k=i+dirs[j];
-    if(blocked?.has(k)||ix+dx[j]<0||ix+dx[j]>=w||!(g[k]>=r)||score[k]<0)continue;
-    if(j>=4&&(blocked?.has(i+dx[j])||blocked?.has(i+dz[j]*w)||g[i+dx[j]]<r||g[i+dz[j]*w]<r))continue;
+    if(lookup?.has(k)||score[k]<0||ix+dx[j]<0||ix+dx[j]>=w||!(g[k]>=r))continue;
+    if(j>=4){
+     const side=i+dx[j],row=i+dz[j]*w;
+     if(lookup?.has(side)||lookup?.has(row)||score[side]===barrier||score[row]===barrier||g[side]<r||g[row]<r)continue;
+    }
     const region=guide?guide.region(k):0;
     if(guide&&!guide.rank[region])continue;
     const slope=Math.abs(H[k]-H[i]);
     if(slope>(vehicle?38:75)*(j<4?1:1.41))continue;
     const ground=cost[k]&63;
     const weight=9+Math.min(28,ground>>1)+(vehicle&&ground>22?48:0)+(g[k]<r+58?8:0);
-    const heat=opts?.heat ? Math.min(14,.64*opts.heat(k%w+x0,(k/w|0)+z0)) : 0; const next=c+(j<4?10:14)*(weight+Math.round(heat))+slope*3;
+    // Heat is stable during one synchronous order. The low three bits
+    // hold direction, the upper five hold rounded heat (31 = unknown).
+    // Only a positive score belongs to this search and has a parent.
+    const memo=fixed&&score[k]>0?parent[k]>>3:31;
+    const heat=memo<31?memo:opts?.heat?Math.round(Math.min(14,.64*opts.heat(k%w+x0,(k/w|0)+z0))):0;
+    const next=c+(j<4?10:14)*(weight+heat)+slope*3;
     if(score[k]&&score[k]<=next)continue;
     if(!score[k])dirty.push(k);
-    parent[k]=j;score[k]=next;
+    parent[k]=j|((heat>=0?heat:31)<<3);score[k]=next;
     // Intermediate portals guide the heuristic only. Every expansion
     // continues to use actual 1 m clearances, slopes, roads and heat.
     const a=Math.abs(k%w-(guide?guide.aimX[region]:ex));
@@ -228,45 +284,55 @@ export function physics(bytes,pathBytes,{original=false}={}){
   const vx=tx-x,vy=ty-y,vz=tz-z;
   if(!Number.isFinite(vx+vy+vz))return null;
   let entry=0,exit=1,best=Infinity;
-  for(const [p,v,a,b] of [[x,vx,x0,x1],[z,vz,z0,z1]]){
-   if(v===0){if(p<a||p>b)return null;continue}
-   entry=Math.max(entry,((v>0?a:b)-p)/v);exit=Math.min(exit,((v>0?b:a)-p)/v);
+  if(vx===0){if(x<x0||x>x1)return null}
+  else{
+   entry=Math.max(entry,((vx>0?x0:x1)-x)/vx);
+   exit=Math.min(exit,((vx>0?x1:x0)-x)/vx);
+  }
+  if(vz===0){if(z<z0||z>z1)return null}
+  else{
+   entry=Math.max(entry,((vz>0?z0:z1)-z)/vz);
+   exit=Math.min(exit,((vz>0?z1:z0)-z)/vz);
   }
   if(exit<entry)return null;
   const v=faces;
   if(++stamp>=4294967295){visited.fill(0);stamp=1}
-  let face=-1;
-  let prev=-1;
-  function testCell(k){
-   if(k===prev)return;prev=k;
-   for(let j=offsets[k];j<offsets[k+1];j++){
-    const i=cells[j];
-    if(visited[i/9]===stamp)continue;
-    visited[i/9]=stamp;
-    const q=intersectFace(v,i,x,y,z,vx,vy,vz,entry,exit,best,damage);
-    if(q<best){best=q;face=i}
-   }
-  }
+  let face=-1,prev=-1;
+  // Packed vertex heights span <656 m. A centimetre covers the face
+  // solver's barycentric tolerance, plus its allowed exit overrun below.
+  const pad=.01+Math.abs(vy)*1e-8,lo=Math.min(y,ty)-pad,hi=Math.max(y,ty)+pad;
   // A ground patch is triangular on each side of its diagonal. Check every
   // crossing of integer X, Z and X+Z, then solve the linear height difference.
   const next=(p,v)=>!v?Infinity:v>0?(Math.floor(p+v*entry)+1-p)/v:(Math.ceil(p+v*entry)-1-p)/v;
   let fx=next(x,vx),fz=next(z,vz),fd=next(x+z,vx+vz);
+  const dx=1/Math.abs(vx),dz=1/Math.abs(vz),dd=1/Math.abs(vx+vz);
   const gap=t=>y+t*vy-height(x+vx*t,z+vz*t);
   let t=entry,last=gap(entry);
   if(last<-.01)best=t;
   while(t<exit&&t<best){
    let end=Math.min(fx,fz,fd,exit),mid=(t+end)*.5;
    const i=clamp(Math.floor((x+vx*mid-x0)/size),0,cols-1),j=clamp(Math.floor((z+vz*mid-z0)/size),0,rows-1);
-   testCell(i+j*cols);
+   const k=i+j*cols;
+   if(k!==prev){
+    prev=k;
+    for(let at=offsets[k],endCell=offsets[k+1];at<endCell;at++){
+     const f=cells[at],id=f/9;
+     if(visited[id]===stamp)continue;
+     visited[id]=stamp;
+     if(v[f+1]>hi&&v[f+4]>hi&&v[f+7]>hi||v[f+1]<lo&&v[f+4]<lo&&v[f+7]<lo)continue;
+     const q=intersectFace(v,f,x,y,z,vx,vy,vz,entry,exit,best,damage);
+     if(q<best){best=q;face=f}
+    }
+   }
    const diff=gap(end);
    if(diff<=0&&last>0){
     const floor=t+(end-t)*last/(last-diff);
     if(floor<best){best=floor;face=-1}
    }
    if(end>=exit)break;
-   if(fx===end)fx+=1/Math.abs(vx);
-   if(fz===end)fz+=1/Math.abs(vz);
-   if(fd===end)fd+=1/Math.abs(vx+vz);
+   if(fx===end)fx+=dx;
+   if(fz===end)fz+=dz;
+   if(fd===end)fd+=dd;
    last=diff;t=end;
   }
   if(!Number.isFinite(best))return null;

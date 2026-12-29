@@ -317,7 +317,8 @@ export function createHOI(g,api){
    $('mNext').textContent=b.op?'渗透 '+('ABCDEFGHI'[b.op.zone])+' · '+b.op.state+' '+Math.floor(b.op.progress)+'/8 秒':b.alarm>=0?'警报 · '+('ABCDEFGHI'[b.alarm])+' 信标异常':(t&&b.defence?'累计进场 '+b.arrived+'/'+b.defence[b.phase]+' 人　':'已进场 '+b.arrived+' 人　')+(b.queued?b.queued+' 队待补位':b.waiting?'下批约 '+b.next+' 秒':'后备 '+b.reserves+' 人');
    if(b.ledger&&!b.op&&!(b.alarm>=0)){
     const l=b.ledger;
-    const arrival=b.waiting?t&&l.admission===0?'本段已满':b.next?'下批约 '+b.next+' 秒':'等待补位':'';
+    const arrival=l.admissionPending?'可进 '+l.admission+' 人 · '+l.nextReleaseIn+' 秒后增额':
+     b.waiting?t&&l.admission===0?'本段已满':b.next?'下批约 '+b.next+' 秒':'等待补位':'';
     $('mNext').textContent='待进 '+l.due+' 人 · 补员池 '+l.reserve+' 人'+(arrival?' · '+arrival:'')
    }
    $('mActions').hidden=true;missionCard.classList.toggle('urgent',seconds<40||b.alarm>=0)

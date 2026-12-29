@@ -55,7 +55,16 @@ export function enlist(P,u,s){
    avoid:null,post:null,reposition:null,exposure:null,returnPath:null,nextInBin:null,shiftTo:null,step:null,
    ax:x,az:z,look:u.yaw,lookUntil:0,faceX:0,faceZ:0,shiftUntil:0,focusUntil:0,
    foe:-1,victim:-1,life:0,blocked:-1,blockedUntil:0,searchAfter:0,retry:0,skipUntil:0,
-   trySide:0,steadyAt:0,warn:undefined,settled:0,pose:0,poseReady:0,nextLow:0,role:0,boundStart:-1,crawling:false,crawlUntil:0})
+   trySide:0,steadyAt:0,warn:undefined,settled:0,pose:0,poseReady:0,nextLow:0,role:0,boundStart:-1,crawling:false,crawlUntil:0,
+   // Keep one object layout as soldiers encounter traffic, take cover or
+   // rejoin in different orders. Undefined means the behaviour hasn't run.
+   cluster:undefined,lateral:undefined,behind:undefined,interval:undefined,energy:undefined,stamina:undefined,fileRank:undefined,
+   guide:undefined,rejoining:undefined,threat:undefined,flowZ:undefined,flowX:undefined,entering:undefined,
+   bend:undefined,bendD:undefined,bendAt:undefined,trailX:undefined,trailZ:undefined,trailD:undefined,trailAt:undefined,
+   useGrid:undefined,passAfter:undefined,stepAside:undefined,yieldAfter:undefined,vehicleSide:undefined,
+   riseUntil:undefined,alertUntil:undefined,previousSpot:undefined,changes:undefined,uprightUntil:undefined,
+   breatheUntil:undefined,sighting:undefined,strideUntil:undefined,highUntil:undefined,blindPost:undefined,
+   waitPlace:undefined,shoulder:undefined})
   if(s?.battle)initSpacing(u,u.men[j]);
  }
  if(s?.battle)succession(u)
@@ -254,7 +263,7 @@ function think(P,s,u,m,enemies,danger,now,budget){
  }else m.post=null;
  const cs=Math.cos(u.heading),sn=Math.sin(u.heading),w=m.side*(best?1.34:1);
  const depth=m.depth;
- const [x,z]=s.battle?nextPlace(P,u,m,now,cs,sn,best):[u.x+cs*w+sn*depth,u.z-sn*w+cs*depth];
+ const [x,z]=s.battle?nextPlace(P,u,m,now,cs,sn,best,budget):[u.x+cs*w+sn*depth,u.z-sn*w+cs*depth];
  if(P.segment(m.x,m.z,x,z,.32)&&P.segment(u.x,u.z,x,z,.32)){m.tx=x;m.tz=z;m.track=true;m.ax=u.x;m.az=u.z;return}
  if(s.battle){
   if(u.inFile){

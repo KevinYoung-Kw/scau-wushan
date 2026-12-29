@@ -10,6 +10,7 @@ import {survey} from './surface.mjs'
 import {exerciseScenery} from './scenery.mjs'
 import {bakeInfantry} from './bakeInfantry.mjs'
 import {packCampus} from './packCampus.mjs'
+import {bakeSports} from './bakeSports.mjs'
 import {artwork} from './plate.mjs'
 
 const sha=(...data)=>{
@@ -33,13 +34,14 @@ export async function buildTerrain(def,aerialRef){
  const scenery={...exerciseScenery(P,D,scenario),scenario}
  // Cosmetic edits may change the map tag but must not hide a compatible save.
  const gameplay=sha(data,paths,nav,JSON.stringify(forest),JSON.stringify(scenery))
- const revision=sha(host,gameplay,image,JSON.stringify(shadows))
- const tables={revision,gameplay,host,aerial,bounds:P.bounds,triangles:D.nt,...forest,...scenery,shadows}
+ const sports=bakeSports(def.atlas,surface)
+ const revision=sha(host,gameplay,image,JSON.stringify(shadows),JSON.stringify(sports))
+ const tables={revision,gameplay,host,aerial,bounds:P.bounds,triangles:D.nt,...forest,...scenery,shadows,sports}
  const report={revision,gameplay,campus:def.version,aerial,bounds:P.bounds,cells:D.n,triangles:D.nt,trees:surface.trees.length/6,
   tiles:stats.tiles,nodes:stats.nodes,edges:stats.edges,refined,walls,change,verified}
  return {data,paths,nav,image,mime,tables,report}
 }
 
 export function terrainDefine(tables,client=false){
- return {__COMMAND_TERRAIN__:JSON.stringify(client?tables:{...tables,shadows:undefined})}
+ return {__COMMAND_TERRAIN__:JSON.stringify(client?tables:{...tables,shadows:undefined,sports:undefined})}
 }

@@ -58,7 +58,8 @@ function claim(s,time){
  assert.equal(s.win,1);assert.match(s.why,/守住/);
  const long=B.init(siegeConfig(0,'realism'));
  assert.deepEqual(long.battle.defence,[510,930,1350,1770,2205]);
- assert.equal(long.battle.capacity,1440);assert.equal(long.battle.bonus,780);
+ assert.equal(long.battle.capacity,1125);assert.equal(long.battle.bonus,300);
+ assert.equal(long.battle.capacity+4*long.battle.bonus,long.battle.defence.at(-1)+4*2*15);
  claim(long,45);claim(long,120);assert.equal(long.battle.carried,240)
 }
 console.log('PASS phase admissions, public budgets, whole replacements, finite credit, time bank and deadlines')

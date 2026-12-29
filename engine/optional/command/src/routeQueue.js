@@ -1,5 +1,6 @@
 import {footCost,postRoom} from './footTraffic.js';
 import {destination} from './sectorSpace.js';
+import {delegated} from './sectorCommand.js';
 // A separate queue and two private congestion layers per local game / room.
 // Geometry, UI and rules objects do not own any route reservations.
 const live=u=>!!u&&!u.dead&&!u.out&&!u.hidden&&Number.isFinite(u.x)&&Number.isFinite(u.z);
@@ -22,19 +23,23 @@ for(const r of [44,50,56,64,72,80])for(let j=0;j<64;j++){
 const extended=spiral.concat(overflow);
 // Only commitments to this same objective count. Spread arriving vehicles
 // along the approach, with a passable exit. No enemy data is consulted.
-export function vehicleSupport(P,s,u,goal,r,reserved){
+export function vehicleSupport(P,s,u,goal,r,reserved,retry=0){
  let committed=0;
  for(const v of s.u){
   if(!live(v)||v.k===2||v.t!==u.t||v===u)continue;
   const p=v.path.at(-1)||point(v);
   if((p[0]-goal.x)**2+(p[1]-goal.z)**2<(s.rules.radius-1)**2)committed++
  }
- if(committed<3)return null;
+ if(committed<3&&!retry)return null;
  const heading=Math.atan2(u.z-goal.z,u.x-goal.x);
- const offset=u.i*1.9347;
+ const offset=(u.i+retry)*1.9347;
  let best=null,score=0;
- for(let i=0;i<24;i++){
-  const a=heading+Math.sin(offset+i*2.4)*1.44,d=s.rules.radius+10+((i*13+u.i)%28);
+ for(let i=0;i<(retry?48:24);i++){
+  // Works may isolate the centre, or even the entire capture circle.
+  // Check the edge first, then look for a support position on a different
+  // approach to the same objective. Only actual occupants can capture.
+  const a=heading+(retry?offset+i*Math.PI/24:Math.sin(offset+i*2.4)*1.44);
+  const d=committed<3&&retry===1?s.rules.radius-3-(i+u.i)%4:s.rules.radius+10+((i*13+u.i)%28);
   const x=Math.round(goal.x+Math.cos(a)*d),z=Math.round(goal.z+Math.sin(a)*d);
   if(!P.clear(x,z,r+.4)||P.connected&&!P.connected(u.x,u.z,x,z,r))continue;
   let space=24;
@@ -46,6 +51,8 @@ export function vehicleSupport(P,s,u,goal,r,reserved){
  return best
 }
 const offsets=[17,0,-5,-25];
+const automaticDriver=(s,u,task,mode,queue)=>s.battle&&u.k!==2&&!queue&&
+ mode==='push'&&task?.autoSector&&delegated(s,u);
 const heatAt=(map,k,time)=>Math.max(0,(map.get(k)||0)-time*2.4);
 function mark(map,x,z,time,weight){
  const k=key(x,z);
@@ -95,7 +102,8 @@ export function routeQueue(P,equipment){
  function cancel(s,u){
   const q=context(s);
   if(u.pending)q.jobs[u.t]=q.jobs[u.t].filter(job=>job.u!==u);
-  u.flowing=false;u.scanTraffic=u.nextArc=0;u.waitLine=u.lineAt=u.queueStart=u.passUntil=u.nextTry=0;u.reroutedAt=-100;
+  u.flowing=false;u.scanTraffic=u.nextArc=0;u.gridArc=null;
+  u.waitLine=u.lineAt=u.queueStart=u.passUntil=u.nextTry=0;u.reroutedAt=-100;
   u.pending=false;u.regroup=false;u.routeFailed=false;groups.delete(u);motion.delete(u);
  }
  // Geometry for a batch is based on a common origin, even when its path
@@ -212,7 +220,8 @@ export function routeQueue(P,equipment){
   // open position off the congested bend; the driver may close in again once
   // a berth opens. Never redirect an explicit player coordinate or a return.
   const vehiclePost=standing&&s.battle&&standing.autoSector&&u.k!==2&&!u.manualOrder;
-  const depth=vehiclePost&&!standing.post&&vehicleSupport(P,s,u,goal,r,reserved);
+  const retry=vehiclePost&&automaticDriver(s,u,standing,job.mode,queue)?standing.retries||0:0;
+  const depth=vehiclePost&&(!standing.post||retry)&&vehicleSupport(P,s,u,goal,r,reserved,retry);
   if(depth)centre=depth;
   let attempts=0;
   // Prefer wide spacing. A crowded objective still needs a legal destination.
@@ -239,9 +248,9 @@ export function routeQueue(P,equipment){
     layTrail(layer,s.time,origin,path);
     return path;
    }
-   if(++attempts>=3){
+   if(++attempts>=(retry?2:3)){
     // Last resort: an unweighted search can resolve a heavily congested junction.
-    if(u.k!==2){
+    if(u.k!==2&&!retry){
      const direct=yield ()=>grid(a,b);
      if(direct?.length){layTrail(layer,s.time,origin,direct);return direct}
     }
@@ -270,16 +279,26 @@ export function routeQueue(P,equipment){
     }
    }
   }
-  for(let turn=0;turn<3;turn++){
+  // A whole-army order can fill all three slots for many ticks. If a
+  // driver was turned away, reserve one slot through the staggered retry
+  // window. Release it on use or after three ticks. Both queues still run.
+  const quota=q.localMiss?2:3;
+  if(q.localMiss)q.localMiss--;
+  let deferred;
+  for(let turn=0;turn<quota;turn++){
    let jobs=q.jobs[q.turn];
    if(!jobs.length)jobs=q.jobs[1-q.turn];
-   const job=jobs[0];if(!job)break;
+   const job=jobs[0];if(!job||job===deferred)break;
    const {u,batch,mode,queue,joint}=job;q.turn=1-u.t;
    if(!live(u)||s.u[u.i]!==u){jobs.shift();u.pending=false;continue}
    if(!job.gen){job.gen=plan(job,s,q);job.next=job.gen.next()}
    if(!job.next.done){
     q.requests++;q.last++;
-    job.next=job.gen.next(job.next.value());
+    const result=job.next.value();
+    job.next=job.gen.next(result);
+    // Do not flood the same inaccessible area three times in one tick.
+    // The other side can still spend its turn on an independent order.
+    if(!job.next.done&&!result?.length&&!deferred&&automaticDriver(s,u,s.tasks?.[u.i],mode,queue))deferred=job;
    }
    if(!job.next.done)continue;
    jobs.shift();u.pending=jobs.some(j=>j.u===u);
@@ -289,7 +308,11 @@ export function routeQueue(P,equipment){
    if(!path?.length||job.carry&&P.segment&&!P.segment(u.x,u.z,...path[0],equipment[u.k].r)){
     if(job.carry){u.path=[];u.v=0;u.wait=0;u.mode='hold'}
     const task=s.tasks?.[u.i];
-    if(task&&s.battle){task.retries=(task.retries||0)+1;task.next=s.time+1.5+u.i%3*.27}
+    if(task&&s.battle){
+     task.retries=(task.retries||0)+1;
+     const factor=automaticDriver(s,u,task,mode,queue)?2**Math.min(3,task.retries-1):1;
+     task.next=s.time+1.5*factor+u.i%3*.27
+    }
     if(!task&&!queue&&!job.back&&['push','move'].includes(mode)&&!u.jobSite&&!u.infil&&(u.recoveries||0)<3){
      u.retryOrder={goal:job.dest,command:mode,at:s.time+.4+.21*(u.i%4)}
     }
@@ -313,7 +336,8 @@ export function routeQueue(P,equipment){
  function local(all){
   const q=byRoster.get(all);
   if(!q)return true;
-  if(q.last>=3)return false;
+  if(q.last>=3){q.localMiss=3;return false}
+  q.localMiss=0;
   q.last++;q.local++;q.requests++;q.peak=Math.max(q.last,q.peak);return true;
  }
  function active(u){

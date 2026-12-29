@@ -1,3 +1,4 @@
+import {claim,postGap} from './shelter.js';
 // Short-lived paths are private to each actor. They never replace the squad
 // order or the endpoint object used by the command queue.
 const sq=(x,z)=>x*x+z*z;
@@ -61,12 +62,22 @@ function visibleTrail(P,u,m,now){
  return false
 }
 
-export function rejoin(P,u,m,now,budget){
+function routeTarget(P,u,m,now,budget){
  const d=sq(u.x-m.x,u.z-m.z);
  if(d<14**2&&!m.returnPath&&!(u.path.length&&m.stuck>2.6))return false;
  if(sees(P,m,u.x,u.z)){
   m.returnPath=null;m.bend=null;m.requestAt=0;
-  if(d>20**2)return follow(m,u.x,u.z);
+  // At a halt, approach a personal slot on the last leg. Keeping it inside
+  // the 17 m handoff lets restPlace finish the move without a U-turn.
+  if(d>(u.path.length?20:17)**2){
+   if(!u.path.length&&!m.tight){
+    const cs=Math.cos(u.heading),sn=Math.sin(u.heading);
+    const depth=Math.max(-4,Math.min(5,m.behind)),side=Math.max(-12,Math.min(12,m.lateral*1.18));
+    const x=u.x+cs*side+sn*depth,z=u.z-sn*side+cs*depth;
+    if(sees(P,m,x,z)&&P.segment(x,z,u.x,u.z,.32))return follow(m,x,z)
+   }
+   return follow(m,u.x,u.z)
+  }
   return false
  }
  if(m.returnPath?.length&&nextBend(P,m,m.returnPath,now))return true;
@@ -114,11 +125,162 @@ export function routeOne(P,request,now){
  // a missing graph attachment cannot leave a member behind indefinitely.
  const out=departEdge(P,m,x,z);
  const graph=!out&&d>95**2&&P.footRoute&&!m.useGrid;
- const route=out?[out]:graph?P.footRoute(m.x,m.z,x,z,.4,{partial:true}):
-  P.route(m.x,m.z,x,z,.4,{localBudget:m.useGrid?6400:2400});
+ // A rounded clearance test can pass at the corner of a fieldwork even
+ // though the .4 m column would clip it. A nearby returning individual
+ // has the same .32 m envelope as nextBend and normal personal movement.
+ const radius=!out&&!graph&&d<48**2&&!P.segment(m.x,m.z,m.x,m.z,.4)&&
+  P.segment(m.x,m.z,m.x,m.z,.32) ? .32 : .4;
+ let route=out?[out]:graph?P.footRoute(m.x,m.z,x,z,.4,{partial:true}):
+  P.route(m.x,m.z,x,z,radius,{localBudget:m.useGrid?6400:2400});
+ // A long divider can route a trailing walker hundreds of metres backwards
+ // to reach a position that the leader has already left.
+ if(next&&P.footRoute&&u.v>.7&&u.engage<0&&route?.length>=3&&d<45**2&&
+    (u.x-m.x)*(route[0][0]-m.x)+(u.z-m.z)*(route[0][1]-m.z)<0){
+  const cost=a=>{
+   let l=0,X=m.x,Z=m.z;
+   for(const [p,q] of a){l+=Math.hypot(p-X,q-Z);X=p;Z=q}
+   return l
+  };
+  const old=cost(route);
+  if(old>120&&old>3*Math.sqrt(d)){
+   let p=null,X=u.x,Z=u.z,left=80;
+   for(let j=0;j<Math.min(12,u.path.length);j++){
+    const q=u.path[j];
+    const leg=Math.hypot(q[0]-X,q[1]-Z);
+    if(leg>left)break;
+    p=q;left-=leg;[X,Z]=q
+   }
+   const alt=p&&P.footRoute(m.x,m.z,p[0],p[1],.4);
+   // Compare both routes to the same future waypoint. Keep the current
+   // path for a small saving, since new orders can cancel the remaining leg.
+   const onward=80-left-(moving?Math.hypot(next[0]-u.x,next[1]-u.z):0);
+   if(alt?.length&&cost(alt)+12<old+onward&&sees(P,m,alt[0][0],alt[0][1])&&
+      (u.x-m.x)*(alt[0][0]-m.x)+(u.z-m.z)*(alt[0][1]-m.z)>0)route=alt
+  }
+ }
  m.useGrid=!!graph&&!route?.length;
  if(route?.length&&nextBend(P,m,route,now)){
   m.searchAfter=now+.7;
   m.next=Math.min(m.next,now+.08)
  }
+}
+
+// Rounding a bend does not require touching the same point as every other
+// walker. Steer towards a free shoulder with a verified continuation. Leave
+// the true path and its progress watchdog alone so a closing lane cannot
+// move a waypoint or strand the group.
+function shoulder(P,u,m,now,ctx){
+ const tx=m.tx,tz=m.tz,dx=tx-m.x,dz=tz-m.z,d=dx*dx+dz*dz;
+ if(d<6.25||u.inFile||m.stepAside)return;
+ // A live moving trail keeps changing. Only branch from a fixed bend or
+ // the stationary squad's last visible breadcrumb.
+ if(!m.returnPath&&(u.path.length||m.trailX!==tx||m.trailZ!==tz))return;
+ const dest=m.returnPath?.[1];
+ const endX=dest?dest[0]:u.x,endZ=dest?dest[1]:u.z;
+ const bx=endX-tx,bz=endZ-tz;
+ if(bx*bx+bz*bz<4||P.clear&&!P.clear(tx,tz,.95))return;
+ const book=ctx.claims[u.t],lane=m.shoulder;
+ const connected=(x,z)=>sees(P,m,x,z)&&P.segment(x,z,tx,tz,.32)&&P.segment(x,z,endX,endZ,.32);
+ if(lane&&now<lane.until&&lane.tx===tx&&lane.tz===tz&&m.stuck<.87&&connected(lane.x,lane.z)){
+  m.tx=lane.x;m.tz=lane.z;claim(book,m,lane);return
+ }
+ const L=Math.sqrt(d),D=Math.hypot(bx,bz);
+ const nx=dx/L,nz=dz/L,fx=bx/D,fz=bz/D;
+ const lx=nz+fz,lz=-nx-fx,h=Math.sqrt(lx*lx+lz*lz);
+ if(h<.68||Math.abs(nx*fz-nz*fx)<.24)return;
+ const sign=Math.sign(nx*fz-nz*fx);
+ const span=Math.min(11,L*.75,1.45+Math.max(0,dx*fx+dz*fz)*.67+Math.abs(m.lateral)*.27);
+ const rx=sign*lx/h,rz=sign*lz/h;
+ let best=postGap(book,ctx.bins,m,tx,tz)*.44,chosen=null;
+ for(const width of [span,span*.44]){
+  const x=tx+rx*width,z=tz+rz*width;
+  if(!connected(x,z))continue;
+  const score=postGap(book,ctx.bins,m,x,z);
+  if(score<=best)continue;
+  chosen={tx,tz,x,z,until:now+5.1};best=score;
+  if(score>13)break
+ }
+ if(chosen){m.shoulder=chosen;m.tx=chosen.x;m.tz=chosen.z}
+ claim(book,m,chosen||{x:tx,z:tz})
+}
+
+// The guide can have left a doorway while the tail is still approaching.
+// Check once per new trail point, looking only at the last ~26 m. A long
+// corridor has no exit here and keeps the existing file and right of way.
+const mouths=new WeakMap();
+function findGap(P,u){
+ const t=u.trail,n=t.length-1,tip=t[n];
+ if(n<4)return;
+ const old=mouths.get(tip);
+ if(old!==undefined)return old;
+ let gate=null;
+ for(let j=n-2;j>Math.max(0,n-23);j--){
+  const p=t[j];
+  if(P.clear?.(p.x,p.z,1.1))continue;
+  const a=t[j-1],b=t[j+1];
+  const dx=b.x-a.x,dz=b.z-a.z,h=Math.hypot(dx,dz);
+  if(h<.8)continue;
+  const nx=dx/h,nz=dz/h;
+  const open=(q,d)=>P.segment(q.x,q.z,q.x+nz*d,q.z-nx*d,.32);
+  if(open(p,1.2)||open(p,-1.2))continue;
+  if(!open(t[j+2],1.2)&&!open(t[j+2],-1.2))continue;
+  gate={x:p.x,z:p.z,nx,nz};break
+ }
+ mouths.set(tip,gate);
+ return gate
+}
+
+function passGap(P,u,m){
+ if(!u.path.length||u.engage>=0||u.inFile||u.flowing||u.jobSite||u.infil||m.returnPath)return false;
+ const g=findGap(P,u);
+ if(!g||(u.x-g.x)*g.nx+(u.z-g.z)*g.nz<1.75)return false;
+ const x=m.x-g.x,z=m.z-g.z,along=x*g.nx+z*g.nz;
+ if(along>4||sq(x,z)>8**2)return false;
+ // Find a connected point beyond the opening before falling back to the
+ // entrance. Short steering targets keep the turn radius through the
+ // door, even when the leader's regular slot is already behind a wall.
+ for(const offset of [7.5,4.5,1.5,0,-1.35]){
+  if(offset<=along+.1)continue;
+  const a=g.x+g.nx*offset,b=g.z+g.nz*offset;
+  if(!sees(P,m,a,b)||!P.segment(g.x,g.z,a,b,.32))continue;
+  const d=Math.hypot(a-m.x,b-m.z);
+  // At a bend the projected step can be inside the gait's stopping radius.
+  // Let the visible trail take over once reached or stalled at the entrance.
+  if(d<.42||offset<=1.5&&m.stuck>2.6)return false;
+  const k=Math.min(1,2.9/d);
+  m.stepAside=null;
+  return follow(m,m.x+(a-m.x)*k,m.z+(b-m.z)*k)
+ }
+ return false
+}
+
+// A returning soldier in a wider alley can pass a queue before reaching
+// the shared target. Check both legs, then claim the better side for this
+// decision. A dead end or another person's position leaves the line intact.
+function passQueue(P,u,m,ctx){
+ if(!u.path.length||m.returnPath||m.stepAside||!m.tight)return false;
+ const dx=m.tx-m.x,dz=m.tz-m.z,d=dx*dx+dz*dz;
+ if(d<9**2)return false;
+ const D=Math.sqrt(d),nx=dx/D,nz=dz/D,L=Math.min(8,D*.52);
+ const x=m.x+nx*L,z=m.z+nz*L,book=ctx.claims[u.t];
+ const center=postGap(book,ctx.bins,m,x,z);
+ if(center>2.4**2)return false;
+ const width=Math.min(3.75,1.8+Math.abs(m.lateral)*.22)*(m.lateral<0?-1:1);
+ let chosen=null,top=center+2.6;
+ for(const r of [width,-width]){
+  const a=x+nz*r,b=z-nx*r;
+  if(!sees(P,m,a,b)||!P.segment(a,b,m.tx,m.tz,.32))continue;
+  const score=postGap(book,ctx.bins,m,a,b);
+  if(score>top){top=score;chosen={x:a,z:b}}
+ }
+ if(!chosen)return false;
+ m.tx=chosen.x;m.tz=chosen.z;claim(book,m,chosen);
+ return true
+}
+
+export function rejoin(P,u,m,now,budget){
+ if(passGap(P,u,m))return true;
+ if(!routeTarget(P,u,m,now,budget))return false;
+ if(!passQueue(P,u,m,budget))shoulder(P,u,m,now,budget);
+ return true
 }

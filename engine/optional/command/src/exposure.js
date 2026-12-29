@@ -82,6 +82,22 @@ function choose(P,s,u,m,q,ctx,seed,low){
   if(middle<(squeezed?.88:tight?.94:1.18)**2)continue;
   best={x,z,r};score=value
  }
+ // An actor stranded on the other side of a corner may have to move
+ // away from the marker first. Reuse only a short, still clear segment
+ // of the existing return route after ordinary openings failed twice.
+ if(!best&&squeezed&&range>18&&u.mode==='push'&&(u.path?.length||Math.abs(u.v)>.1)&&
+    !u.workHere&&m.returnPath?.length){
+  const [ex,ez]=m.returnPath.at(-1);
+  const [px,pz]=m.returnPath[0],ax=px-m.x,az=pz-m.z,n=Math.hypot(ax,az);
+  if(n>=1.65&&sq(ex-u.x,ez-u.z)<(range*.75)**2){
+   const r=Math.min(n,3.45),x=m.x+ax*r/n,z=m.z+az*r/n,old=m.previousSpot;
+   if(stays(s,zone,x,z)&&(!old||old.until<=s.time||sq(x-old.x,z-old.z)>3.1**2)&&
+      (L>=13||(ax*tx+az*tz)/(n*L)<.6)&&postGap(book,ctx.bins,m,x,z)>=1.48**2&&
+      postGap(book,ctx.bins,m,(m.x+x)*.5,(m.z+z)*.5)>=.94**2&&P.segment(m.x,m.z,x,z,.32)){
+    best={x,z,r}
+   }
+  }
+ }
  return best
 }
 // Called only after a legal personal sight line was found. No contact means

@@ -3,7 +3,7 @@ import {flagState} from './frontStatus13.js';
 import {frontIds} from './breakthrough.js';
 import {LETTERS,isCampus} from './battlefield.js';
 import {gridCoord} from './wargame.js';
-import {assignment,decision,health,jobInfo,livePoint,makeETA,manJob,metres,number,objectiveInfo,own,roster,routeLength,seconds,sign,unitName,wave,wing} from './directorData.js';
+import {assignment,decision,trafficStatus,health,jobInfo,livePoint,makeETA,manJob,metres,number,objectiveInfo,own,roster,routeLength,seconds,sign,unitName,wave,wing} from './directorData.js';
 import './director.css';
 
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
@@ -17,8 +17,7 @@ const label=(el,value)=>{if(el.title!==value)el.title=value};
 const count=u=>u.people==null?'战力 '+health(u)+'%':u.people+'/'+u.cap+' 人';
 const profile=(r,u)=>unitName(u,r);
 const hot=u=>u.engage>=0||u.contact>=0||u.paceHold==='contact';
-const delayed=u=>u.routeFailed||u.paceHold==='queue'||u.wait>.35&&u.path?.length;
-const tabs={field:'在场',hot:'接敌',delay:'受阻',waiting:'待进',out:'退场'};
+const tabs={field:'在场',hot:'接敌',delay:'路况',waiting:'待进',out:'退场'};
 const perPage=12;
 const icon={
  pin:'M3 12H7M17 12H21M12 3V7M12 17V21M19 12A7 7 0 1 1 5 12A7 7 0 1 1 19 12ZM12 11.5V12.5',
@@ -126,6 +125,7 @@ export function createDirector(g,api,hud){
  safe.id='dirSafe';safe.append(box);hud.append(safe,pin);
  const stop=movable(box,'.dirTitle','ws13-director-field');
  const el=Object.fromEntries([...box.querySelectorAll('[id]')].map(node=>[node.id.slice(3),node]));
+ el.Tabs.querySelector('[data-tab="delay"]').title='查看让行、绕行和需要重新选路的分队';
  const scopes=[...el.Scopes.children],filters=[...el.Tabs.children],goals=[...el.Orders.querySelectorAll('[data-goal]')];
  const rows=Array.from({length:perPage},unitRow);
  el.Units.append(...rows);
@@ -181,7 +181,7 @@ export function createDirector(g,api,hud){
  }
  function groups(){
   const list=pool(),field=list.filter(u=>wave(u)==='field');
-  return {field,hot:field.filter(hot),delay:field.filter(delayed),waiting:list.filter(u=>wave(u)==='waiting'),out:list.filter(u=>wave(u)==='out')}
+  return {field,hot:field.filter(hot),delay:field.filter(trafficStatus),waiting:list.filter(u=>wave(u)==='waiting'),out:list.filter(u=>wave(u)==='out')}
  }
  function syncSelection(){
   const ids=picked();lastPicked=g.selected.join(',');
@@ -351,7 +351,7 @@ export function createDirector(g,api,hud){
   el.Page.hidden=el.NextPage.hidden=el.PrevPage.hidden=pages===1;
   text(el.Pages.firstElementChild,tab==='out'?'点分队查看退场记录':'点分队查看 · Shift 加选');
   el.Empty.hidden=!!list.length;
-  if(!list.length)text(el.Empty,'暂无'+tabs[tab]+'分队，可切换查看范围');
+  if(!list.length)text(el.Empty,tab==='delay'?'暂无让行、绕行或受阻的分队':'暂无'+tabs[tab]+'分队，可切换查看范围');
   const start=page*perPage,selected=new Set(g.selected);
   rows.forEach((row,j)=>{
    const u=list[start+j];row.hidden=!u;if(!u)return;

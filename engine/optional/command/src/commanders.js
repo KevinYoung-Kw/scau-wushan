@@ -2,6 +2,7 @@ import {frontIds} from './breakthrough.js';
 import {siegeConfig} from './siege.js';
 import {expanded,measure,headcount,chapterRules} from './organization.js';
 import './command9.css';
+import {trafficStatus} from './directorData.js';
 export const storyConfig=i=>({...rules(chapterRules(i)),team:0,doctrine:'balanced',entry:'story'});
 function best(i){try{return Number(localStorage.getItem('wushan.r9.story.'+i))||0}catch{return 0}}
 export function record(i,v){try{localStorage.setItem('wushan.r9.story.'+i,Math.max(best(i),v))}catch{}}
@@ -67,8 +68,10 @@ export function headquarters(g,api){
   if(u.out)return '退出';
   if(!goalOnly){
    if(u.dead)return u.heldBack?'梯队待命':'补员';
-   if(u.routeFailed)return u.replanning?'重选路线':'受阻';if(u.pending)return '规划中';if(u.contact>=0)return '已发现';
-   if(u.engage>=0)return '交战中';if(u.paceHold==='contact')return '局部接敌';if(u.paceHold==='queue')return '前队交战';if(u.paceHold==='bypass')return '另路通行';if(u.regroup)return '等候编队';
+   if(u.pending)return '规划中';
+   const traffic=trafficStatus(u);if(traffic)return traffic;
+   if(u.engage>=0)return '交战中';if(u.contact>=0)return '已发现';
+   if(u.paceHold==='contact')return '局部接敌';if(u.regroup)return '等候编队';
   }
   const task=s.tasks[u.i];
   if(task?.kind==='reserve')return task.guard?'固守':'预备';

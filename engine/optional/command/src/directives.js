@@ -258,5 +258,17 @@ export function directives(s,t,order,log){
   batches.get(key).ids.push(u.i)
  }
  if(transition.length)advance(s,t,transition,order,log);
- for(const o of batches.values())order(s,t,o)
+ for(const o of batches.values()){
+  const sent=order(s,t,o);
+  if(!s.battle||sent)continue;
+  // Queue admission can fail before a search even starts. Retire the old
+  // route and honour the normal retry interval instead of issuing the same
+  // handoff on every tick and continuing towards the previous flag.
+  for(const i of o.ids){
+   const u=s.u[i],a=s.tasks[i];
+   if(a?.handoff==null||u.manualOrder)continue;
+   delete a.handoff;a.retries=(a.retries||0)+1;a.reason='接续重试';
+   u.changeLine=true;u.path=[];u.mode='hold';u.v=0;u.wait=0
+  }
+ }
 }

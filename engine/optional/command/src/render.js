@@ -282,7 +282,7 @@ export function createField(view,P,{session,horizon}={}){
  let disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;
-  crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
+  ground.dispose();crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
   const trash=new Set();
   for(const pool of pools)for(const entry of pool)if(entry){
    entry.group.removeFromParent();

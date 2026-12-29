@@ -98,7 +98,26 @@ function batch(scene,map,cap,hot){
   return {quad,finish,dispose};
 }
 
-const muzzleOffset=[.96,4.4,.84,2.0],power=[.43,1,.32,.74];
+// Squad IDs are stable across waves, but have no relation to equipment.
+// Use only the already disclosed snapshot. A nest starts at the emplacement.
+const styles=[
+  {muzzle:.96,power:.43,inset:1.1},
+  {muzzle:4.4,power:1,inset:1.68},
+  {muzzle:.84,power:.32,inset:.21},
+  {muzzle:2,power:.74,inset:1.44}
+];
+const nest={muzzle:0,power:.43};
+export function firingStyle(units,p){
+  if(p.station!=null)return nest;
+  if(p.man!=null)return styles[2];
+  return styles[units[p.from]?.k]??styles[2];
+}
+export function impactInset(units,p){
+  if(p.blocked)return .13;
+  if(p.blast)return 0;
+  const target=p.toMan!=null?styles[2]:styles[units[p.to]?.k];
+  return target?.inset??0;
+}
 const rear=[1.58,2.73,0,2.25],rim=[.94,1.39,0,1.11];
 export function makeFX(view,P){
   const map=atlas(),mist=batch(view.scene,map,640,false),light=batch(view.scene,map,640,true);
@@ -193,12 +212,12 @@ export function makeFX(view,P){
     }
   }
   const point=new T.Vector3();
-  function firing(p){
-    const a=p.a,b=p.b,k=p.from&3,amp=power[k];
+  function firing(p,style){
+    const a=p.a,b=p.b,amp=style.power;
     const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],dist=Math.hypot(dx,dy,dz);
     if(dist<.1)return;
     const t=Math.max(0,now-p.t),d=p.duration,arc=p.arc||0;
-    const q=t/d,m=Math.min(.8,muzzleOffset[k]/dist);
+    const q=t/d,m=Math.min(.8,style.muzzle/dist);
     if(t<.86){
       const x=a[0]+dx*m,y=a[1]+dy*m+4*arc*m*(1-m),z=a[2]+dz*m;
       const flash=sat(1-t/.135);
@@ -232,14 +251,14 @@ export function makeFX(view,P){
   // Never predict an endpoint from a shot that vanished into fog of war.
   const hits=Array.from({length:96},()=>({t:-20}));
   let nextHit=0;
-  function impact(p){
+  function impact(p,style,units){
     const h=hits[nextHit++%hits.length];
     h.n=p.n;h.t=p.t+p.duration;h.heavy=!!p.blast;h.wall=!!p.blocked;h.from=p.from;h.to=p.to;
-    h.amp=p.raid?6.8:h.heavy?(h.wall?1.78:2.05):power[p.from&3];
+    h.amp=p.raid?6.8:h.heavy?(h.wall?1.78:2.05):style.power;
     const dx=p.a[0]-p.b[0],dy=p.a[1]-p.b[1],dz=p.a[2]-p.b[2];
     const d=Math.max(.01,Math.hypot(dx,dy,dz));
     h.dx=p.normal?.[0]??dx/d;h.dy=p.normal?.[1]??dy/d;h.dz=p.normal?.[2]??dz/d;
-    const offset=h.wall?.13:h.heavy?0:[1.1,1.68,.21,1.44][p.to&3];
+    const offset=impactInset(units,p);
     h.x=p.b[0]+h.dx*offset;h.y=p.b[1]+h.dy*offset;h.z=p.b[2]+h.dz*offset;
     h.ground=P.height(h.x,h.z);
     h.life=h.heavy?(h.wall?2.65:3.6):.81+h.amp*.81;
@@ -330,8 +349,9 @@ export function makeFX(view,P){
     const known=i=>i===-1||s.u[i]&&!s.u[i].hidden&&disclosed(s.u[i])&&(!lab||i===1||i===5);
     for(const p of s.fx){
       if(!p.a||!p.b||!(p.duration>0)||p.t>now||!known(p.from)||(!known(p.to)&&!p.blast))continue;
-      firing(p);
-      if(p.done&&!hits.some(h=>h.n===p.n&&h.t===p.t+p.duration))impact(p);
+      const style=firingStyle(s.u,p);
+      if(p.from>=0)firing(p,style);
+      if(p.done&&!hits.some(h=>h.n===p.n&&h.t===p.t+p.duration))impact(p,style,s.u);
     }
     for(const h of s.bursts||[]){
       if(now<h.at)continue;
@@ -339,14 +359,14 @@ export function makeFX(view,P){
       const a=h.aa?lowPoint:high,b=h.aa?high:lowPoint;
       for(let i=0;i<3;i++){
         const t=h.at+i*.082;
-        if(now>=t)firing({a,b,from:3,n:h.n*4+i,t,duration:.29})
+        if(now>=t)firing({a,b,n:h.n*4+i,t,duration:.29},styles[3])
       }
       const q=(now-h.at-.29)/.35;
       if(q>=0&&q<1)sprite(light,...b,1.2+q*2,1,h.n,6,2,1,.32,1-q)
     }
     for(const a of s.raids||[])if(a.done&&now-a.until<3.6&&!hits.some(h=>h.n===a.n&&Math.abs(h.t-a.until)<.001)){
       const [x,y,z]=a.end;
-      impact({n:a.n,t:a.until,duration:0,a:[x,y+1,z],b:a.end,from:-1,to:-1,blast:true,raid:true})
+      impact({n:a.n,t:a.until,duration:0,a:[x,y+1,z],b:a.end,from:-1,to:-1,blast:true,raid:true},styles[3],s.u)
     }
     for(const h of hits)if(h.n!==undefined){
       if(!known(h.from)||(!known(h.to)&&!h.heavy)||now-h.t>=h.life)h.n=undefined;

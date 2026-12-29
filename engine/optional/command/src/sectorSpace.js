@@ -1,4 +1,5 @@
 import {available,claiming,delegated,distance,rebalance,resetDuty} from './sectorCommand.js';
+import {admissionLimit} from './forceLedger.js';
 import {postRoom} from './footTraffic.js';
 import {limits} from './breakthrough.js';
 import {openObjective} from './openField.js';
@@ -9,7 +10,7 @@ export function canEnter(s,u){
  if(!s.battle)return true;
  // Defensive reinforcements use a cumulative personnel allocation. Unused
  // places carry forward. A sector change never removes deployed units.
- if(u.t&&s.battle.defence&&s.battle.arrived[1]+u.cap>s.battle.defence[s.battle.phase])return false;
+ if(u.t&&s.battle.defence&&s.battle.arrived[1]+u.cap>admissionLimit(s,1))return false;
  if(u.k!==2)return true;
  let count=0,n=0,exiting=0;
  // Most of the western assembly area shares one narrow exit. Reserve room
@@ -21,7 +22,7 @@ export function canEnter(s,u){
   if(west&&v.x< -1342&&v.engage<0&&(v.pending||v.path?.length||v.entryAt>s.time-3))exiting+=v.people
  }
  if(west&&exiting>=(s.rules.pace==='realism'?146:86))return false;
- const max=s.rules.pace==='realism'?(u.t?22+Math.min(3,s.battle.phase):34):u.t?18:21;
+ const max=s.rules.pace==='realism'?(u.t?29+Math.min(2,s.battle.phase):39):u.t?18:21;
  return count<max+6&&n<max*(s.rules.pace==='realism'?15:10)
 }
 export const mix=n=>{n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296};
@@ -33,23 +34,35 @@ export function frontCapacity(s,t,z){
  const room=s.battle?.approaches?.[z?.i];
  return room<6?Math.min(4,limit):limit
 }
-// Position is distinct from seniority. A replacement inherits the order
-// but competes for a fresh, unoccupied seat on the current objective.
-export function seatFor(s,u,a){
- if(a.duty&&a.forZone===a.zone&&(a.life??0)===(u.cycles||0))return;
+// Capacity limits the peak during a contest. On a quiet owned objective
+// keep a pair in the circle and distribute the rest among outer posts.
+// The same sight, control bar and hysteresis apply to both commanders.
+function demand(s,t,z,n){
+ if(openObjective(s,z))return Math.min(n,fieldDemand(s,t,z));
+ return z.team===t&&Number.isFinite(z.bar)&&fieldDemand(s,t,z)===1?Math.min(2,n):n
+}
+function takenSeats(s,t,zone,exclude){
  const used=new Set();
  for(const v of s.u){
-  if(v.t!==u.t||v.dead||v.out||v===u||v.k!==2)continue;
-  const task=s.tasks[v.i];if(task?.forZone===a.zone&&task.seat!=null)used.add(task.seat)
+  if(v.t!==t||v.dead||v.out||v.k!==2||exclude.has(v))continue;
+  const task=s.tasks[v.i];if(task?.forZone===zone&&task.seat!=null)used.add(task.seat)
  }
+ return used
+}
+// Position is distinct from seniority. A replacement inherits the order
+// but competes for a fresh, unoccupied seat on the current objective.
+export function seatFor(s,u,a,used){
+ if(a.duty&&a.forZone===a.zone&&(a.life??0)===(u.cycles||0))return;
+ used??=takenSeats(s,u.t,a.zone,new Set([u]));
  const z=s.zones[a.zone],n=frontCapacity(s,u.t,z);
  let i=z&&distance(u,z)>1200?n+12:0;
- if(!i&&fieldOrder(s,u,a,z)){
+ if(!i&&z&&a.autoSector&&delegated(s,u)){
   let filled=0;
   for(const seat of used)if(seat<n)filled++;
-  if(filled>=fieldDemand(s,u.t,z))i=n
+  if(filled>=demand(s,u.t,z,n))i=n
  }
  while(used.has(i))i++;
+ used.add(i);
  resetDuty(a);
  a.seat=i;a.forZone=a.zone;a.life=u.cycles||0;a.since=s.time;
  a.duty=i<n?'入点':i<n+6?'侧翼':i<n+12?'支援':'接替';
@@ -80,8 +93,15 @@ export function initialSeats(s,units,z){
    (depleted?108:0)-(claiming(s,u,z)?170:0)+(delegated(s,u)?0:240);
   fresh.push({u,rank})
  }
+ if(!fresh.length)return;
  fresh.sort((a,b)=>a.rank-b.rank||a.u.i-b.u.i);
- for(const {u} of fresh)seatFor(s,u,s.tasks[u.i])
+ // A cross-sector order may release the whole column at once. Scan the
+ // roster once per side and reserve each new seat as it is handed out.
+ const incoming=new Set(fresh.map(q=>q.u)),seats=[];
+ for(const {u} of fresh){
+  seats[u.t]??=takenSeats(s,u.t,z.i,incoming);
+  seatFor(s,u,s.tasks[u.i],seats[u.t])
+ }
 }
 
 // A bridge or passage is a poor waiting area. Sample the friendly approach
@@ -116,8 +136,15 @@ export function destination(P,s,u,a,z,r){
  // just two follow-on squads posts on a continuous walkable surface.
  if((entry||relay)&&P.segment&&postRoom(P,z.x,z.z)<6&&!(a.retries>=4)){
   const along=relay?54+32*(a.seat-count):(2*a.seat/(count-1)-1)*(s.rules.radius-6);
-  for(const off of [2,1,0,-1,3,-2,4,-4,7,-7]){
-   const x=Math.round(z.x+side*along),y=z.z+off;
+  // A retry must test a new part of the passage, even when the only
+  // walkable strip is one cell wide. Keep the original seat order.
+  const trial=((a.alternate||0)+(a.retries||0))%5;
+  const shift=[0,-4,4,-2,2][trial]*(along>0?1:-1);
+  const offsets=[2,1,0,-1,3,-2,4,-4,7,-7];
+  for(let j=0;j<offsets.length;j++){
+   const off=offsets[(j+2*trial)%offsets.length];
+   const x=Math.round(z.x+side*(along+shift)),y=z.z+off;
+   if(entry&&(x-z.x)**2+off**2>(s.rules.radius-2)**2)continue;
    if(x<l||x>h||y<t||y>b||!P.clear(x,y,r)||!P.segment(x,y,z.x,z.z,r))continue;
    if(P.connected&&!P.connected(u.x,u.z,x,y,r))continue;
    if(entry&&P.hit(x,P.height(x,y)+1.7,y,z.x,P.height(z.x,z.z)+1.7,z.z,s.damage))continue;
@@ -230,7 +257,7 @@ function drawBack(s,rows,n,excess,cancel){
  front.sort((a,b)=>priority(a)-priority(b)||a.u.i-b.u.i);
  let seat=n;
  for(const q of front){
-  if(q.frozen||!q.moving||q.inside&&holding<=1)continue;
+  if(q.frozen||!q.moving||q.entering||q.inside&&holding<=1)continue;
   while(used.has(seat))seat++;
   const duty=seat<n+6?'侧翼':seat<n+12?'支援':'接替';
   place(s,q,seat++,duty,'外围待命',cancel);
@@ -273,11 +300,11 @@ function rotateRow(s,t,z,units,cancel,P){
  const n=frontCapacity(s,t,z),rows=units.map(u=>progress(s,u,z));
  const front=rows.filter(q=>q.a.duty==='入点');
  const open=openObjective(s,z);
- const wanted=open?Math.min(n,fieldDemand(s,t,z)):n;
- if(open){
-  for(const q of rows)if(!fieldOrder(s,q.u,q.a,z))q.frozen=true;
+ const wanted=demand(s,t,z,n);
+ if(open||wanted<n){
+  for(const q of rows)if(!q.a.autoSector||!delegated(s,q.u))q.frozen=true;
   if(front.length>wanted){
-   if(!drawBack(s,rows,n,Math.min(2,front.length-wanted),cancel))
+   if(!drawBack(s,rows,n,Math.min(2,front.length-wanted),cancel)&&open)
     refreshPost(P,s,t,z,rows,cancel);
    return
   }
@@ -323,7 +350,7 @@ function rotateRow(s,t,z,units,cancel,P){
  }
  // No appropriate hand-off. Try a fresh legal endpoint with a cooldown,
  // without cancelling a local engagement or a route request in progress.
- const blocked=front.find(q=>!q.frozen&&q.jam&&q.moving&&q.age>=32&&q.u.path.length);
+ const blocked=front.find(q=>!q.frozen&&q.jam&&q.moving&&q.age>=32&&(q.u.path.length||q.u.routeFailed));
  if(blocked)place(s,blocked,blocked.a.seat,'入点','改换入口',cancel);
  else if(open)refreshPost(P,s,t,z,rows,cancel)
 }

@@ -52,3 +52,28 @@ test('command / hand the regional shader scheduler back to the campus',()=>{
   assert.equal(sites.prime,newer)
   assert.equal(guardSiteLinks({}),undefined)
 })
+
+test('command / individual stance, cover, squad bounds and vehicle detours',()=>{
+  return load('../command/src/verifyActor14.cjs')
+})
+test('command / spacing under contention, corner exits and narrow passages',()=>{
+  return load('../command/src/verifyCrowd14.cjs')
+})
+test('command / loaded routes, priority, queue persistence and blocked lanes',()=>{
+  return load('../command/src/verifyFlow14.cjs')
+})
+test('command / split objectives, garrisons and contested sector transitions',()=>{
+  return load('../command/src/verifyDirector14.cjs')
+})
+test('command / instanced soldier poses, detail transitions and bounds',()=>{
+  return load('../command/src/verifyRender14.cjs')
+})
+test('command / worker snapshots, interpolation and bounded backlog',()=>{
+  return load('../command/src/verifyChannel14.cjs')
+})
+test('command / visibility, collision and simulation consistency',()=>{
+  return load('../command/src/verifyTick14.cjs')
+})
+test('command / vehicle footprints, obstacles and final gate approaches',()=>{
+  return load('../command/src/verifyGates14.cjs')
+})

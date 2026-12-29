@@ -1,6 +1,7 @@
 import {divert} from './footTraffic.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
+import {aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
 // World-space positions in the original Five Hills scene. Four-unit platoons
@@ -30,6 +31,9 @@ export function deployment(P,equipment){
  const nav=routeQueue(P,equipment);
  const flow=footFlow(P,nav);
  const cars=vehicleFlow(P,nav,equipment);
+ // Conservative bound from the same padded dimensions as overlap().
+ // Reject distant pairs before reading status, heading or route data.
+ const reach=2*Math.max(...equipment.filter(Boolean).map(m=>Math.max(m.length*.5,m.r)+m.r+.21));
  function pump(s){
   const stats=nav.pump(s);
   flow.update(s);
@@ -70,6 +74,18 @@ export function deployment(P,equipment){
  // orders, so avoid long autonomous turns away from the engagement.
  const transit=u=>u.mode==='move'||u.mode==='return';
  const reverseEnds=new WeakSet();
+ // A local search is synchronous. Reuse its grid and test each cell's
+ // clearance at most once, including rejected diagonal corners.
+ const grids=new Map();
+ function grid(range){
+  let g=grids.get(range);
+  if(!g){
+   const side=range*2+1,n=side*side;
+   grids.set(range,g={side,Q:new Int16Array(n),prev:new Int16Array(n),open:new Int8Array(n),
+    steps:[1,-1,side,-side,side+1,side-1,-side+1,-side-1]})
+  }
+  g.prev.fill(-1);g.open.fill(0);return g
+ }
  function detour(u,all,m,contact,wide=false,tight=false){
   const last=anchor.get(u.path);
   if(!last||dist(point(u),last)>15){
@@ -86,7 +102,7 @@ export function deployment(P,equipment){
   // can add an opposing hull to this local map.
   const origin=point(u),range=wide?32:21,others=[];
   for(const v of all){
-   if(v===u||v.t!==u.t&&v!==contact||!live(v)||dist(origin,point(v))>=range+9)continue;
+   if(!v||v===u||v.t!==u.t&&v!==contact||!live(v)||(u.x-v.x)**2+(u.z-v.z)**2>=(range+9)**2)continue;
    const o=equipment[v.k];
    others.push({x:v.x,z:v.z,s:Math.sin(v.yaw),c:Math.cos(v.yaw),l:Math.max(o.r,o.length*.5),r:o.r});
   }
@@ -98,7 +114,7 @@ export function deployment(P,equipment){
     goal=[a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d];break;
    }
    goal=a=b;left-=d;skip++;
-   if(b===end)break;
+   if(b===end||left<.01)break;
   }
   // Replace stale temporary turns if the command endpoint itself is now
   // inside the local search window. Keep every following queued leg.
@@ -117,21 +133,24 @@ export function deployment(P,equipment){
    }
    return true;
   };
-  const side=2*range+1,centre=range*(side+1),Q=new Int16Array(side*side),prev=new Int16Array(Q.length);
+  const {side,Q,prev,open,steps}=grid(range),centre=range*(side+1);
   let read=0,write=1,best=centre,error=dist(origin,goal);
-  Q[0]=centre;prev.fill(-1);prev[centre]=centre;
+  Q[0]=centre;prev[centre]=centre;
   const at=i=>[u.x+i%side-range,u.z+(i/side|0)-range];
-  const xok=(p,q)=>clear(p[0],q[1])&&clear(q[0],p[1]);
+  const free=i=>{
+   if(!open[i])open[i]=clear(u.x+i%side-range,u.z+(i/side|0)-range)?1:-1;
+   return open[i]>0
+  };
   while(read<write&&error>.71){
-   const k=Q[read++],from=at(k);
-   for(let delta of [1,-1,side,-side,side+1,side-1,-side+1,-side-1]){
+   const k=Q[read++],col=k%side;
+   for(const delta of steps){
     const i=k+delta;
-    if(i<0||i>=Q.length||prev[i]!==-1||Math.abs(i%side-k%side)>1)continue;
-    const p=at(i);
-    if(!clear(...p))continue;
-    if(Math.abs(delta)>1&&Math.abs(delta)!==side&&!xok(p,from))continue;
+    if(i<0||i>=Q.length||prev[i]!==-1)continue;
+    const dx=i%side-col;
+    if(Math.abs(dx)>1||!free(i))continue;
+    if(dx&&delta!==dx&&(!free(k+dx)||!free(i-dx)))continue;
     prev[i]=k;Q[write++]=i;
-    const d=dist(p,goal);
+    const d=Math.hypot(u.x+i%side-range-goal[0],u.z+(i/side|0)-range-goal[1]);
     if(d<error){error=d;best=i}
    }
   }
@@ -156,6 +175,12 @@ export function deployment(P,equipment){
   // Repeating an identical first turn just resets the wait timer while
   // the same bumper is still in the way. Allow the reverse manoeuvre.
   if(!path.length||dist(path[0],u.path[0])<.18)return false;
+  if(!skip){
+   // A shortened piece of the same blocked line is not an escape.
+   const x=u.path[0][0]-u.x,z=u.path[0][1]-u.z,h=Math.hypot(x,z);
+   const a=path[0][0]-u.x,b=path[0][1]-u.z;
+   if(a*x+b*z>0&&a*x+b*z<h*h&&Math.abs(a*z-b*x)<.18*h)return false
+  }
   if((u.k!==2||skip<u.path.length)&&path.at(-1)!==goal){
    // A currently occupied final berth can open while the driver approaches.
    // Keep the final order after the last safe point, but never shortcut a
@@ -172,7 +197,7 @@ export function deployment(P,equipment){
  // Test both shoulders and the rejoin segment, without reading enemy plans.
  const priorities=[2,4,1,3],priority=u=>u.engage>=0?5:priorities[u.k];
  const yielding=new WeakMap();
- const pivots=new WeakMap();
+ const pivots=new WeakMap(),slips=new WeakMap();
  // A clear grid point is not necessarily a safe pivot for the whole hull.
  // When rotation itself is blocked, roll along the current heading first.
  // The inserted point uses normal acceleration, collision and gear checks.
@@ -199,7 +224,7 @@ export function deployment(P,equipment){
     if(j<4||!P.segment(x,z,tx,tz,m.r))continue;
     let turn=diff(Math.atan2(tx-x,tz-z),u.yaw);
     if(Math.abs(turn)>2.4&&Math.hypot(tx-x,tz-z)<8)turn=diff(turn,Math.PI);
-    const n=Math.ceil(Math.abs(turn)/.07);
+    const n=Math.ceil(Math.abs(turn)/.025);
     let k=1;
     for(;k<=n;k++)if(!safe(x,z,u.yaw+turn*k/n))break;
     if(k<=n)continue;
@@ -216,7 +241,7 @@ export function deployment(P,equipment){
   const fx=Math.sin(b),fz=Math.cos(b),p=priority(u);
   let hazard=null,nearest=19;
   for(const a of all){
-   if(a===u||a.t!==u.t||!live(a)||!a.path?.length)continue;
+   if(!a||a===u||a.t!==u.t||Math.abs(a.x-u.x)>19+reach||Math.abs(a.z-u.z)>19+reach||!live(a)||!a.path?.length)continue;
    const other=priority(a);
    if(p>other||p===other&&u.i<a.i)continue;
    const dx=a.x-u.x,dz=a.z-u.z,along=dx*fx+dz*fz;
@@ -251,6 +276,7 @@ export function deployment(P,equipment){
   const m=equipment[u.k];if(!u.path.length)return stop(u,true);
   speed=flow.pace(u,nav.pace(u,speed));
   const traffic=u.k!==2&&cars.frames.get(u);
+  if(traffic&&u.engage<0&&u.path.length>=3)easeBend(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic);
   const cooldown=yielding.get(u.path)||0;
   if(cooldown>0)yielding.set(u.path,cooldown-dt);
   const [x,z]=u.path[0],d=Math.hypot(x-u.x,z-u.z),b=Math.atan2(x-u.x,z-u.z);
@@ -260,15 +286,23 @@ export function deployment(P,equipment){
   // Anticipate a stationary queue before the bumper reaches it. Looking
   // ahead leaves space for the vehicle to rotate into the bypass lane.
   const until=(look.get(u.path)||0)-dt;
-  if(until<=0&&Math.abs(delta)<.42&&dist(point(u),u.path.at(-1))>7){
+  if(until<=0&&Math.abs(delta)<.42&&dist(point(u),nav.active(u)?.end||u.path.at(-1))>7){
    look.set(u.path,.6);
    if(!reverse&&cooldown<=0&&giveWay(u,all,b,m,d,hull,damage))return true;
    const range=u.k===2?Math.min(d,5.5):0;
    let obstruction=false;
-   for(let j=1;j<=range+.01&&!obstruction;j+=1){
-    const a=u.x+Math.sin(b)*j,q=u.z+Math.cos(b)*j;
-    obstruction=present.some(o=>o!==u&&o.t===u.t&&live(o)&&(o.k===2)===(u.k===2)&&o.v<.05&&
-     !(u.flowing&&o.path?.length&&o.engage<0)&&overlap(a,q,yaw,m,o)>0);
+   if(range>=1){
+    const fx=Math.sin(b),fz=Math.cos(b);
+    // Test each neighbour once, then project only nearby stopped files
+    // against the next few metres. Preserve the original one-metre probes.
+    for(const o of present){
+     if(!o||o===u||o.t!==u.t||o.k!==2||!(o.v<.05)||Math.abs(o.x-u.x)>reach+range||
+        Math.abs(o.z-u.z)>reach+range||!live(o)||u.flowing&&o.path?.length&&o.engage<0)continue;
+     for(let j=1;j<=range+.01;j++)if(overlap(u.x+fx*j,u.z+fz*j,yaw,m,o)>0){
+      obstruction=true;break
+     }
+     if(obstruction)break
+    }
    }
    if(obstruction&&detour(u,all,m)){u.v=0;u.wait=0;return true}
   }else look.set(u.path,until);
@@ -279,6 +313,20 @@ export function deployment(P,equipment){
    const {cap,curve,other,held,history,now}=traffic;
    if(cap<target*.72)u.regroup=true;
    target=Math.min(target,cap,curve);
+   if(other&&u.v<.7&&u.engage<0&&traffic.kind!=='merge'&&
+      leaveRoom(P,u,m,other,equipment[other.k],history,now,hull,damage))return true;
+   // A parked hull on a one-lane street is already a known obstruction.
+   // Take a junction while it is still ahead, before the following driver
+   // reaches it and makes a reverse manoeuvre impossible for the leader.
+   if(other&&traffic.kind==='follow'&&!other.path.length&&other.engage<0&&other.v<.1&&
+      traffic.gap>5&&P.bounds&&P.route&&history.scanned!==other.i){
+    const end=nav.active(u)?.end||u.path.at(-1);
+    const eligible=Math.hypot(other.x-end[0],other.z-end[1])>9&&
+     !shoulder(P,{u:other,m:equipment[other.k],waiter:traffic});
+    const pass=eligible&&aroundQueue(P,nav,u,all,other,equipment,end);
+    if(pass!==null)history.scanned=other.i;
+    if(pass){u.wait=0;return true}
+   }
    if(other&&held>1.35&&u.v<.5&&other.v<.5){
     const end=nav.active(u)?.end||u.path.at(-1);
     const remaining=dist(point(u),end);
@@ -298,10 +346,11 @@ export function deployment(P,equipment){
     const clearing=head?.history?.go>now||head?.other&&cars.frames.get(head.other)?.history?.go>now;
     if(clearing)history.next=Math.max(history.next,now+1);
     if(!clearing&&remaining>=8.6&&held>patience&&history.tries<4&&now>=history.next){
-     // Try a turn with room to spare, a local bypass, then a longer
-     // narrow route. Retry the last one only after traffic has had time.
+     // Start with two local searches. Try the next street for a stopped
+     // queue, then allow one last tight pass after traffic has had time.
      const pass=history.tries;
-     const changed=detour(u,all,m,other,pass!==1,pass>=2);
+     const branch=pass===2&&traffic.kind==='follow'&&P.bounds&&P.route;
+     const changed=branch?aroundQueue(P,nav,u,all,other,equipment,end):detour(u,all,m,other,pass!==1,pass>=2);
      // A full route budget is not a failed search.
      if(changed===null)history.next=now+.15;
      else{
@@ -312,45 +361,68 @@ export function deployment(P,equipment){
     if(held>18&&cap<.06)return stop(u,false)
    }
   }
-  const v=clamp(target,u.v-dt*10,u.v+dt*4.5);
+  // Finish the checked pivot before translating along its swept path.
+  const corner=traffic?.history?.corner;
+  const exact=corner&&u.path.includes(corner);
+  const v=exact&&Math.abs(delta)>.00001?0:clamp(target,u.v-dt*10,u.v+dt*4.5);
   const step=Math.abs(delta)>1.18?0:Math.min(v*dt,d);
   let nx=u.x+(x-u.x)*step/d,nz=u.z+(z-u.z)*step/d;
   let fixed=!P.segment(u.x,u.z,nx,nz,m.r)||!hull(nx,nz,yaw,m,damage)||
    (u.k===2&&step>0&&P.hit(u.x,P.height(u.x,u.z)+.87,u.z,nx,P.height(nx,nz)+.87,nz,damage));
-  const obstructs=(a,X,Z)=>{
-   if(a===u||!live(a)||a.t===u.t&&(a.k===2||u.k===2))return false;
-   const amount=overlap(X,Z,yaw,m,a);
-   return amount>0&&amount>overlap(u.x,u.z,u.yaw,m,a)+1e-6
+  // A rotating bumper moves farther than its centre. Check the middle
+  // of a rolling turn too, even if both endpoints are clear.
+  if(!fixed&&u.k!==2&&step>.04&&Math.abs(yaw-u.yaw)>.04)
+   fixed=!hull((nx+u.x)*.5,(nz+u.z)*.5,(yaw+u.yaw)*.5,m,damage);
+  const obstructionAt=(X,Z)=>{
+   for(const a of present){
+    if(!a||a===u||Math.abs(a.x-X)>reach||Math.abs(a.z-Z)>reach||a.t===u.t&&(a.k===2||u.k===2)||!live(a))continue;
+    const amount=overlap(X,Z,yaw,m,a);
+    if(amount>0&&amount>overlap(u.x,u.z,u.yaw,m,a)+1e-6)return a
+   }
   };
   // Rotation itself must also obey the same physical separation.
-  if(fixed&&step>0&&Math.abs(delta)>.08&&hull(u.x,u.z,yaw,m,damage)&&
-     !present.some(a=>obstructs(a,u.x,u.z))){
+  if(fixed&&step>0&&Math.abs(delta)>.08&&hull(u.x,u.z,yaw,m,damage)&&hull(u.x,u.z,(u.yaw+yaw)*.5,m,damage)&&
+     !obstructionAt(u.x,u.z)){
    u.yaw=yaw;u.v=0;u.wait=(u.wait||0)+dt*.5;return true;
+  }
+  if(fixed&&traffic&&!reverse&&u.engage<0){
+   const end=nav.active(u)?.end||u.path.at(-1);
+   const escape=recoverTurn(P,nav,u,all,m,hull,damage,end,traffic);
+   if(escape!==false){u.v=0;u.wait=escape?0:(u.wait||0)+dt;return true}
   }
   // Give direct moves and returns their normal wide turn first.
   if(fixed&&(!transit(u)||u.wait>.7)&&m.r>.6&&Math.abs(delta)>.07&&!hull(u.x,u.z,yaw,m,damage)&&
-     freePivot(u,all,m,hull,damage))return true;
-  const blocker=present.find(a=>obstructs(a,nx,nz));
-  // Static-obstacle unstuck recovery: if wedged on a thin roadside obstacle (tree/lamppost/curb)
-  // for >1.1s, sidestep laterally or smoothly slide back onto the valid road waypoint.
+     freePivot(u,all,m,hull,damage)){
+   if(traffic?.history)traffic.history.corner=u.path[1];
+   return true
+  }
+  const blocker=obstructionAt(nx,nz);
+  // A thin obstruction can be absent from the clearance grid. Do not
+  // push a new turn every second while the same wall blocks all exits.
   if(fixed&&(u.wait||0)>=1.1){
-   const fx=Math.sin(b),fz=Math.cos(b);
-   for(const lat of [2.2,-2.2,3.6,-3.6]){
-    const tx=u.x+fx*1.6+fz*lat,tz=u.z+fz*1.6-fx*lat;
-    const turn=diff(Math.atan2(tx-u.x,tz-u.z),u.yaw);
-    if(P.segment(u.x,u.z,tx,tz,m.r)&&hull(tx,tz,b,m,damage)&&
-       (u.k===2||transit(u)||hull(u.x,u.z,u.yaw+clamp(turn,-rate,rate),m,damage))){
-     u.path.unshift([tx,tz]);u.wait=0;return true;
+   let mark=slips.get(u.path);
+   if(!mark||Math.hypot(mark.x-u.x,mark.z-u.z)>6)slips.set(u.path,mark={x:u.x,z:u.z,count:0});
+   if(mark.count<2){
+    mark.count++;
+    const fx=Math.sin(b),fz=Math.cos(b);
+    for(const lat of [2.2,-2.2,3.6,-3.6]){
+     const tx=u.x+fx*1.6+fz*lat,tz=u.z+fz*1.6-fx*lat;
+     const heading=Math.atan2(tx-u.x,tz-u.z),turn=diff(heading,u.yaw);
+     if(!P.segment(u.x,u.z,tx,tz,m.r)||!P.segment(tx,tz,x,z,m.r)||!hull(tx,tz,heading,m,damage))continue;
+     if(u.k===2&&P.hit(u.x,P.height(u.x,u.z)+.87,u.z,tx,P.height(tx,tz)+.87,tz,damage))continue;
+     if(u.k!==2&&!hull(u.x,u.z,u.yaw+clamp(turn,-rate,rate),m,damage))continue;
+     u.path.unshift([tx,tz]);u.wait=0;return true
     }
    }
-   // No unchecked slide through a wall. Continue into the bounded detour.
   }
   if(fixed||blocker){
    u.v=0;
    const old=u.wait||0;
    u.wait=old+dt;
-   const last=u.path.at(-1),remaining=dist(point(u),last);
-   if(remaining<7&&u.wait>.85)return stop(u,true);
+   // A queued return may end at our current position. Only the active
+   // leg can settle, and a wall never counts as a successful arrival.
+   const last=u.path.at(-1),end=nav.active(u)?.end||last,remaining=dist(point(u),end);
+   if(!fixed&&end===last&&remaining<7&&u.wait>.85)return stop(u,true);
    const delay=fixed?0:blocker.t!==u.t?1.45:blocker.v>.1?1.45:
      priority(u)<priority(blocker) ? .38 : priority(u)===priority(blocker) ? .65 : .85;
    if(u.wait>=delay&&(old<=delay||Math.floor((old-delay)/1.25)<Math.floor((u.wait-delay)/1.25))){
@@ -397,7 +469,7 @@ export function deployment(P,equipment){
     if(fixed||u.wait>2.3){
      // A close stationary unit can occupy the exact requested destination.
      // Settle at the nearest free adjacent spot instead of endlessly queuing.
-     if(remaining<10&&blocker&&blocker.t===u.t&&!blocker.path.length)return stop(u,true);
+     if(!fixed&&end===last&&remaining<10&&blocker&&blocker.t===u.t&&!blocker.path.length)return stop(u,true);
     }
    }
    if(u.wait>(fixed?2.8:12))return stop(u,false);
@@ -407,12 +479,13 @@ export function deployment(P,equipment){
   if(step>=d-.00001){
    u.x=x;u.z=z;
    const last=u.path.shift();
+   if(last===corner)traffic.history.corner=null;
    if(!u.path.length)return stop(u,true);
    if(reverseEnds.has(last))detour(u,all,m,null,true);
   }
   return true;
  }
- const steering=[attempts,look,retreated,anchor,yielding,pivots,cars.memory];
+ const steering=[attempts,look,retreated,anchor,yielding,pivots,cars.memory,slips];
  function routeState(s){
   const record=nav.routeState(s);
   record.travel=[];

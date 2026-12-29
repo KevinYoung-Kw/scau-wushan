@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+// Node 24. Exercise the real per-soldier update at 20 Hz with a shared
+// corner, a closed crossing and the subsequent release of all three groups.
+const assert=require('node:assert/strict');
+const {enlist,individuals}=require('./members.js');
+const {rejoin}=require('./actorRoute.js');
+const {cell}=require('./shelter.js');
+
+function create(wait,slit=false){
+ const units=[0,1,2].map(i=>({
+  i,k:2,t:0,slot:i,v:0,yaw:0,hp:116,maxHp:116,people:15,cap:15,
+  x:wait?5*(i-1):12,z:wait?-2:9+i*10,flowing:wait,path:wait?[[5*(i-1),46]]:[],
+  mode:'move',stance:'assault',engage:-1,lock:-1,sup:0,shots:0,contact:-1
+ }));
+ const s={time:0,battle:{},u:units,sight:[[],[]],rules:{roster:'battalion',operation:'siege',
+  pace:'realism',brigades:13},stats:[{shots:0},{shots:0}],sites:[],serial:0,fx:[],smokes:[],damage:[]};
+ // Solid quadrant x<=0, z>=0 or the entire half-plane when the gate is down.
+ const P={
+  height:()=>0,hit:()=>null,open:false,
+  clear(x,z,r){return this.open||z< -r||(!wait&&x>r)},
+  segment(x,z,X,Z,r){
+   if(!this.clear(x,z,r)||!this.clear(X,Z,r))return false;
+   if(this.open||Math.max(z,Z)< -r||Math.min(x,X)>r)return true;
+   return x+(X-x)*(-r-z)/(Z-z)>r
+  }
+ };
+ if(slit){
+  // The guides have just cleared a 1.72 m opening. Every formation
+  // wants to expand, but the rear ranks are still approaching the wall.
+  P.clear=(x,z,r)=>Math.abs(x)>.9+r||Math.abs(z)<.86-r;
+  P.segment=(x,z,X,Z,r)=>{
+   const edge=.9+r;
+   if(Math.min(x,X)>edge||Math.max(x,X)<-edge)return true;
+   if(x===X)return P.clear(x,z,r)&&P.clear(X,Z,r);
+   const a=(-edge-x)/(X-x),b=(edge-x)/(X-x);
+   const h=t=>Math.abs(z+(Z-z)*t);
+   return Math.max(h(Math.max(0,Math.min(a,b))),h(Math.min(1,Math.max(a,b))))<.86-r
+  };
+  for(const u of units)Object.assign(u,{x:3+u.i*.5,z:0,v:.53,path:[[45,0]],yaw:Math.PI*.5,mode:'push'})
+ }else if(!wait)P.route=(x,z,X,Z)=>[[1.3,-1.4],[X,Z]];
+ for(const u of units){
+  enlist(P,u,s);
+  if(wait)continue;
+  if(slit){
+   u.trail=Array.from({length:19},(_,j)=>({x:(j-16)*1.2,z:0}));
+   for(const m of u.men){
+    m.x=m.tx=-4-(m.j%5)*3;
+    m.z=m.tz=(u.i-1)*9+(Math.floor(m.j/5)-1)*2.8
+   }
+   continue
+  }
+  u.trail=[{x:1.3,z:-1.4},{x:u.x,z:u.z}];
+  for(const m of u.men){
+   m.x=m.tx=-7-(m.j%5)*3;
+   m.z=m.tz=-2-Math.floor(m.j/5)*3-8*u.i
+  }
+ }
+ const people=units.flatMap(u=>u.men);
+ const last=people.map(m=>[m.x,m.z]);
+ function tick(){
+  s.time=Math.round(20*s.time+1)/20;
+  if(slit)for(const u of units)u.x+=u.v*.05;
+  individuals(P,s,.05);
+  for(const [i,m] of people.entries()){
+   const p=last[i];
+   assert(P.segment(p[0],p[1],m.x,m.z,.32),'crossed a closed wall');
+   assert((p[0]-m.x)**2+(p[1]-m.z)**2<.15**2,'teleported');
+   p[0]=m.x;p[1]=m.z
+  }
+ }
+ return {P,units,people,tick}
+}
+
+function observe({people,tick},seconds,limit=15){
+ let shared=0,peak=0,dense=0,stuck=0;
+ for(let frame=1;frame<=seconds*20;frame++){
+  tick();
+  if(frame%5||frame<=20)continue;
+  let n=0;
+  for(const m of people){
+   let near=0,aim=0;
+   for(const p of people){
+    if((m.x-p.x)**2+(m.z-p.z)**2<64)near++;
+    if((m.tx-p.tx)**2+(m.tz-p.tz)**2<2.4**2)aim++
+   }
+   if(m.stuck>=2)stuck+=.25;
+   shared=Math.max(shared,aim);
+   n=Math.max(n,near)
+  }
+  peak=Math.max(peak,n);
+  if(n>limit)dense+=.25
+ }
+ return {shared,peak,dense,stuck}
+}
+
+// Counts include the sampled person. Measure co-located destinations
+// separately from actual density and time spent without forward progress.
+const bend=create(false),corner=observe(bend,45);
+assert(corner.shared<=18,'most of the column targets one 2.4 m patch');
+assert(corner.peak<=21&&corner.dense<33,'crowd persisted at the bend');
+assert(bend.people.every(m=>m.x>0),'a returner did not round the corner');
+const gate=create(true),waiting=observe(gate,20);
+assert(waiting.peak<=19&&waiting.dense<8&&waiting.stuck<15,'a queue collapsed against the wall');
+gate.P.open=true;
+for(const u of gate.units){u.flowing=false;u.v=1.35}
+for(let k=0;k<620;k++){
+ for(const u of gate.units)u.z+=.05*u.v;
+ gate.tick()
+}
+const crossed=gate.people.filter(m=>m.z>0).length;
+assert.equal(crossed,45,'holding slots survived the release');
+console.log('PASS shared corner, approach spacing, legal steps and release',{corner,waiting,crossed});
+
+const slit=create(false,true),merge=observe(slit,60,19);
+const through=slit.people.filter(m=>m.x>3).length;
+assert(merge.peak<=24&&merge.dense<18,'crowd remained pressed against the door');
+assert(through>=39,'the front spread out before the tail got through');
+console.log('PASS three moving columns, narrow doorway and a clear exit',{merge,through});
+
+// The first leg can be clear while the route back from the side is blocked.
+function detour(segment,occupied=true){
+ const m={id:0,x:0,z:0,team:0,tight:true,lateral:4};
+ const u={x:26,z:0,t:0,path:[[42,0]],trail:[]};
+ const ctx={claims:[new Map(),new Map()],bins:new Map()};
+ if(occupied)ctx.bins.set(cell(8,0),{id:1,x:8,z:0,team:0});
+ assert(rejoin({segment},u,m,1,ctx));
+ assert.deepEqual(u.path,[[42,0]]);
+ return [m.tx,m.tz]
+}
+const free=detour(()=>true);
+assert(free[0]>0&&free[0]<26&&Math.abs(free[1])>1.5,'ignored a free side');
+assert.deepEqual(detour(()=>true,false),[26,0]);
+assert.deepEqual(detour((x,z,X,Z)=>!Z),[26,0]);
+assert.deepEqual(detour((x,z,X,Z)=>!z),[26,0]);
+assert(detour((x,z,X,Z)=>Z>=0)[1]>0,'ignored the only connected side');
+console.log('PASS short bypass, blocked entry and blocked exit');
+
+// Regression reduced from the inside of a bent passage. A step 18 cm
+// away lies inside the gait's stop radius even when its projected offset
+// is more than 10 cm ahead. Do not send later actors back to it forever.
+{
+ const u={x:3,z:24,t:0,path:[[3,32]],engage:-1,trail:[
+  {x:-3,z:0},{x:-2,z:0},{x:-1,z:0},{x:0,z:0},{x:1,z:0},{x:2,z:0},{x:3,z:2}
+ ]};
+ const P={clear:(x,z)=>x!==0||z!==0,segment:(x,z,X,Z)=>!(
+  (x===0&&X===0&&Math.abs(Z)>1)||(Z===0&&X>2)
+ )};
+ const ctx={claims:[new Map(),new Map()],bins:new Map()};
+ for(const [x,stuck] of [[1.32,0],[-.4,3]]){
+  const m={x,z:0,id:2,stuck};
+  assert(rejoin(P,u,m,10,ctx));
+  assert(m.tx===3&&m.tz===24,'a completed or blocked door step held the line')
+ }
+ const m={x:-.4,z:0,id:2,stuck:0};
+ assert(rejoin(P,u,m,10,ctx));
+ assert.equal(m.tx,1.5,'the entrance must still guide a moving actor');
+ console.log('PASS release a reached or blocked short step at a bent door')
+}
+
+// A long wall separates a nearby walker and a moving formation. The legal
+// return to the next stretch can be shorter than backtracking to the old spot.
+{
+ const {routeOne}=require('./actorRoute.js');
+ function returnAt({speed=1.4,engage=-1,alt='valid',far=false}={}){
+  const m={x:14,z:0,j:1,next:4},end=[-100,0];
+  const u={x:0,z:0,path:far?[end]:[[-25,0],[-40,0],end],engage,v:speed};
+  let queries=0;
+  const P={
+   route:()=>[[152,0],[152,3],[0,0]],
+   footRoute:(x,z,X,Z)=>{
+    queries++;assert.deepEqual([X,Z],[-40,0]);
+    if(alt==='through'||alt==='marginal')return [[-12,0],[alt==='through'?-170:-176,2],[X,Z]];
+    return alt==='absent'?null:alt==='long'?[[-12,0],[-320,2],[X,Z]]:[[-12,0],[X,Z]]
+   },
+   segment:(x,z,X,Z)=>X===152&&Z===0||alt!=='sealed'&&X===-12
+  };
+  routeOne(P,{u,m},2);
+  assert.equal(u.path.at(-1),end,'changed the formation order');
+  return [m.tx,queries]
+ }
+ assert.deepEqual(returnAt(),[-12,1]);
+ assert.deepEqual(returnAt({alt:'through'}),[-12,1]);
+ for(const alt of ['absent','sealed','long','marginal'])assert.deepEqual(returnAt({alt}),[152,1]);
+ for(const c of [{speed:0},{engage:2},{far:true}])assert.deepEqual(returnAt(c),[152,0]);
+ console.log('PASS moving return, closed or longer route, standing and in contact')
+}
