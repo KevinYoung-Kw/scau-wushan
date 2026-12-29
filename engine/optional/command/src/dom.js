@@ -1,6 +1,11 @@
 // Standalone pages look up controls in document. A market session uses an
 // isolated root and releases it when the player returns to the campus.
-let panel=null,link=false;
+let panel=null,link=false,coarsePointer;
+export function touchHints(){
+ if(typeof window==='undefined')return false;
+ coarsePointer??=window.matchMedia?.('(pointer:coarse)');
+ return window.innerWidth<600||!!coarsePointer?.matches
+}
 export const $=id=>(panel||document).getElementById(id);
 export const mount=node=>(panel?.getElementById('game')||document.body).append(node);
 export function setPanel(node,rooms=false){panel=node;link=rooms}

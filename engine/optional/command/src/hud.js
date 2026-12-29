@@ -14,7 +14,7 @@ import {sectorsFor} from './battlefield.js'
 import {createFog} from './fog.js'
 import {taskName} from './directives.js'
 import {equipment as eq,call,dist,clamp} from './sim.js'
-import {$} from './dom.js';export {$};
+import {$,touchHints} from './dom.js';export {$};
 import {assetURL} from './assets.js';
 export const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(i=>('0'+i).slice(-2)).join(':');
 const colors=['#8cddf9','#ff8d7c','#ffda8e'];
@@ -733,7 +733,7 @@ export function ui(g,f,P,B,bytes){
   if(big&&g.mode==='site'&&g.ghost){
    const b=g.ghost,[x,y]=pt(b.x,b.z),k=b.why?'#ff8877':'#a2f3c2';
    box(mc,x,y,Math.max(3,sc*b.dx*2),Math.max(3,sc*b.dz*2),'',k,k+'44',10);
-   box(mc,x,y-29,145,24,b.why||'可施工 · R 转向',k,'#15261cef',12)
+   box(mc,x,y-29,145,24,b.why||(touchHints()?'可施工 · 点空地放置':'可施工 · R 转向'),k,'#15261cef',12)
   }
   mapAir(mc,g,pt,sc,radar,lens,w,h);
   if(g.hoiBubbles&&big)g.hoiBubbles(mc,pt,sc,g.s,w,h,[...objectivePins,...labels]);
@@ -752,7 +752,8 @@ export function ui(g,f,P,B,bytes){
    mc.beginPath();mc.moveTo(...o);mc.arc(...o,r,PI/2-angle-.65,PI/2-angle+.65);mc.closePath();mc.fillStyle='#fffacd30';mc.fill();mc.strokeStyle='#fff4c4';mc.stroke();
    ring(mc,...o,full?3.5:6,'#fff',1.1)
   }else{
-   const help=g.mode==='drop'?w<480?'点地图投弹 · 再按 B 取消':'点击投弹 · Shift 留图 · M 三维 · Esc 取消':g.mode==='hunt'?'点击对手或地面支援 · Esc 取消':g.air>=0?'右键改派巡查区 · F 跟随 · R 返航':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':farMap?w<480?'点军标选中 · 拖动平移':'右键拖出阵线 · 左键平移 · 滚轮缩放':w<570?'点选单位 · 先选机动或推进，再点地图':g.planning?'Shift 加选或框选 · A 全选 · 单选后按 B 布阵':'Shift 加选或框选 · 右键机动 · 拖动平移';
+   const help=touchHints()?(g.mode==='drop'?'点地图投弹':g.mode==='hunt'?'点对手或地面支援':g.mode==='deploy'?'点己方部署区内的路面':g.air>=0?'选飞机后点巡查或选目标':'点军标选中 · 拖动平移 · 双指缩放'):
+    g.mode==='drop'?w<480?'点地图投弹 · 再按 B 取消':'点击投弹 · Shift 留图 · M 三维 · Esc 取消':g.mode==='hunt'?'点击对手或地面支援 · Esc 取消':g.air>=0?'右键改派巡查区 · F 跟随 · R 返航':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':farMap?w<480?'点军标选中 · 拖动平移':'右键拖出阵线 · 左键平移 · 滚轮缩放':w<570?'点选单位 · 先选机动或推进，再点地图':g.planning?'Shift 加选或框选 · A 全选 · 单选后按 B 布阵':'Shift 加选或框选 · 右键机动 · 拖动平移';
    if(!g.showcase&&!g.hoiMode?.())box(mc,w/2,h-19,Math.min(w-10,farMap?288:360),24,help,'#e5e0d0','#19251cee',11);
    if(w>620){
      const lineY=h-(g.hoiMode?.()&&h>300?59:14);
@@ -930,7 +931,7 @@ export function ui(g,f,P,B,bytes){
    const b=g.ghost,d=b.why?'#ff9985':'#a2f3c2',p=proj(b.x,b.z,1.6);
    const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>proj(b.x+a*b.dx,b.z+c*b.dz,.15));
    if(pts.every(Boolean)){pen.beginPath();for(const v of pts)pen.lineTo(...v);pen.closePath();pen.fillStyle=d+'50';pen.fill();pen.strokeStyle=d;pen.lineWidth=2;pen.stroke()}
-   if(p)box(pen,p[0],p[1]-24,155,20,b.why||'可施工 · R 转向',d,'#142218ee',12)
+   if(p)box(pen,p[0],p[1]-24,155,20,b.why||(touchHints()?'可施工 · 点空地放置':'可施工 · R 转向'),d,'#142218ee',12)
   }
   const tagMap={rear:['穿甲','#ff9870'],flank:['侧击','#ffd269'],ambush:['伏击','#ffae70'],cover:['掩体','#9be3c2'],encircle:['合围','#ff6e6e'],suppress:['压制','#ffd875']};
   for(const h of g.s.fx||[]){
@@ -986,9 +987,10 @@ export function ui(g,f,P,B,bytes){
   txt('pause',planning?room?ready?'取消准备':'确认部署':'开战':g.paused?'继续':'暂停');
   $('pause').classList.toggle('primary',planning||(!room&&g.paused));
   $('pause').classList.toggle('prepared',ready);
-  const guide=$('guideBar');
+  const guide=$('guideBar'),touch=touchHints();
   if(guide){
    const stage=lab?'试验场：点右侧「隔楼 / 同路」后点「试射」':
+    touch?g.air>=0?'选飞机，再指定目标区域':'点选部队 → 选机动或推进 → 点地面下令':
     g.air>=0?'航空模式：右键地图巡查 · B 选目标 · Esc 返回地面':
     planning?'战前部署：① 左键选左侧加强连（或按 U 全军展开）→ ② 右键地图指派目标 → ③ 点「开战」':
     !selected.length?'左键点击左侧加强连或地图部队图标选中部队':
@@ -1078,7 +1080,7 @@ export function ui(g,f,P,B,bytes){
   }
   $('inspect').hidden=!!g.big;
   $('tac').classList.toggle('big',g.big);
-  const log=s.events.slice(0,4).map(m=>'<p><time>'+fmt(m.at)+'</time>'+m.text+'</p>').join('')||'<p>选择加强连或分队，再右键指定目的地。</p>';
+  const log=s.events.slice(0,4).map(m=>'<p><time>'+fmt(m.at)+'</time>'+m.text+'</p>').join('')||(touch?'<p>选部队，点机动或推进，再点地面。</p>':'<p>选择加强连或分队，再右键指定目的地。</p>');
   if(log!==lastLog){$('events').innerHTML=log;lastLog=log}
   if(lab){
    const last=s.damage?.at(-1),hp=Math.ceil(s.u[5].hp);
@@ -1088,9 +1090,10 @@ export function ui(g,f,P,B,bytes){
   }
   $('hint').hidden=g.big||lab||g.tutorial||!g.mode&&!planning&&(room?room.phase!=='waiting':!g.paused||g.auto);
   const keys=(rules.pace==='realism'?'Z / X / C 选营':armies===3?'Z / X / C 选连':armies===2?'Z / X 选连':'1–4 选分队')+(perArmy>1?'　·　J 看前线':'');
-  const setup=ready?'部署完成，等待对方准备':opponentReady?'对方已准备　·　完成部署后点准备':keys+'　·　A 全选　·　右键下令　·　'+(room?'点准备确认':'空格开始');
-  const help=g.mode==='target'?'点击可见的敌方单位　·　Esc 取消':g.mode==='breach'?'点障碍或建筑外墙　·　M 地图　·　右键取消':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':'点击目标位置　·　Shift 追加路线';
-  txt('hint',g.mode?help:planning?setup:room?.phase==='waiting'?'等待对方加入　房间号 '+room.code:'空格继续　·　'+keys+'　·　右键机动');
+  const setup=ready?'部署完成，等待对方准备':opponentReady?'对方已准备　·　完成部署后点准备':touch?'选部队下令，再点'+(room?'确认部署':'开战'):keys+'　·　A 全选　·　右键下令　·　'+(room?'点准备确认':'空格开始');
+  const help=touch?(g.mode==='target'?'点可见的敌方单位':g.mode==='breach'?'点障碍或建筑外墙':g.mode==='deploy'?'点己方部署区内的路面':'点选目标位置'):
+   g.mode==='target'?'点击可见的敌方单位　·　Esc 取消':g.mode==='breach'?'点障碍或建筑外墙　·　M 地图　·　右键取消':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':'点击目标位置　·　Shift 追加路线';
+  txt('hint',g.mode?help:planning?setup:room?.phase==='waiting'?'等待对方加入　房间号 '+room.code:touch?'点继续 · 选部队后可下令':'空格继续　·　'+keys+'　·　右键机动');
  }
  const PI=Math.PI;
  let prevBig,lastSeen='',prevLab,prevSelect='';

@@ -349,6 +349,96 @@ for(const side of [1,-1])for(let quarter=0;quarter<4;quarter++){
  assert.equal(u.path[1],end);assert.equal(u.path[2],next);
  assert(u.path[0][1]<0&&u.x===0&&u.z===0)
 }
+
+{
+ // A firing driver only gets a short rolling window. A parked chain must
+ // permit the lead to leave while that window is still open.
+ const {vehicleFlow}=require('./vehicleFlow.js');
+ const front={...unit(0),mode:'push',path:[[0,80]],engage:2,lock:-1,hp:100,maxHp:100,sup:0};
+ const rear={...unit(1,0,-10.4),mode:'push',path:[[0,80]],engage:2,lock:-1,hp:100,maxHp:100,sup:0};
+ const e={...unit(2,0,75),t:1},s={time:1,battle:true,u:[front,rear,e],tasks:[{autoSector:true},{autoSector:true}]};
+ const F=vehicleFlow({segment:()=>true},{active:()=>null},equipment);
+ F.memory.set(rear.path,{go:9,by:-1});
+ F.update(s);s.time=4;F.update(s);
+ assert.equal(F.clearLane(s,front,e),false);
+ s.time+=.05;F.update(s);assert(F.clearLane(s,front,e));
+ front.manualOrder=true;assert(!F.clearLane(s,front,e));
+ front.manualOrder=false;front.sup=60;assert(!F.clearLane(s,front,e))
+}
+for(const manual of [false,true]){
+ const P=road(),route=P.route,searches=[];
+ const behind={...unit(0,0,-10.4),mode:'push',path:[[0,85]],manualOrder:manual,lock:-1};
+ const target=behind.path[0];
+ const s={time:0,battle:true,u:[behind,{...unit(1),engage:4,path:[[0,67]]},{...unit(2,0,24),engage:4,path:[[0,66]]},{...unit(3,0,36),t:1,hidden:true}],tasks:[{autoSector:true}]};
+ const index=(x,z)=>x+15+(z+60)*56;
+ P.route=(x,z,X,Z,r,o)=>{
+  if(o?.localOnly){
+   assert(!manual&&o.localBudget<=3200);
+   assert(o.blocked.has(index(0,0))&&o.blocked.has(index(0,24)));
+   assert(!o.blocked.has(index(0,36)));searches.push(s.time)
+  }
+  return route(x,z,X,Z,r,o)
+ };
+ const nav=deployment(P,equipment);
+ let peak=0;
+ for(let i=0;i<(manual?85:620)&&behind.path.length;i++){
+  s.time=i*.05;nav.pump(s);
+  assert(nav.move(behind,s.u,.05,5,[],()=>true));
+  peak=Math.max(peak,behind.x);
+  if(behind.path.length)assert.equal(behind.path.at(-1),target);
+  assert(nav.stats(s).last<=3&&P.clear(behind.x,behind.z,1.65))
+ }
+ if(manual)assert.equal(searches.length,0);
+ else assert(searches.length===1&&peak>=13&&behind.z===85)
+}
+
+for(const block of ['none','rear','manual']){
+ const P={clear:x=>Math.abs(x)<.2,segment:(x,z,X)=>Math.abs(x)<.2&&Math.abs(X)<.2,hit:()=>null,height:()=>0};
+ const a={...unit(0),mode:'push',lock:-1,path:[[0,30]]};
+ const b={...unit(1,0,7),mode:'push',lock:-1,yaw:Math.PI,path:[[0,-12]],manualOrder:block==='manual'};
+ const nav=deployment(P,equipment),s={time:0,battle:true,u:[a,b],tasks:[{autoSector:true},{autoSector:true}]};
+ if(block==='rear')s.u.push(unit(2,0,13.7));
+ nav.pump(s);s.time=1.5;nav.pump(s);
+ for(const v of [a,b])assert(nav.move(v,s.u,.05,5,[],()=>true));
+ assert.deepEqual(a.path,[[0,30]]);assert.deepEqual(b.path.at(-1),[0,-12]);
+ assert.equal(b.path.length,block==='none'?2:1);
+ if(block==='none')assert(b.path[0][1]>b.z)
+}
+{
+ const {rejoin}=require('./vehicleTurnout.js');
+ const u={...unit(0),path:[[2,0],[3,4],[0,10],[0,14]]};
+ const end=u.path[2],next=u.path[3],P={segment:()=>true},nav={local:()=>true};
+ const tryJoin=(others,hull)=>rejoin(P,nav,u,others,equipment[1],hull,[],end,{go:8},equipment);
+ assert(!tryJoin([unit(1,0,5)],()=>true));assert(!tryJoin([],()=>false));
+ assert.equal(u.path.length,4);assert(tryJoin([],()=>true));
+ assert.equal(u.path[0],end);assert.equal(u.path[1],next)
+}
+
+{
+ // Two stopped vehicles can alternate as the nearest obstruction at a
+ // junction. A failed route must not run again on every forecast.
+ const P=road(),u={...unit(0,0,-14),path:[[0,85]],mode:'move'};
+ const s={time:0,u:[u,unit(1),unit(2,0,2)]},nav=deployment(P,equipment);
+ let calls=0;
+ P.route=()=>{calls++;return null};
+ for(let i=0;i<61;i++){
+  s.u[1].out=!!(i%2);s.time=i*.05;nav.pump(s);
+  assert(nav.move(u,s.u,.05,0,[],()=>true))
+ }
+ assert.equal(calls,2)
+}
+
+for(const packed of [false,true]){
+ // Split before joining a long queue, not for a single passing contact.
+ const P=road(),u={...unit(0,0,-16),path:[[0,85]],mode:'push',lock:-1};
+ const s={time:1,u:[u,{...unit(1),engage:9}],tasks:[{autoSector:true}],battle:true};
+ if(packed)s.u.push({...unit(2,0,16),engage:9});
+ const nav=deployment(P,equipment);
+ let calls=0;
+ P.route=(x,z,X,Z,r,o)=>{if(o?.localOnly)calls++;return null};
+ nav.pump(s);assert(nav.move(u,s.u,.05,4,[],()=>true));
+ assert.equal(calls,packed?1:0)
+}
 console.log('PASS split shoulders, queued orders, retry budget, wall, loop, swept corners and save',{trip,clearance});
 
 // A surviving infantryman stands in the only open column between a
@@ -399,4 +489,22 @@ console.log('PASS fieldwork entry, exit, solid wall and route masks');
  world.hit=()=>({x:0,y:0,z:0});
  assert.equal(P.footRoute(0,0,...last,.4,{partial:true}),null,'solid walls close both shoulders');
  console.log('PASS returning walker, wall, extra mask and exact orders')
+}
+
+// Only automatic files sharing a connected approach with a crowd
+// should open their spacing. Ignore people behind walls.
+{
+ const {escapeLanes}=require('./footTraffic.js');
+ function exit(n,manualOrder=false,wall=false){
+  const m={hp:1,warn:7,x:0,z:0,tx:6,tz:0,avoid:{x:6,z:0}};
+  const men=[m,...Array.from({length:n},(_,j)=>({hp:1,x:2+j%4,z:1+Math.floor(j/4)}))];
+  const u={i:0,t:0,x:0,z:0,manualOrder,men};
+  const b={id:7,kind:'he',x:-6,z:0,radius:12,t:1,at:1};
+  const s={u:[u],time:2,tasks:[{autoSector:true}],wg:{barrages:[b]}};
+  const P={segment:()=>!wall};
+  escapeLanes(P,s);
+  assert(m.tx===m.avoid.x&&m.tz===m.avoid.z);
+  return !!m.avoid.spread
+ }
+ assert(exit(8));assert(!exit(7));assert(!exit(8,false,true));assert(!exit(8,true))
 }

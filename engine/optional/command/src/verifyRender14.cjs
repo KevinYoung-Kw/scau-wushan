@@ -52,8 +52,35 @@ function sportCheck(T){
  ground.loaded.clear();fit.dispose();assert.equal(freed,1);
  mesh.material.dispose()
 }
+function arenaCheck(T){
+ const {arenaExterior}=require('./arenaExterior.js');
+ const scene=new T.Scene(),root=new T.Group(),wall=new T.Group(),bowl=new T.Group();
+ wall.name='facade';bowl.name='bowl';root.add(wall,bowl);scene.add(root);
+ const source=new T.BoxGeometry(),original=new T.MeshBasicMaterial();
+ original.name='gym-wall';
+ const mesh=new T.Mesh(source,original);wall.add(mesh);
+ mesh.position.set(12,15,9);scene.updateMatrixWorld(true);
+ // Simulate the empty native draw list left by a distant frame.
+ const triangle=new Uint32Array([0,2,1]),cells=[{levels:[triangle,triangle,new Uint32Array()]}];
+ source.setIndex([]);source.setDrawRange(0,0);
+ const view={scene,partitions:{assemblies:[{root,batches:[{mesh,cells}]}]}};
+ const damage={bindSite:m=>assert.notEqual(original,m)};
+ assert.equal(arenaExterior({scene},damage),undefined);
+ const far=arenaExterior(view,damage),cover=scene.children[1],remote=cover.children[0];
+ let freed=0;
+ for(const item of [remote.geometry,remote.material])item.addEventListener('dispose',()=>freed++);
+ assert.notEqual(source.attributes.position,remote.geometry.attributes.position);
+ assert.deepEqual(remote.geometry.index.array,triangle);
+ assert.deepEqual(remote.matrix.elements,mesh.matrixWorld.elements);
+ far.sync(true);assert.equal(cover.visible,false);
+ root.visible=false;far.sync(true);assert(cover.visible);
+ far.sync(false);assert.equal(cover.visible,false);
+ root.removeFromParent();far.sync(true);assert.equal(cover.visible,false);
+ far.dispose();assert.equal(freed,2);assert.equal(scene.children.length,0);
+ assert.equal(source.index.count,0);source.dispose();original.dispose()
+}
 function check(T){
- sportCheck(T);
+ sportCheck(T);arenaCheck(T);
  const scene=new T.Scene(),eye=new T.Vector3(0,1,0),aim=new T.Vector3(0,1,1);
  const lens={fov:52,aspect:16/9,far:600};
  let samples=0;

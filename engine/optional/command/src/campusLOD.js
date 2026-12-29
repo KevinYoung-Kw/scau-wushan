@@ -1,6 +1,7 @@
 // Only the ground and its flat shadow mask use the current campus plate.
 // Buildings are original, immutable Wushan fragments in horizon.js.
 import * as T from 'three';
+import {arenaExterior} from './arenaExterior.js';
 import {buildings} from './horizon.js';
 import {sceneryFade} from './sceneryFade.js';
 import {terrain as survey} from './terrainRevision.js';
@@ -152,6 +153,7 @@ export function campusTerrain(view,P,image,horizon,damage){
  const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+(horizon?.meta.total||0),remote:false,visible:false};
  // The optional app keeps streaming native campus meshes when no offline atlas is supplied.
  const facades=horizon?buildings(view,horizon,uniforms,stats,damage):null;
+ const arena=before.land&&arenaExterior(view,damage);
  // After native camera setup and the photographic grade, extend the dome,
  // relax distance fog and preserve depth precision on the long aerial lens.
  sky.update=function(...args){
@@ -181,6 +183,9 @@ export function campusTerrain(view,P,image,horizon,damage){
      streamAt.copy(eye.position).lerp(pivot,step(span,95,208));source=anchor
    }
    const result=before.land.call(this,source,v,time,indoors||remote);
+   // The stream also sleeps directly above the court, at any altitude.
+   // Only an actual enclosed room should suppress the exterior up there.
+   arena?.sync(ground.visible&&(!indoors||!view.layer?.enclosure?.(eye.position)));
    fadeLayer.connect();
    facades?.sync(ground.visible,uniforms.wsFar.value>0||indoors);
    if(enabled&&!remote&&land.colors?.veil){
@@ -212,11 +217,12 @@ export function campusTerrain(view,P,image,horizon,damage){
    ground.visible=visible;edge.visible=visible&&span>136&&!plane;
    uniforms.flying.value=plane?1:0;
    stats.visible=visible;stats.remote=remote;
-   if(!visible)return;
+   if(!visible){arena?.sync(false);return}
    uniforms.span.value=span;
    uniforms.high.value=mix
  }
  function dispose(){
+   arena?.dispose();
    fadeLayer.dispose();
    for(const o of items){o.removeFromParent();o.material.dispose();o.geometry.dispose()}
    facades?.dispose();shadows.map.dispose();sky.update=before.sky;

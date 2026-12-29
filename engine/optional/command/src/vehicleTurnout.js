@@ -69,7 +69,7 @@ export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
 // Look for a street that rejoins beyond the local square, possibly via
 // a junction behind the driver.
 // The temporary exclusion covers only the known friendly obstruction.
-export function aroundQueue(P,nav,u,all,other,equipment,end){
+export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
  const m=equipment[u.k],o=equipment[other.k],start=[u.x,u.z];
  if(other.t!==u.t||other.v>=.5||!end)return false;
  const radius=Math.hypot(o.r,o.length*.5)+m.r+.75;
@@ -86,10 +86,25 @@ export function aroundQueue(P,nav,u,all,other,equipment,end){
  }
  const [x0,z0,x1]=P.bounds,w=x1-x0+1;
  const near=(x,z)=>(x-other.x)**2+(z-other.z)**2;
- const blocked={has:k=>near(k%w+x0,(k/w|0)+z0)<(radius+.72)**2};
+ let blocked={has:k=>near(k%w+x0,(k/w|0)+z0)<(radius+.72)**2};
  if(near(...start)<(radius+1.5)**2||near(...goal)<(radius+1.5)**2)return false;
  if(!nav.local(all))return null;
- const path=P.route(...start,...goal,m.r,{blocked,localBudget:4600});
+ if(column){
+  // The first parked vehicle can mask several others on the same road.
+  // Stamp only friendly stopped hulls into a temporary grid for this search.
+  blocked=new Set();
+  for(const v of all){
+   if(!v||v===u||v.t!==u.t||v.k===2||v.dead||v.out||v.hidden||v.v>=.5)continue;
+   const d=Math.hypot(v.x-u.x,v.z-u.z);
+   if(d>84)continue;
+   const o=equipment[v.k],radius=Math.min(d-.72,Math.hypot(o.r,o.length*.5)+m.r+.75+.72);
+   for(let z=Math.max(z0,Math.ceil(v.z-radius));z<=Math.min(P.bounds[3],v.z+radius);z++){
+    const width=Math.sqrt(radius*radius-(v.z-z)**2);
+    for(let x=Math.max(x0,Math.ceil(v.x-width));x<=Math.min(x1,v.x+width);x++)blocked.add(x-x0+(z-z0)*w)
+   }
+  }
+ }
+ const path=P.route(...start,...goal,m.r,{blocked,localBudget:column?3200:4600,localOnly:column});
  if(!path?.length||distance(path.at(-1),goal)>.72)return false;
  path[path.length-1]=goal;
  let prev=start,total=0;
@@ -318,4 +333,31 @@ function shunt(P,nav,u,all,m,hull,damage,end,{history:h,now}){
  }else if(sweep(P,m,limited(hull),damage,q.path.at(-1),q.goal,q.yaw)!==undefined)return accept();
  if(++q.trial===steering.length)return fail();
  q.n=0;q.path=[];q.yaw=u.yaw;return null
+}
+
+// A firing pause can leave a stale string of temporary avoidance turns
+// in front of a now-clear straight. Recheck only on an automatic restart.
+export function rejoin(P,nav,u,all,m,hull,damage,end,h,equipment){
+ const points=u.path,start=[u.x,u.z];
+ if(h.corner&&points.includes(h.corner))return;
+ let walked=0,p=start,at=-1;
+ for(let j=0;j<Math.min(6,points.length);j++){
+  const q=points[j];
+  walked+=Math.hypot(q[0]-p[0],q[1]-p[1]);
+  if(walked>m.length*3.5)break;
+  const len=Math.hypot(q[0]-u.x,q[1]-u.z);
+  if(j>0&&len>=m.length&&len<walked*.94&&P.segment(...start,...q,m.r))at=j;
+  if(q===end)break;
+  p=q
+ }
+ if(at<0||!nav.local(all))return;
+ const goal=points[at],x=goal[0]-u.x,z=goal[1]-u.z;
+ for(const v of all){
+  if(!v||v===u||v.t!==u.t||v.k===2||v.out||v.hidden||v.dead)continue;
+  const a=v.x-u.x,b=v.z-u.z,t=Math.min(1,(x*a+z*b)/(x*x+z*z));
+  const o=equipment[v.k];
+  if(t>0&&Math.hypot(a-t*x,b-t*z)<Math.hypot(o.r,o.length*.5)+m.r+1)return
+ }
+ if(sweep(P,m,limited(hull),damage,start,goal,u.yaw)===undefined)return;
+ points.splice(0,at);h.corner=goal;h.clearBy=h.go;return true
 }

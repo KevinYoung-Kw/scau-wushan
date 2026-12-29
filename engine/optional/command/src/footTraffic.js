@@ -27,6 +27,9 @@ export function escapeLanes(P,s){
    const aim=m.avoid;aim.checked=true;
    const neighbors=nearby[t].filter(p=>p!==m&&d2(p.x-m.x,p.z-m.z)<13**2&&P.segment(m.x,m.z,p.x,p.z,.32));
    if(neighbors.length<4)continue;
+   // An evacuation can run straight into a waiting file. Keep the normal
+   // personal interval if several connected files are sharing this space.
+   if(neighbors.length>=8)aim.spread=true;
    const crowd=(x,z)=>{
     let cost=0;
     for(const p of neighbors){

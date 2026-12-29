@@ -1,3 +1,4 @@
+import {touchHints} from './dom.js';
 import {movable} from './floating.js';
 import {flagState} from './frontStatus13.js';
 import {frontIds} from './breakthrough.js';
@@ -50,7 +51,7 @@ const layout=`
     ${Object.keys(tabs).map(key=>'<button data-tab="'+key+'">'+tabs[key]+' <b></b></button>').join('')}
    </div>
    <div id="dirPages">
-    <span>点分队查看 · Shift 加选</span>
+    <span>点分队查看</span>
     <button id="dirPrevPage" aria-label="上一页" title="上一页 · Page Up">${svg('back')}</button><b id="dirPage"></b>
     <button id="dirNextPage" aria-label="下一页" title="下一页 · Page Down">${svg('next')}</button>
    </div>
@@ -305,7 +306,7 @@ export function createDirector(g,api,hud){
   }else if(kind==='guard')api.order('stance',{stance:'guard'});
   else if(!u.dead){
    if(g.mode!=='push')api.action('push');
-   api.toast('点地图或三维地面指定推进地点 · Esc 取消');
+   api.toast(touchHints()?'点地图或实景指定推进地点，点「取消」退出':'点地图或三维地面指定推进地点 · Esc 取消');
    clearField()
   }
   commands(false);next=0
@@ -349,7 +350,7 @@ export function createDirector(g,api,hud){
   el.PrevPage.disabled=page===0;el.NextPage.disabled=page===pages-1;
   text(el.Page,(page+1)+' / '+pages);
   el.Page.hidden=el.NextPage.hidden=el.PrevPage.hidden=pages===1;
-  text(el.Pages.firstElementChild,tab==='out'?'点分队查看退场记录':'点分队查看 · Shift 加选');
+  text(el.Pages.firstElementChild,tab==='out'?'点分队查看退场记录':touchHints()?'点分队查看详情':'点分队查看 · Shift 加选');
   el.Empty.hidden=!!list.length;
   if(!list.length)text(el.Empty,tab==='delay'?'暂无让行、绕行或受阻的分队':'暂无'+tabs[tab]+'分队，可切换查看范围');
   const start=page*perPage,selected=new Set(g.selected);
@@ -361,7 +362,7 @@ export function createDirector(g,api,hud){
    text(id,sign(u));text(name,profile(r,u));text(job,task);
    const status=u.out?'已退出本局':u.dead?(u.heldBack?'等待进场名额':'预计 '+seconds(u.dead)):(count(u)+' · '+(u.occupying?'计入 '+LETTERS[u.claimZone]+' 点':gridCoord(u.x,u.z,r)));
    text(report,status);text(state,d.state);tone(state,d.tone);pressed(row,selected.has(u.i));
-   label(row,[unitName(u,r),d.why,u.out?'查看退场记录':u.dead?'查看待进场任务':'点击查看详情 · Shift 加选'].join(' · '))
+   label(row,[unitName(u,r),d.why,u.out?'查看退场记录':u.dead?'查看待进场任务':touchHints()?'点分队查看详情':'点击查看详情 · Shift 加选'].join(' · '))
   })
  }
  function drawMembers(s,t,u,z){

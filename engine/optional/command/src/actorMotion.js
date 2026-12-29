@@ -196,7 +196,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const crossing=u.path.length&&(u.inFile||u.flowing);
  const turning=transit&&!m.track&&d<3.3;
  const single=file&&u.inFile&&u.leftWidth+u.rightWidth<.20;
- const gap=job?1.34:turning?1.74:m.avoid||m.cover||m.crawling||m.relocating?1.74:
+ const gap=job?1.34:m.avoid?.spread?4.18:turning||m.avoid||m.cover||m.crawling||m.relocating?1.74:
   single?2.76:file?3.9:transit?4.28:post?3.82:4.18;
  let forward=drive,side=0,rx=0,rz=0,clearance=Infinity,blocked=false,nearest=null;
  if(!resting){

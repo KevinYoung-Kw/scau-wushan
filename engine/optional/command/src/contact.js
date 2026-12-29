@@ -58,7 +58,18 @@ function pick(m,v,now){
  return target
 }
 export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
- const q=pick(m,v,now);if(!q)return false;
+ let q=pick(m,v,now);if(!q)return false;
+ // A long-lived focus should not hide a much closer visible contact.
+ // Only inspect this already revealed squad, and respect explicit locks.
+ const free=u.lock<0&&!u.jobSite&&!u.infil&&!m.cover;
+ if(free&&v.men&&dist2(m,v)<((v.spreadBound??25)+7)**2){
+  let close=q,best=Math.min(7**2,dist2(m,q)*.64);
+  for(const w of v.men)if(w.hp&&!(m.foe===v.i&&m.victim===w.j&&now<m.skipUntil)){
+   const d=dist2(m,w);
+   if(d<best){best=d;close=w}
+  }
+  if(close!==q&&clear(P,s,m,close))q=close
+ }
  const d=dist2(m,q);
  const pose=firingPose(P,s,m,q,now,clear);
  if(pose<0){
@@ -71,12 +82,13 @@ export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
  }
  u.contactAt=now+1;m.focusUntil=now+.95;m.aiming=true;m.look=Math.atan2(q.x-m.x,q.z-m.z);m.lookUntil=now+.85;
  if(d<36**2&&u.mode==='push')u.brakeUntil=now+.68;
- if(!m.cover&&m.shiftUntil>now&&m.shiftTo){
+ if(!m.cover&&m.shiftUntil>now&&m.shiftTo&&
+    !(free&&d<5**2&&dist2(m.shiftTo,q)+1<d)){
   settle(m,m.shiftTo.x,m.shiftTo.z);m.relocating=true;return true
  }
  // A meeting in a doorway should separate the actors before they resume.
  // A trapped actor may still react if there is no reachable space.
- const back=!m.cover&&d<12**2&&dist2(m,u)<14**2;
+ const back=!m.cover&&d<12**2&&dist2(m,u)<(free&&d<6**2?18:14)**2;
  if(back){
   const p=offset(P,s,u,m,q,true);
   if(p){

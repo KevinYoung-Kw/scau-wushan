@@ -1,4 +1,4 @@
-import {$,roomsEnabled} from './dom.js';
+import {$,roomsEnabled,touchHints} from './dom.js';
 import {frontChoices} from './frontChoices13.js';
 import {frontIds,stepName} from './breakthrough.js';
 import {hasLines} from './fronts.js';
@@ -204,11 +204,11 @@ export function commandBar(g,api,flags,mission,feed){
   hud.classList.toggle('selecting13',!!g.mode);
   hud.classList.toggle('aimAir13',air);
   top.classList.toggle('quiet13',!!g.paused);
-  const brief=$('atlas12');
+  const brief=$('atlas12'),touch=touchHints();
   mark('atlas12','b',b?(b.phase+1)+' / 5　'+goal:goal);
-  mark('atlas12','small',b?(t?'红方防守':'蓝方进攻')+(g.wholeMap?' · 前线 O':' · 全校 O'):teamName+' · 任务详情');
+  mark('atlas12','small',b?(t?'红方防守':'蓝方进攻')+(g.wholeMap?' · 前线':' · 全校')+(touch?'':' O'):teamName+' · 任务详情');
   brief.onclick=b?action('fullMap'):$('mission13').onclick;
-  setTitle(brief,b?(g.wholeMap?'返回当前前线':'全校实时指挥')+' · O　作战详图 · Shift + O':'查看当前任务');
+  setTitle(brief,b?(g.wholeMap?'返回当前前线':'全校实时指挥')+(touch?'':' · O　作战详图 · Shift + O'):'查看当前任务');
   if(b){
    mark('opScore13','b','蓝方票数');
    mark('opScore13','small',String(b.tickets??'—'));
@@ -225,9 +225,8 @@ export function commandBar(g,api,flags,mission,feed){
   state('hoiViewMap',!!g.big);state('hoiView3D',!g.big);
   state('auto',g.auto);$('auto').setAttribute('aria-label',g.auto?'已开启自动协同，点击关闭':'自动协同未开启，点击开启');state('pickAll13',all&&!air);
   visible('replay13',!g.room&&!g.planning);
-  const touch=innerWidth<600||window.matchMedia?.('(pointer:coarse)')?.matches;
-  const touchHint=touch&&(g.planning?(g.auto?'点开战 · 可单独改派':!first?'点选部队 · 双指缩放':'点机动再点地图 · 开战'):g.paused?'已暂停 · 点继续':g.wholeMap&&b?'金圈可争夺 · 点前线返回':'');
-  const hint=lookup()||touchHint||(g.planning?(g.auto?'协同已开 · 空格开战，可单独改派':!first?'左键选择部队 · Shift 加选或框选':g.room?'右键下令 · 部署后点确认':'右键下令 · 空格开战 · ? 操作指南')
+  const touchHint=g.planning?(g.room?'部署后点确认部署':g.auto?'点开战 · 可单独改派':!first?'点选部队 · 双指缩放':'点机动再点地图 · 开战'):g.paused?'已暂停 · 点继续':g.wholeMap&&b?'金圈可争夺 · 点前线返回':'';
+  const hint=touch?touchHint:lookup()||(g.planning?(g.auto?'协同已开 · 空格开战，可单独改派':!first?'左键选择部队 · Shift 加选或框选':g.room?'右键下令 · 部署后点确认':'右键下令 · 空格开战 · ? 操作指南')
    :g.paused?'已暂停 · 可下令，空格继续':g.wholeMap&&b?'金圈可争夺 · 灰标待开放 · O 返回前线':'');
   visible('front13Hint',!!hint);if(hint)label('front13Hint',hint);
   const whole=new Set();
@@ -246,7 +245,7 @@ export function commandBar(g,api,flags,mission,feed){
    card.classList.toggle('part13',!!n&&!full&&!air);
    card.classList.toggle('hot13',hot);
    mark(card.id,'b',nameOf(r,i));mark(card.id,'small',active.length?status+' · '+(modern?here.men+'人':active.length+'队'):status);
-   setTitle(card,nameOf(r,i)+' · 在场 '+active.length+' 队，待进 '+wait+' 队，已选 '+n+' 队。Shift 加选，镜头保持原位')
+   setTitle(card,nameOf(r,i)+' · 在场 '+active.length+' 队，待进 '+wait+' 队，已选 '+n+' 队。'+(touch?'点选部队':'Shift 加选')+'，镜头保持原位')
   }
   const caption=air?($('airTitle').textContent||['直升机 1','直升机 2','F-16C'][g.air]):!first?'请先选择部队':all?'全军':single?(modern?role(first.slot,r):equipment[first.k].name):
    whole.size===1&&picked.every(u=>whole.has(u.army))?nameOf(r,first.army):'选中 '+picked.length+' 队';
@@ -255,7 +254,7 @@ export function commandBar(g,api,flags,mission,feed){
   const assignments=new Set(picked.map(u=>s.tasks[u.i]?.zone).filter(Number.isInteger));
   const dispatch=assignments.size&&assignments.size<=2?' → '+[...assignments].sort().map(tagZone).join(' / '):
    ready&&live.every(u=>u.manualOrder&&u.mode==='hold')?' · 驻守':'';
-  const note=air?$('airStats').textContent:!first?'点营卡或地图上的己方标记':(unitData+(picked.length>live.length?(ready?'　':'')+'待进 '+(picked.length-live.length)+' 队':''));
+  const note=air?$('airStats').textContent:!first?'点部队卡或地图上的己方标记':(unitData+(picked.length>live.length?(ready?'　':'')+'待进 '+(picked.length-live.length)+' 队':''));
   label('selectMeta13',note+(air?'':dispatch));
   setTitle($('selectName13'),first&&single&&modern?post(first,r):caption);
   setTitle($('selectMeta13'),note+(air?'':dispatch)+' · '+teamName+'在场 '+staff+' 人');

@@ -105,6 +105,17 @@ export function vehicleFlow(P,nav,equipment){
    let history=memory.get(u.path);
    if(!history)memory.set(u.path,history={next:0,tries:0,by:-1});
    a.history=history;a.now=s.time;
+   // Look for an exit before reaching a queue of firing vehicles.
+   // A single stationary contact still gets time to clear on its own.
+   if(a.kind==='follow'&&a.gap>2.75&&other.v<.35&&other.engage>=0&&u.engage<0&&
+      u.mode==='push'&&!u.pending&&u.lock<0&&s.battle&&s.tasks?.[u.i]?.autoSector&&
+      delegated(s,u)&&!(history.branchAfter>s.time)&&
+      !(history.clearBy>s.time&&u.path.includes(history.corner))){
+    const waiting=history.by===other.i&&s.time-history.at>3&&u.v<.35;
+    const packed=a.gap>7&&a.gap<17&&lane.some(b=>b.u!==other&&b.u.engage>=0&&
+     b.u.v<.5&&sq(b.u.x-other.x,b.u.z-other.z)<24**2);
+    a.column=waiting||packed
+   }
    if(!other||a.cap>.9||u.v>1.1){
     history.by=-1;
     continue
@@ -117,6 +128,12 @@ export function vehicleFlow(P,nav,equipment){
     const head=frames.get(other);
     if(!head.waiter||a.gap<head.waiter.gap)head.waiter=a
    }
+   // A nose-to-nose pair may have different routes: only the one
+   // facing the conflict must make room for the other driver's turn.
+   if(a.kind==='opposite'&&a.held>1.25&&a.gap<1.35&&u.v<.35&&other.v<.35&&
+      u.engage<0&&other.engage<0&&other.path.length&&u.mode==='push'&&!u.pending&&u.lock<0&&
+      s.battle&&s.tasks?.[u.i]?.autoSector&&delegated(s,u)&&!(history.backAfter>s.time)&&
+      (frames.get(other)?.other!==u||u.i>other.i))a.yieldTurn=true;
    // A moving line keeps its orders. An immobile lead must eventually
    // leave the local search and return to ordinary route recovery.
    if(a.held<17)u.waitLine=s.time+1.7
@@ -155,7 +172,9 @@ export function vehicleFlow(P,nav,equipment){
   if(u.sup>=50||sq(e.x-u.x,e.z-u.z)<standOff**2)return false;
   if(h.go>s.time)return true;
   if(!a.waiter||h.rest>s.time)return false;
-  if(a.waiter.held<10&&shoulder(P,a)){h.rest=s.time+1.5;return false}
+  // A firing follower cannot use a shoulder while stopped. Its rolling
+  // window lasts only eight seconds, so a ten-second delay can repeat forever.
+  if(a.waiter.u.engage<0&&a.waiter.held<10&&shoulder(P,a)){h.rest=s.time+1.5;return false}
   if(u.mode==='hold'&&!u.path.length&&!task.post&&!u.retryOrder){
    // Between automatic assignments, a stopped vehicle has no forward
    // order. A short lateral move is possible without picking a new post.
@@ -168,7 +187,7 @@ export function vehicleFlow(P,nav,equipment){
    u.path.push(bay);return false
   }
   if(u.mode!=='push'||!u.path.length)return false;
-  h.go=s.time+8;h.rest=h.go+1.5;
+  h.go=s.time+8;h.rest=h.go+1.5;h.resume=true;
   // Include this lead's path in the next common forecast before starting.
   return false
  }

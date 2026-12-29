@@ -25,7 +25,7 @@ import {airNames} from './aviation.js';
 import {isCampus,boundsFor,nearPoint,LETTERS} from './battlefield.js';
 import {showcase} from './showcase.js';
 import {journal} from './journal.js';
-import {roomsEnabled} from './dom.js';
+import {roomsEnabled,touchHints} from './dom.js';
 import {suspendSeat,savedSeat,forgetSeat} from './seat.js';
 import {roomClient} from './protocol.js'
 import {installInfantry} from './infantry.js'
@@ -148,7 +148,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   $('game').classList.toggle('cinematic',yes);
   $('hud').hidden=$('overlay').hidden=yes;
   $('cinemaTip')?.remove();
-  if(yes){lesson.end();let tip=document.createElement('div');tip.id='cinemaTip';tip.textContent='按 Tab 或双击画面恢复界面';$('game').append(tip)}
+  if(yes){lesson.end();let tip=document.createElement('div');tip.id='cinemaTip';tip.textContent=touchHints()?'双击画面恢复界面':'按 Tab 或双击画面恢复界面';$('game').append(tip)}
  };
  let held={},last=0,acc=0,handle,saved,socket,dialog='';
  const toast=(m,ms=2200)=>{$('toast').hidden=false;$('toast').textContent=m;clearTimeout(handle);handle=setTimeout(()=>$('toast').hidden=true,ms)};
@@ -199,12 +199,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   const a=g.s.air[g.air],jet=g.air===2;
   if(a.mode==='down'||a.evac)return toast('正在返航或整备，请切换其他飞机');
   if(jet&&a.available>g.s.time)return toast('F-16C 正在补给 · '+Math.ceil(a.available-g.s.time)+' 秒');
-  if(jet&&a.mode==='run')return toast('正在飞往投放点 · R 返航取消');
+  if(jet&&a.mode==='run')return toast(touchHints()?'正在飞往投放点 · 点「返航」取消':'正在飞往投放点 · R 返航取消');
   if(aiming()){g.mode='';return}
   // Keep the current map pan and zoom when switching airframes or targeting.
   if(!g.big&&r.flight>=0)g.big=true;
   g.pointer=null;g.mode=jet?'drop':'hunt';
-  if(jet)$('toast').hidden=true;else toast('点击可见对手或指定支援区域 · Esc 取消',1800)
+  if(jet)$('toast').hidden=true;else toast(touchHints()?'点可见对手或支援区域，点「取消」退出':'点击可见对手或指定支援区域 · Esc 取消',1800)
  }
  function launchDrop(id,point,stay=false){
   const a=point||g.s.zones[id];if(!a)return;
@@ -239,7 +239,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  const recentSubjects=[];
  function fieldShot(){
   if(g.lab||g.drag||g.overview||g.editing||g.s.win>=0)return;
-  if(g.mode&&g.mode!=='deploy')return toast('按 Esc 取消当前选点，再按 J 切换镜头');
+  if(g.mode&&g.mode!=='deploy')return toast(touchHints()?'先点「取消」退出选点，再点「前线」':'按 Esc 取消当前选点，再按 J 切换镜头');
   const choices=moments([g.s],g.team);
   const contact=choices.filter(v=>v.label==='交火'||v.label==='接触');
   const pool=contact.length?contact:choices;
@@ -412,18 +412,19 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(!asyncReply)g.mode='';
    notify(mode);audio.playOrder(mode==='artillery'?'alert':mode==='smoke'?'smoke':mode==='target'?'target':'order');
    if(mode==='build'&&g.mode!=='site')g.ghost=null;
-   if(mode==='build')return toast(p.kind==='remove'?'已撤销工程':p.kind==='resume'?'已派接替班':'已派步兵施工'+(g.planning?' · 按空格开演':''));
+   const startHint=!g.planning?'':g.room?' · 点确认部署':touchHints()?' · 点开战':' · 按空格开演';
+   if(mode==='build')return toast(p.kind==='remove'?'已撤销工程':p.kind==='resume'?'已派接替班':'已派步兵施工'+startHint);
    if(mode==='infil')return toast(p.action==='cancel'?'已取消渗透':'信标接入任务已下达');
    if(mode==='work')return toast(p.kind==='remove'?'已撤销工程':'已下达施工令 · '+LETTERS[p.zone]);
    if(mode==='artillery')return toast(p.kind==='smoke'?'远程烟幕弹幕已发射 · 2.2 秒后展开':'155mm 榴弹急袭已发射 · 3.2 秒后着弹',2200);
    if(mode==='smoke')return toast(count+' 队已施放烟幕 · 遮断直瞄 14 秒',1800);
    if(mode==='front'&&g.s.battle)return toast((p.front===-1?'分区调度':'指定目标')+' · '+count+' 队，后续梯队进场后执行',2800);
    if(mode==='front'&&chapters[g.s.rules.chapter])return toast(chapters[g.s.rules.chapter].goal,3200);
-   if(mode==='front')return toast(count+' 队 · '+(p.front<0?'各连分线推进':['西','中','东'][p.front]+'线增援已出发')+(g.planning?' · 按空格开演':''),2000);
+   if(mode==='front')return toast(count+' 队 · '+(p.front<0?'各连分线推进':['西','中','东'][p.front]+'线增援已出发')+startHint,2000);
    if(mode==='air'){
     const to=p.zone??zoneAt(g.s,p.x,p.z);
     const msg={return:'返航',quiet:g.s.air[p.air].quiet?'只侦察':'自动对地',hunt:'对地支援',drop:'投弹 · '+where(g.s,to),patrol:'巡查区已更新'};
-    return toast(airNames[p.air]+' · '+msg[p.action]+(g.planning?' · 按空格开演':''),1600)
+    return toast(airNames[p.air]+' · '+msg[p.action]+startHint,1600)
    }
    if(mode==='rush')return toast(p.action==='land'?'本轮已加快地面补员':'本轮已加快飞机整备');
    if(mode==='line')return toast('划线'+(p.action==='push'?'推进':'机动')+' · '+count+' / '+g.selected.length+' 队受命'+(queue?' · 已追加':'')+(count<g.selected.length?' · 未受命部队保留原令':''));
@@ -470,7 +471,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(c)f.go(c.x,c.z,c.d,c.angle,c.tilt,c.follow);
   lastSavedAt=live.time;last=performance.now();
   if(live.battle)channel.start(rec.config,world);
-  toast('已恢复本局 · 按空格继续',4000)
+  toast(touchHints()?'已恢复本局 · 点继续':'已恢复本局 · 按空格继续',4000)
  }
  function showSystem(){
   if(g.overview||dialog||g.editing)return;
@@ -539,12 +540,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(cfg.entry==='air'&&campus()){
    for(let k=0;k<3;k++)issue('air',{...g.s.zones[k*3+1],air:k,action:'patrol'});
    action('auto');airPick(clamp((Number(url.get('air'))||1)-1,0,2)|0,false);
-   toast('5 / 6 / 7 切换飞机 · M 派遣巡查 · Tab 隐藏界面',4500)
+   toast(touchHints()?'点「火力」选择飞机，再点「巡查」选区':'5 / 6 / 7 切换飞机 · M 派遣巡查 · Tab 隐藏界面',4500)
   }
   if(cfg.entry==='tour')tour.run();
   if(cfg.entry==='play'&&campus()&&url.has('buildings')){
    g.big=false;f.go(-492,195,174,.59,.19);
-   toast('滚轮调整距离 · M 打开全校地图 · 空格开始演习',3700)
+   toast(touchHints()?'双指缩放 · 点地图切换视角 · 点开战':'滚轮调整距离 · M 打开全校地图 · 空格开始演习',3700)
   }
   if(url.has('map')||cfg.entry==='qa')g.big=true;
   if(cfg.entry==='lab')lab();
@@ -675,7 +676,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   }
   if(id==='deploy'){
    if(!g.planning)return toast('布阵只在开演前开放');
-   if(g.selected.length!==1)return toast('先单选一支分队，再按 B 布阵');
+   if(g.selected.length!==1)return toast(touchHints()?'先选一支分队，再点「更多 → 布阵」':'先单选一支分队，再按 B 布阵');
    if(g.room?.prepared[g.team])return toast('请先取消准备');
    g.big=true;g.mode=g.mode==='deploy'?'':'deploy';return
   }
@@ -710,10 +711,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(!g.selected.some(i=>ready(g.s.u[i]))){
     const c=g.big?{x:g.mx,z:g.mz0}:r;
     const u=g.s.u.filter(ready).sort((v,w)=>dist(v,c)-dist(w,c))[0];
-    if(!u)return toast('尚无可破障的车辆 · 等待坦克到场，或选支援车按 Y 解除专职防空',3800);
+    if(!u)return toast(touchHints()?'等待坦克到场，或选支援车点「火力 → 恢复对地」':'尚无可破障的车辆 · 等待坦克到场，或选支援车按 Y 解除专职防空',3800);
     choose([u.i]);if(g.big){g.mx=u.x;g.mz0=u.z;g.mz=Math.max(4,g.mz)}else wide(u.x,u.z,102);
-    toast('已选'+(u.k===1?'坦克':'支援车')+' · 点击障碍下令，右键取消',3000)
-   }else toast(g.big?'点金色障碍标记 · 虚线为射程 · 右键取消':'点沙袋、路障或外墙 · M 打开地图 · 右键取消',2600)
+    toast('已选'+(u.k===1?'坦克':'支援车')+(touchHints()?' · 点障碍下令，点「取消」退出':' · 点击障碍下令，右键取消'),3000)
+   }else toast(touchHints()?(g.big?'点金色障碍标记 · 虚线为射程':'点沙袋、路障或外墙'):g.big?'点金色障碍标记 · 虚线为射程 · 右键取消':'点沙袋、路障或外墙 · M 打开地图 · 右键取消',2600)
   }
   if(['move','push','target','breach'].includes(id))g.mode=g.mode===id?'':id;
   if(['return','hold','safe'].includes(id))issue(id)
@@ -732,14 +733,16 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   desk.close();fieldGuide(g,{modal,close,action,manual,review:echo.ready})
  }
  function manual(){
-  const r=g.s.rules;
+  const r=g.s.rules,touch=touchHints();
+  const controls='点底部部队卡，或从「部队详情」选中分队。点「机动」或「推进」再点终点。多队可在地图拖出阵线。点「取消」退出选点。';
+  const camera='点「地图」或「实景」切换视角，点「跟随」查看所选分队。实景单指拖动旋转，双指缩放。';
   const real=r.field==='campus'&&r.mode==='control'&&r.exercise==='real';
   const story=chapters[r.chapter];const mission=g.s.battle?'突破战沿西向东推进。每点夺取后稳固 '+r.holdTime+' 秒，争夺暂停，失守清零。每段全数稳固，增援入口前移。最后夺取 I 启林南操场。红方拖满单段时限即胜。':story?story.goal+'。'+story.tip:real?'无补员。稳控 7 处据点连续 20 秒，或开局 15 秒后令对方在场兵力不足 35% 即胜。争夺中、暂停中的据点不计。到时按有效控点数和在场比例裁决。':{control:g.s.zones.length+' 处据点各每秒积 1 分，有争夺时暂停计分，先得 '+r.target+' 分获胜。',rotate:'只有高亮的据点计分，每 '+r.rotation+' 秒轮换一次，先得 '+r.target+' 分获胜。',eliminate:'无补员。令对方分队全部退出或到时击退数领先即胜。'}[r.mode];
   if(g.s.battle){
-   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>点营卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>空格开始或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。联机时双方确认部署后开战。</p></div><p>点击「轰炸」后在本区内点地面，无需选择飞机。点「工事」选类型，R 旋转，左键放置。在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>O 看推进全图。单机按 F7 看最近 16 秒，F8 打开系统。每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
+   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>'+(touch?controls+'点底栏的目标按钮，派所选部队夺取或驻防。顶部目标只定位。</p><p>'+camera+'单机点顶部开战或暂停。':'点营卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>空格开始或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。')+'联机时双方确认部署后开战。</p></div><p>点「轰炸」后点地图或实景地面，无需先选飞机。点「工事」选类型，'+(touch?'点「转向」调整朝向，再点空地放置。':'R 旋转，左键放置。')+'在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>'+(touch?'点顶部区域名切换全校与前线。单机点「回看」看最近 16 秒，左上角打开菜单。':'O 看推进全图。单机按 F7 看最近 16 秒，F8 打开系统。')+'每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
    $('back').onclick=close;return
   }
-  modal('help','<h2>五山兵棋　/　总指挥手册</h2><p>'+mission+' 每局最多 '+r.limit/60+' 分钟。'+(real?'积分只供复盘。':'积分相同时依次比较击退数和在场分队数。')+(r.stock&&!g.s.battle?'本方有 '+r.stock+' 次补员，分队退出后 17 秒返回。':'')+'</p><p>F7 回看最近的交战，F8 暂停并打开系统菜单。按 M 切换指挥图。Z、X、C 选营或连，J 前线镜头，1–4 选班或车组，A 全军。Shift 加选或框选。开演前单选分队按 B，点己方部署区调整出发位置。空格开始或暂停，联机需双方准备。</p><p>全校争夺按 U 下令全军分线推进。选连后点某线「增援」将接替该线任务，单独下令可退出。每条线从己方起点每多连一处无争夺据点，额外 +0.5 分/秒。</p><p>全校争夺每 100 秒有一次限时加分，最后 30 秒控制目标每秒额外 +2。按 O 派所选部队临时增援，再按 O 撤回。已签发计划的分队自动跳过。每轮有一次保障机会，可为最多 4 支待补分队缩短 10 秒，或让等待最久的飞机提前 20 秒整备。不增加补员次数，未用机会不累计。Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报即可定位到己方分队。按 L 编排两阶段计划。触发条件可选指定时刻、我方占点或手动下令。侦察分队遇敌会停车并上报，固守就近警戒。补员继承任务。预备队原地待命，按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。临时调动会替换持续任务。</p><p>在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，装甲和支援车可造成局部破损。</p><p>全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。</p><p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
+  modal('help','<h2>五山兵棋　/　总指挥手册</h2><p>'+mission+' 每局最多 '+r.limit/60+' 分钟。'+(real?'积分只供复盘。':'积分相同时依次比较击退数和在场分队数。')+(r.stock&&!g.s.battle?'本方有 '+r.stock+' 次补员，分队退出后 17 秒返回。':'')+'</p><p>'+(touch?controls+'战前可单选在场分队，点「更多 → 布阵」，再点己方部署区调整位置。单机点开战或暂停':'F7 回看最近的交战，F8 暂停并打开系统菜单。按 M 切换指挥图。Z、X、C 选营或连，J 前线镜头，1–4 选班或车组，A 全军。Shift 加选或框选。开演前单选分队按 B，点己方部署区调整出发位置。空格开始或暂停')+'，联机需双方准备。</p><p>全校争夺'+(touch?'点「更多 → 全军分线」':'按 U ')+'下令全军分线推进。选连后点某线「增援」将接替该线任务，单独下令可退出。每条线从己方起点每多连一处无争夺据点，额外 +0.5 分/秒。</p><p>全校争夺每 100 秒有一次限时加分，最后 30 秒控制目标每秒额外 +2。'+(touch?'在「战线」中派所选部队临时增援。':'按 O 派所选部队临时增援，再按 O 撤回。')+'已签发计划的分队自动跳过。每轮有一次保障机会，可为最多 4 支待补分队缩短 10 秒，或让等待最久的飞机提前 20 秒整备。不增加补员次数，未用机会不累计。'+(touch?'点「战报」选一条上报定位分队，点「更多 → 阶段计划」编排两阶段计划。':'Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报即可定位到己方分队。按 L 编排两阶段计划。')+'触发条件可选指定时刻、我方占点或手动下令。侦察分队遇敌会停车并上报，固守就近警戒。补员继承任务。预备队原地待命，'+(touch?'点「更多 → 选预备队」统一指派。多队划线时，青点表示可用位置，橙点表示受阻。':'按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。')+'临时调动会替换持续任务。</p><p>'+(touch?camera+'只能点选可见对手。点「破障」再点外墙，':'在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，')+'装甲和支援车可造成局部破损。</p><p>'+(touch?'全校模式点「轰炸」再点地图或实景地面。点「火力」选择飞机，指定巡查区或返航。选中支援车后可在「火力」中切换专职防空或查看防空范围。':'全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。')+'专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。</p><p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
   $('back').onclick=close;if($('again'))$('again').onclick=()=>reset();
  }
  let retry,until=0;
@@ -872,7 +875,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
      if(!reach(g,b))return toast(workLabel(b)+'超出射程 · 先移动车辆');
      return issue('breach',{x:b.x,y:b.y+b.h*.58,z:b.z,fort:b.id})
     }
-    if(map)return toast('请点选地图障碍标记 · 按 M 回三维可点建筑外墙');
+    if(map)return toast(touchHints()?'点地图障碍标记，或切到「实景」点外墙':'请点选地图障碍标记 · 按 M 回三维可点建筑外墙');
     if(!a||!a.solid||Math.abs(a.ny)>.78)return toast('请点选可见的路障或建筑外墙');
     return issue('breach',a);
   }
@@ -908,7 +911,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(map&&g.big&&!right&&!g.mode&&g.hoiBubblesList?.length){
    const rect=$('radar').getBoundingClientRect();
    const hit=g.hoiBubblesList.find(b=>Math.hypot(b.x+rect.left-x,b.y+rect.top-y)<22);
-   if(hit){wide(hit.wx,hit.wz,54);return toast('已切至激战现地 · 点击「地图」或按 M 返回',1800)}
+   if(hit){wide(hit.wx,hit.wz,54);return toast(touchHints()?'已切至激战现地 · 点「地图」返回':'已切至激战现地 · 点击「地图」或按 M 返回',1800)}
   }
   if(map&&!g.big&&!right&&!g.mode){let a=mapLoc(x,y);wide(a.x,a.z,96);return}
   let rect=$('radar').getBoundingClientRect(),list=map?hud.mapPins:hud.pins;
@@ -921,12 +924,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    return pickArmy(pin.army,e.shiftKey)
   }
   if(u&&u.t===g.team&&!right&&!g.mode){choose([u.i],e.shiftKey);return}
-  if(u&&u.t!==g.team&&!g.mode&&!right)return toast('发现'+(equipment[u.k]?.name||'对方分队')+' · 右键标记指定目标');
+  if(u&&u.t!==g.team&&!g.mode&&!right)return toast('发现'+(equipment[u.k]?.name||'对方分队')+(touchHints()?' · 点「更多 → 指定目标」再点标记':' · 右键标记指定目标'));
   if(u&&u.t!==g.team&&(g.mode==='target'||right))return issue('target',{},u.i);
   if(pin?.z&&!g.mode&&!right){
    const z=pin.z;
    if(map){mapZoom.cancel();g.mx=z.x;g.mz0=z.z;g.mz=Math.max(g.mz,4)}
-   return toast(LETTERS[z.i]+' '+z.name+' · '+(z.secured?'已稳固 · 右键可机动':objectiveOpen(g.s,z.i)?'右键派遣所选部队':'后续目标 · 可机动，暂不占领'))
+   return toast(LETTERS[z.i]+' '+z.name+' · '+(z.secured?touchHints()?'已稳固 · 可机动':'已稳固 · 右键可机动':objectiveOpen(g.s,z.i)?touchHints()?g.s.battle?'选队后点底栏目标派兵':'选队后点「推进」再点目标':'右键派遣所选部队':'后续目标 · 可机动，暂不占领'))
   }
   if(pin?.z&&!g.mode&&right&&!e.shiftKey&&objectiveOpen(g.s,pin.z.i))return issue('assign',{kind:g.s.rules.mode==='eliminate'?'rally':'zone',zone:pin.z.i});
   if(g.mode==='target')return toast('请点击对方的单位标记');
@@ -939,10 +942,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   }
   if(!map&&!pin&&p.fort){
    const b=worksIn(g.s).find(v=>v.id===p.fort);
-   if(b)return toast(workLabel(b)+' · 耐久 '+Math.ceil(b.hp)+(b.team===g.team?' · 工事面板管理':' · 按 G 破障'),2400)
+   if(b)return toast(workLabel(b)+' · 耐久 '+Math.ceil(b.hp)+(b.team===g.team?' · 工事面板管理':touchHints()?' · 点「破障」':' · 按 G 破障'),2400)
   }
   if(!right&&!g.mode){
-   if(g.air>=0)return toast('点击「巡查」指定区域，或按 Esc 返回地面');
+   if(g.air>=0)return toast(touchHints()?'点「巡查」指定区域，或点「返回地面」':'点击「巡查」指定区域，或按 Esc 返回地面');
    if(!e.shiftKey&&!g.lab)g.selected=[];
    return
   }

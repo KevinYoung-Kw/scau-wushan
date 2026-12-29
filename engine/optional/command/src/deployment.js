@@ -1,7 +1,7 @@
 import {divert} from './footTraffic.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
-import {aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend} from './vehicleTurnout.js';
+import {aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
 // World-space positions in the original Five Hills scene. Four-unit platoons
@@ -277,6 +277,12 @@ export function deployment(P,equipment){
   speed=flow.pace(u,nav.pace(u,speed));
   const traffic=u.k!==2&&cars.frames.get(u);
   if(traffic&&u.engage<0&&u.path.length>=3)easeBend(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic);
+  if(traffic?.history?.resume&&traffic.history.go>traffic.now&&u.mode==='push'&&!u.manualOrder){
+   traffic.history.resume=false;
+   if(rejoin(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic.history,equipment)){
+    u.v=u.wait=0;return true
+   }
+  }
   const cooldown=yielding.get(u.path)||0;
   if(cooldown>0)yielding.set(u.path,cooldown-dt);
   const [x,z]=u.path[0],d=Math.hypot(x-u.x,z-u.z),b=Math.atan2(x-u.x,z-u.z);
@@ -319,13 +325,19 @@ export function deployment(P,equipment){
    // Take a junction while it is still ahead, before the following driver
    // reaches it and makes a reverse manoeuvre impossible for the leader.
    if(other&&traffic.kind==='follow'&&!other.path.length&&other.engage<0&&other.v<.1&&
-      traffic.gap>5&&P.bounds&&P.route&&history.scanned!==other.i){
+      traffic.gap>5&&P.bounds&&P.route&&history.scanned!==other.i&&!(history.scanAfter>now)){
     const end=nav.active(u)?.end||u.path.at(-1);
     const eligible=Math.hypot(other.x-end[0],other.z-end[1])>9&&
      !shoulder(P,{u:other,m:equipment[other.k],waiter:traffic});
     const pass=eligible&&aroundQueue(P,nav,u,all,other,equipment,end);
-    if(pass!==null)history.scanned=other.i;
+    if(pass!==null){history.scanned=other.i;history.scanAfter=now+2.5}
     if(pass){u.wait=0;return true}
+   }
+   if(traffic.column&&u.engage<0&&other.engage>=0&&!u.manualOrder&&P.bounds&&P.route){
+    const end=nav.active(u)?.end||u.path.at(-1);
+    const pass=dist(point(u),end)>30&&aroundQueue(P,nav,u,all,other,equipment,end,true);
+    history.branchAfter=now+(pass===null ? .25 : pass?12:6);
+    if(pass){u.wait=u.v=0;history.next=now+4;return true}
    }
    if(other&&held>1.35&&u.v<.5&&other.v<.5){
     const end=nav.active(u)?.end||u.path.at(-1);
@@ -340,6 +352,23 @@ export function deployment(P,equipment){
      }
     }
     const head=cars.frames.get(other);
+    if(traffic.yieldTurn&&u.engage<0&&!u.manualOrder){
+     const fx=Math.sin(u.yaw),fz=Math.cos(u.yaw);
+     history.backAfter=now+10;
+     const rear=all.filter(v=>v&&v!==u&&v.t===u.t&&v.k!==2&&live(v)&&
+       Math.abs(v.x-u.x)<12&&Math.abs(v.z-u.z)<12);
+     let back;
+     for(let d=.25;d<=3.5;d+=.25){
+      const x=u.x-d*fx,z=u.z-d*fz;
+      if(!P.segment(u.x,u.z,x,z,m.r)||!hull(x,z,u.yaw,m,damage)||
+         rear.some(v=>overlap(x,z,u.yaw,m,v)>0))break;
+      if(d>=1.5&&P.segment(x,z,...u.path[0],m.r))back=[x,z]
+     }
+     if(back){
+      u.path.unshift(back);u.wait=u.v=0;u.waitLine=now+4;history.at=now;
+      return true
+     }
+    }
     const patience=other.engage>=0?8:head?.other?6:traffic.kind==='merge'?4:1.35;
     // Do not make the rear of a line detour while the head is already
     // moving into a passing bay or through the bend.

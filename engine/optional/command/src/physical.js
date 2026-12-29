@@ -228,7 +228,7 @@ export function physics(bytes,pathBytes,{original=false}={}){
   if(guide&&blocked&&!extra&&!opts?.localBudget)return route(x,z,tx,tz,radius,opts,true,2);
   // Nearby points can lie on opposite banks and need a long detour.
   // Re-enter once with the graph only if the local search ran out of cells.
-  if(plan&&!guided&&budget<0)return route(x,z,tx,tz,radius,opts,true);
+  if(plan&&!guided&&budget<0&&!opts?.localOnly)return route(x,z,tx,tz,radius,opts,true);
   return null;
  }
 

@@ -11,7 +11,7 @@ import {chain,hasLines} from './fronts.js';
 import {equipment as eq} from './sim.js';
 import './hoi.css';
 
-import {$,gameSurface} from './dom.js';
+import {$,gameSurface,touchHints} from './dom.js';
 import {PROJECTS} from './fieldworks.js';
 const pointInstructions={
    patrol:['巡查','指定巡查区'],move:['机动','左键指定位置 · Shift 追加路径'],push:['推进','左键指定推进终点 · Shift 追加路径'],
@@ -97,13 +97,22 @@ export function createHOI(g,api){
  guide.innerHTML='<b></b><span role="status"></span><button id="turnSite">转向 R</button><button id="cancelSupport">取消 Esc</button>';
  $('hud').append(guide);
  $('turnSite').onclick=api.turnSite;$('cancelSupport').onclick=api.cancelSupport;
+ let touchGuide;
  function updateSupport(s,visible){
   const mode=g.mode,site=mode==='site',build=site&&PROJECTS[g.blueprint],bad=site&&g.ghost?.why;
   const aim=pointInstructions[mode];
   guide.hidden=!visible||s.win>=0||!(build||aim);
   if(guide.hidden)return;
+  const touch=touchHints();
+  if(touch!==touchGuide){
+   touchGuide=touch;
+   $('turnSite').textContent=touch?'转向':'转向 R';
+   $('cancelSupport').textContent=touch?'取消':'取消 Esc'
+  }
   const label=build?build.name+' · '+build.cost+' 物资':aim[0];
-  const txt=bad||(g.big&&g.selected.length>1&&(mode==='move'||mode==='push')?'左键点击选点，拖动划线 · Shift 追加':build?'点击空地，步兵将前往施工':mode==='breach'?g.big?'点击射程内的障碍标记':'点击路障或外墙 · M 查看射程':aim[1]);
+  const line=g.big&&g.selected.length>1&&(mode==='move'||mode==='push');
+  const txt=bad||(touch?(build?'点空地放置':line?'点选终点，或拖出阵线':mode==='move'||mode==='push'?'点选终点':mode==='drop'?'点地图或实景地面投弹':mode==='breach'&&!g.big?'点路障或外墙':aim[1]):
+   line?'左键点击选点，拖动划线 · Shift 追加':build?'点击空地，步兵将前往施工':mode==='breach'?g.big?'点击射程内的障碍标记':'点击路障或外墙 · M 查看射程':aim[1]);
   if(guide.firstChild.textContent!==label)guide.firstChild.textContent=label;
   if(guide.children[1].textContent!==txt)guide.children[1].textContent=txt;
   guide.classList.toggle('bad',!!bad);$('turnSite').hidden=!site
@@ -297,6 +306,7 @@ export function createHOI(g,api){
   const nextHint=g.mode==='art_he'?'在地图上选择炮火落点':g.mode==='art_smoke'?'在地图上选择烟幕中心':
    g.mode==='drop'?'在地图上选择投弹点':g.mode==='hunt'?'选择地面目标或巡查区域':
    z?'ABCDEFGHI'[z.i]+' · '+z.name+'　'+(focus.danger?'防线告急':focus.high?'限时目标':z.contest?'双方争夺':focus.enemy?'对方控制':focus.held?'巩固阵地':'尚未控制')+' · 友 '+focus.near+' / 可见敌 '+focus.seen:
+   touchHints()?g.planning?'选部队部署，再点'+(g.room?'确认部署':'开战'):'选部队，点机动或推进，再点地图':
    g.planning?'选择部队部署，空格开始推演':'单击连队选中，右键地图下令';
   const evs=(s.events||[]).slice(0,3);
   const feedHtml=evs.map(e=>'<p><b>'+String(Math.floor(e.at/60)).padStart(2,'0')+':'+String(Math.floor(e.at%60)).padStart(2,'0')+'</b> '+e.text+'</p>').join('');

@@ -208,3 +208,27 @@ function tick(P,s){
  }
  console.log('PASS personal envelope at a fieldwork corner')
 }
+
+// A visible neighbour in the selected squad must matter even if a previous
+// target is still alive at the far side. The same check applies to both teams.
+{
+ const {attend}=require('./contact.js');
+ function meeting(team,{hidden=false,lock=-1,block=false,old=false,nearby=3.85,stale=false,skip=0}={}){
+  const m={id:7,j:7,x:0,z:0,hp:1,pose:1,speed:0,yaw:0,foe:1,victim:old?1:0,life:0,
+   focusUntil:5,ready:0,steadyAt:0,poseReady:0,skipUntil:skip,shiftUntil:stale?6:0,shiftTo:stale?{x:0,z:3}:null};
+  const u={i:0,t:team,x:16.4,z:0,men:[m],lock,mode:'push'};
+  const far={x:1,z:18.8,j:0,hp:1},close={x:0,z:nearby,j:1,hp:1};
+  const v={i:1,t:1-team,x:0,z:10,spreadBound:12,men:[far,close]};
+  const s={u:[u,v]},P={segment:()=>!block};
+  let shots=0;
+  attend(P,s,u,m,v,4,(P,s,m,q)=>!hidden||q!==close,()=>shots++);
+  return [m.victim,!!m.relocating,!!(m.tz<0),shots]
+ }
+ for(const team of [0,1]){
+  assert.deepEqual(meeting(team),[1,true,true,0]);
+  assert.deepEqual(meeting(team,{stale:true}),[1,true,true,0]);
+  for(const options of [{hidden:true},{lock:1},{nearby:9}])assert.deepEqual(meeting(team,options),[0,false,false,1]);
+  assert.deepEqual(meeting(team,{old:true,block:true}),[1,false,false,1])
+ }
+ console.log('PASS symmetric close contact, blocked view, explicit lock and sealed escape')
+}
