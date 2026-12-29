@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "map": "campus",
-  "version": "2b1522d856d39957b03cc43d6ac168788ed1ac590b13da3dfba8b712f23a3f96",
+  "version": "694927d39d9cd0d5b9535eb778d42ce081ac67dd2b725843a3f15dfad3d97d0f",
   "counts": {
-    "model": 101,
+    "model": 106,
     "tree": 5,
     "cover": 6,
     "finish": 12,
     "apron": 8,
     "road": 12,
-    "atlas": 38,
-    "flight": 55
+    "atlas": 39,
+    "flight": 57
   },
   "issues": [],
-  "files": 348,
-  "bytes": 358687860,
+  "files": 361,
+  "bytes": 370932376,
   "rows": [
     {
       "kind": "model",
@@ -170,14 +170,14 @@
         {
           "path": "public/models/hs031.glb.gz",
           "id": "art.f1cb5839ef5d6e76a8848a00",
-          "bytes": 1519741,
-          "sha256": "4a16760a74be7ae078b0471ea12e751da7a10db7280200116f3efc9fb0388fa0"
+          "bytes": 1520494,
+          "sha256": "743fb6e8a0feb84c902aa2b537fb1d0aa1a305f58b9df4081a1981425344c2bb"
         },
         {
           "id": "art.0b0a9392785bd5dc693aab10",
           "path": "content/authoring/districts/huashan-hs031.json.gz",
-          "sha256": "2a1cd9b65cb90a55d917639c0430d190e1f86848ca13492ca248c509bfe76dc2",
-          "bytes": 3003
+          "sha256": "9d253d41f64076f3e82536f259205d374a87ad2e53b5436b1fec604e235ddcee",
+          "bytes": 2996
         }
       ],
       "detail": {
@@ -197,16 +197,16 @@
             "source": "src/districts/huashan/buildings/HS-031.glb.xz",
             "sha256": "b8582307b10a9fa254326ba785612cf68c967b0f8bfd53e1e206644d57d215bc",
             "status": "installed",
-            "model": "4a16760a74be7ae078b0471ea12e751da7a10db7280200116f3efc9fb0388fa0",
+            "model": "743fb6e8a0feb84c902aa2b537fb1d0aa1a305f58b9df4081a1981425344c2bb",
             "file": {
               "id": "art.0b0a9392785bd5dc693aab10",
               "path": "content/authoring/districts/huashan-hs031.json.gz",
-              "sha256": "2a1cd9b65cb90a55d917639c0430d190e1f86848ca13492ca248c509bfe76dc2",
-              "bytes": 3003
+              "sha256": "9d253d41f64076f3e82536f259205d374a87ad2e53b5436b1fec604e235ddcee",
+              "bytes": 2996
             }
           }
         ],
-        "triangles": 58071,
+        "triangles": 58083,
         "instances": 31,
         "finishes": [],
         "art": false,
@@ -2433,6 +2433,400 @@
         "inspect": {
           "schema": 1,
           "asset": "ys8",
+          "layer": "sources"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "id": "model.piaoxiang73",
+      "name": "飘香路 · 北门管控口",
+      "hosts": [
+        "district.piaoxiang73"
+      ],
+      "assets": [
+        "piaoxiang73"
+      ],
+      "uses": [
+        {
+          "id": "district.piaoxiang73",
+          "count": 8,
+          "unit": "instances"
+        }
+      ],
+      "files": [
+        {
+          "path": "public/models/piaoxiang73.glb.gz",
+          "id": "art.7c4d28bab8a27802d3a78a45",
+          "bytes": 1996149,
+          "sha256": "133b2a9244fa84650cb57177acd849210ea1d4e629f0d7fbc4897047b29e1e02"
+        },
+        {
+          "id": "art.c016a6331d9f023a0e926cd2",
+          "path": "content/authoring/districts/taishan-piaoxiang73.json.gz",
+          "sha256": "d5414e9cb91f65f1dfc17947dc81a57159fc2fc9829cfafe723b2c91267cdd90",
+          "bytes": 13515
+        }
+      ],
+      "detail": {
+        "origin": {
+          "pack": "campus.five",
+          "file": "content/packs/campus.five.json",
+          "pointer": "/models/piaoxiang73"
+        },
+        "sourcePages": [
+          {
+            "role": "drawing",
+            "site": "taishan-piaoxiang73",
+            "codes": [],
+            "collection": "飘香路 · 北门管控口",
+            "source": "engine/scripts/inspection/five/piaoxiang73/site.json / src/districts/taishan/piaoxiang_north_gate",
+            "sha256": "07cddab2d6697a7e86bba796a85959efbc2a25c504ff11d0474a74a90f052dac",
+            "status": "installed",
+            "model": "133b2a9244fa84650cb57177acd849210ea1d4e629f0d7fbc4897047b29e1e02",
+            "file": {
+              "id": "art.c016a6331d9f023a0e926cd2",
+              "path": "content/authoring/districts/taishan-piaoxiang73.json.gz",
+              "sha256": "d5414e9cb91f65f1dfc17947dc81a57159fc2fc9829cfafe723b2c91267cdd90",
+              "bytes": 13515
+            }
+          }
+        ],
+        "triangles": 194899,
+        "instances": 8,
+        "finishes": [],
+        "art": false,
+        "loading": "regional",
+        "bounds": [
+          1370,
+          302,
+          1421,
+          384
+        ],
+        "position": [
+          1393,
+          -20,
+          340
+        ],
+        "inspect": {
+          "schema": 1,
+          "asset": "piaoxiang73",
+          "layer": "sources"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "id": "model.heyuan77",
+      "name": "荷园饭堂",
+      "hosts": [
+        "district.heyuan77"
+      ],
+      "assets": [
+        "heyuan77"
+      ],
+      "uses": [
+        {
+          "id": "district.heyuan77",
+          "count": 735,
+          "unit": "instances"
+        }
+      ],
+      "files": [
+        {
+          "path": "public/models/heyuan77.glb.gz",
+          "id": "art.2a774821d300608f891f6b4b",
+          "bytes": 3907499,
+          "sha256": "101a991701b954c643ac1071d9ebdb62bfb0a3366ba69e92e944358c8048565d"
+        },
+        {
+          "id": "art.609412c2eb44846c059d8f14",
+          "path": "content/authoring/districts/qilin-south-heyuan77.json.gz",
+          "sha256": "cd0a2c397987b12d616b090efaced4945c92da7c75e58881a99d09dc345cf0ed",
+          "bytes": 68826
+        }
+      ],
+      "detail": {
+        "origin": {
+          "pack": "campus.five",
+          "file": "content/packs/campus.five.json",
+          "pointer": "/models/heyuan77"
+        },
+        "sourcePages": [
+          {
+            "role": "drawing",
+            "site": "qilin-south-heyuan77",
+            "codes": [
+              "QN-006"
+            ],
+            "collection": "荷园饭堂",
+            "source": "engine/scripts/inspection/five/heyuan77/site.json / engine/scripts/inspection/heyuan",
+            "sha256": "fc8e82a6e3fc6a17e1af1b46f7ca6d1a16d72380c235bcd88c17c32e42063244",
+            "status": "installed",
+            "model": "101a991701b954c643ac1071d9ebdb62bfb0a3366ba69e92e944358c8048565d",
+            "file": {
+              "id": "art.609412c2eb44846c059d8f14",
+              "path": "content/authoring/districts/qilin-south-heyuan77.json.gz",
+              "sha256": "cd0a2c397987b12d616b090efaced4945c92da7c75e58881a99d09dc345cf0ed",
+              "bytes": 68826
+            }
+          }
+        ],
+        "triangles": 421262,
+        "instances": 735,
+        "finishes": [],
+        "art": false,
+        "loading": "regional",
+        "bounds": [
+          911,
+          -405,
+          1001,
+          -317
+        ],
+        "position": [
+          947.91785,
+          -14.84,
+          -325.92423
+        ],
+        "inspect": {
+          "schema": 1,
+          "asset": "heyuan77",
+          "layer": "sources"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "id": "model.house15",
+      "name": "十五号楼",
+      "hosts": [
+        "district.house15"
+      ],
+      "assets": [
+        "house15"
+      ],
+      "uses": [
+        {
+          "id": "district.house15",
+          "count": 7,
+          "unit": "instances"
+        }
+      ],
+      "files": [
+        {
+          "path": "public/models/house15.glb.gz",
+          "id": "art.7c0b2e7247f4ee3753c1a922",
+          "bytes": 1378276,
+          "sha256": "e17dd9c17bf4e50b092d65b5041467760dbee5590d502a3eca9cbdd787b19780"
+        },
+        {
+          "id": "art.a2c9557f4b7efbf2299f79c0",
+          "path": "content/authoring/districts/history-house15.json.gz",
+          "sha256": "f5b89ec138cf46944561daee8fc64a928156e80aeb547b9b9b937aa6d8c4b2ed",
+          "bytes": 8683
+        }
+      ],
+      "detail": {
+        "origin": {
+          "pack": "campus.five",
+          "file": "content/packs/campus.five.json",
+          "pointer": "/models/house15"
+        },
+        "sourcePages": [
+          {
+            "role": "drawing",
+            "site": "history-house15",
+            "codes": [
+              "LS-013"
+            ],
+            "collection": "十五号楼",
+            "source": "engine/scripts/inspection/five/house15/site.json / models/house15",
+            "sha256": "e78070af6e68d9a2195b373298fdaafa0279cb53f889c11c081da9b5167c8c6f",
+            "status": "installed",
+            "model": "e17dd9c17bf4e50b092d65b5041467760dbee5590d502a3eca9cbdd787b19780",
+            "file": {
+              "id": "art.a2c9557f4b7efbf2299f79c0",
+              "path": "content/authoring/districts/history-house15.json.gz",
+              "sha256": "f5b89ec138cf46944561daee8fc64a928156e80aeb547b9b9b937aa6d8c4b2ed",
+              "bytes": 8683
+            }
+          }
+        ],
+        "triangles": 131660,
+        "instances": 7,
+        "finishes": [],
+        "art": false,
+        "loading": "regional",
+        "bounds": [
+          -751,
+          81,
+          -710,
+          97
+        ],
+        "position": [
+          -730.4959717,
+          -2.02,
+          88.7939987
+        ],
+        "inspect": {
+          "schema": 1,
+          "asset": "house15",
+          "layer": "sources"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "id": "model.sanjiao89",
+      "name": "三角市便民服务站",
+      "hosts": [
+        "district.sanjiao89"
+      ],
+      "assets": [
+        "sanjiao89"
+      ],
+      "uses": [
+        {
+          "id": "district.sanjiao89",
+          "count": 4,
+          "unit": "instances"
+        }
+      ],
+      "files": [
+        {
+          "path": "public/models/sanjiao89.glb.gz",
+          "id": "art.153dccd74001396bfa0a35e5",
+          "bytes": 852356,
+          "sha256": "cca840392ec4d0ba574fbd4b041cdcd8067c544aec7f480b422648899a89bf0f"
+        },
+        {
+          "id": "art.fed78ee45d5524e939087c42",
+          "path": "content/authoring/districts/songshan-sanjiao89.json.gz",
+          "sha256": "da0c9102d0940e7862587cb8d72029970ecc2aa1e3eab7dc61d7dced171235f7",
+          "bytes": 1131
+        }
+      ],
+      "detail": {
+        "origin": {
+          "pack": "campus.five",
+          "file": "content/packs/campus.five.json",
+          "pointer": "/models/sanjiao89"
+        },
+        "sourcePages": [
+          {
+            "role": "drawing",
+            "site": "songshan-sanjiao89",
+            "codes": [],
+            "collection": "三角市便民服务站",
+            "source": "engine/scripts/inspection/five/sanjiao89/site.json / models/sanjiao_service",
+            "sha256": "a8cb938f2cd82abc5e9a22e950a12a0bef16c2ddfdb7eab5ac339600cb28f435",
+            "status": "installed",
+            "model": "cca840392ec4d0ba574fbd4b041cdcd8067c544aec7f480b422648899a89bf0f",
+            "file": {
+              "id": "art.fed78ee45d5524e939087c42",
+              "path": "content/authoring/districts/songshan-sanjiao89.json.gz",
+              "sha256": "da0c9102d0940e7862587cb8d72029970ecc2aa1e3eab7dc61d7dced171235f7",
+              "bytes": 1131
+            }
+          }
+        ],
+        "triangles": 103353,
+        "instances": 4,
+        "finishes": [],
+        "art": false,
+        "loading": "regional",
+        "bounds": [
+          -291,
+          88,
+          -282,
+          100
+        ],
+        "position": [
+          -286.02118,
+          1,
+          94.2403
+        ],
+        "inspect": {
+          "schema": 1,
+          "asset": "sanjiao89",
+          "layer": "sources"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "id": "model.heishan90",
+      "name": "黑山 12 栋南巷",
+      "hosts": [
+        "district.heishan90"
+      ],
+      "assets": [
+        "heishan90"
+      ],
+      "uses": [
+        {
+          "id": "district.heishan90",
+          "count": 2748,
+          "unit": "instances"
+        }
+      ],
+      "files": [
+        {
+          "path": "public/models/heishan90.glb.gz",
+          "id": "art.d385c1b7b90fe66af07db747",
+          "bytes": 2779135,
+          "sha256": "f60397cc0b2d1d78674493298c14ce86acda35cb00f88a523ecf8ac7ce6ccd1b"
+        },
+        {
+          "id": "art.9591cbf33718ad0191bda8ee",
+          "path": "content/authoring/districts/south-heishan90.json.gz",
+          "sha256": "211d679016a7257670cf0e386444ebc0e084ceee171253dec0bce221af683872",
+          "bytes": 97006
+        }
+      ],
+      "detail": {
+        "origin": {
+          "pack": "campus.five",
+          "file": "content/packs/campus.five.json",
+          "pointer": "/models/heishan90"
+        },
+        "sourcePages": [
+          {
+            "role": "drawing",
+            "site": "south-heishan90",
+            "codes": [],
+            "collection": "黑山 12 栋南巷",
+            "source": "engine/scripts/inspection/five/heishan90/site.json / models/heishan_lane",
+            "sha256": "93dfda419b5c3ea6acd88101c7c580637506720be18e655ccd77200090c18a95",
+            "status": "installed",
+            "model": "f60397cc0b2d1d78674493298c14ce86acda35cb00f88a523ecf8ac7ce6ccd1b",
+            "file": {
+              "id": "art.9591cbf33718ad0191bda8ee",
+              "path": "content/authoring/districts/south-heishan90.json.gz",
+              "sha256": "211d679016a7257670cf0e386444ebc0e084ceee171253dec0bce221af683872",
+              "bytes": 97006
+            }
+          }
+        ],
+        "triangles": 331173,
+        "instances": 2748,
+        "finishes": [],
+        "art": false,
+        "loading": "regional",
+        "bounds": [
+          -289,
+          475,
+          -204,
+          509
+        ],
+        "position": [
+          -224.38356,
+          -4.897,
+          485.64188
+        ],
+        "inspect": {
+          "schema": 1,
+          "asset": "heishan90",
           "layer": "sources"
         }
       }
@@ -10455,7 +10849,7 @@
       "uses": [
         {
           "id": "surface.trunk",
-          "count": 6451,
+          "count": 6482,
           "unit": "trees"
         },
         {
@@ -10643,7 +11037,7 @@
       "uses": [
         {
           "id": "surface.trunk",
-          "count": 5795,
+          "count": 5887,
           "unit": "trees"
         },
         {
@@ -10813,7 +11207,7 @@
       "uses": [
         {
           "id": "surface.trunk",
-          "count": 3940,
+          "count": 3761,
           "unit": "trees"
         },
         {
@@ -10934,7 +11328,7 @@
       "uses": [
         {
           "id": "surface.trunk",
-          "count": 272,
+          "count": 266,
           "unit": "trees"
         }
       ],
@@ -10965,7 +11359,7 @@
       "uses": [
         {
           "id": "surface.trunk",
-          "count": 304,
+          "count": 363,
           "unit": "trees"
         },
         {
@@ -13447,8 +13841,25 @@
         {
           "path": "public/campus/buildings.bin.gz",
           "id": "art.2fcf083dc03cd85907727ae2",
-          "bytes": 545630,
-          "sha256": "123e8368a458bba665d765269b4ecd78923e2bba6002ede0b1bc9e89df621fba"
+          "bytes": 545589,
+          "sha256": "b70b82c941cca979d7618c4a45070282f5137dee8afbebf04602bb7b42fabda9"
+        }
+      ]
+    },
+    {
+      "id": "atlas.five",
+      "kind": "atlas",
+      "name": "campus/five.bin.gz",
+      "detail": {},
+      "hosts": [],
+      "uses": [],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/five.bin.gz",
+          "id": "art.53f3b192b8071b103c8421ac",
+          "bytes": 107179,
+          "sha256": "2cad28b4f74d38c3cab52229eebc57afc5ec79b9e332d1f9dbcdf3cecabeb8ed"
         }
       ]
     },
@@ -13464,8 +13875,8 @@
         {
           "path": "public/campus/relief.bin.gz",
           "id": "art.0c28c439b7cbabf44e66cc72",
-          "bytes": 2027178,
-          "sha256": "f3819dcfe985f0dc0b8ccde93b4adb40d82f273a833a391130d8e006429f38d2"
+          "bytes": 2027233,
+          "sha256": "80526256aef440f44671b00e16d103acc91bbaddc624cb4ba818acbeffe846df"
         }
       ]
     },
@@ -13480,8 +13891,8 @@
         {
           "path": "public/campus/overflight.bin.gz",
           "id": "art.efa210afdcf9681aac71d2bf",
-          "bytes": 2904690,
-          "sha256": "9cf46f6f6e2c247367d473d2c4758885cf9dcdf1da48cfc51fd43eb36458522e"
+          "bytes": 2901791,
+          "sha256": "df8e1d32fb580b0331b809f6ae05984f726e1dcbb32ab1608663a9f87217b63b"
         }
       ],
       "detail": {
@@ -13543,8 +13954,8 @@
         {
           "path": "public/campus/flight/sector--1212--536.bin.gz",
           "id": "art.b1337b4bd06c5ccb98b8b581",
-          "bytes": 1175693,
-          "sha256": "ffb287ce2b7bf9d1095fba4e51e7922f917617ca86ac048913674622fb85c07f"
+          "bytes": 1161520,
+          "sha256": "c28f7734fb92a3be7cb7492cccbdad53ac2a2d4f719a4608986064bce6e70316"
         }
       ],
       "uses": [
@@ -14162,37 +14573,57 @@
     },
     {
       "kind": "flight",
-      "id": "flight.sector-708--432",
-      "name": "启林南 36 栋 · 西雨棚 · 附近航拍",
+      "id": "flight.sector-724--420",
+      "name": "荷园饭堂 · 附近航拍",
       "hosts": [
+        "district.heyuan77.arrival",
+        "district.qilin35.bridge",
+        "district.qilin35.entry",
+        "district.qilin35.gallery",
         "district.qilin36.entry",
         "district.qilin36.front",
+        "district.qilin36.gallery",
         "district.qilin36.west",
-        "district.qilin37.arc",
-        "district.qilin37.entry",
         "district.qilin37.gallery",
         "district.qilin37.north",
         "district.qilin37.studio",
         "district.qilin37.yard",
-        "district.qilin40.entry",
-        "district.qilin40.front",
         "district.qilin40.gallery",
         "district.sichuang36.front",
         "district.sichuang36.life",
         "district.sichuangfood.food",
-        "district.sichuangfood.front",
-        "town.arcade"
+        "district.sichuangfood.front"
       ],
       "assets": [],
       "files": [
         {
-          "path": "public/campus/flight/sector-708--432.bin.gz",
-          "id": "art.fda9975afe4b069769aa374b",
-          "bytes": 692078,
-          "sha256": "f328becc86e1f60420a844340d2c9375e98280de73b6f725a6cda7bb891d181d"
+          "path": "public/campus/flight/sector-724--420.bin.gz",
+          "id": "art.12da77141e7cd97a98aaf0e6",
+          "bytes": 809128,
+          "sha256": "74c441254387b4559107ddbaf425aebfe644041c0bca8b9b5f33da14543a4565"
         }
       ],
       "uses": [
+        {
+          "id": "district.heyuan77.arrival",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin35.bridge",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin35.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin35.gallery",
+          "count": 1,
+          "unit": "anchor"
+        },
         {
           "id": "district.qilin36.entry",
           "count": 1,
@@ -14204,17 +14635,12 @@
           "unit": "anchor"
         },
         {
+          "id": "district.qilin36.gallery",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
           "id": "district.qilin36.west",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin37.arc",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin37.entry",
           "count": 1,
           "unit": "anchor"
         },
@@ -14235,16 +14661,6 @@
         },
         {
           "id": "district.qilin37.yard",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin40.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin40.front",
           "count": 1,
           "unit": "anchor"
         },
@@ -14272,171 +14688,33 @@
           "id": "district.sichuangfood.front",
           "count": 1,
           "unit": "anchor"
-        },
-        {
-          "id": "town.arcade",
-          "count": 1,
-          "unit": "anchor"
         }
       ],
       "detail": {
         "box": [
-          708,
-          -432,
-          1012,
-          -108
+          724,
+          -420,
+          1092,
+          -96
         ],
         "places": [
+          "荷园饭堂",
+          "启林南 35 栋 · 东连廊",
+          "启林南 35 栋 · 东楼梯",
+          "启林南 35 栋 · 北外廊",
           "启林南 36 栋 · 西雨棚",
           "启林南 36 栋 · 北立面",
+          "启林南 36 栋 · 南外廊",
           "启林南 36 栋 · 西楼梯平台",
-          "启林南 37 栋 · 半圆连廊",
-          "启林南 37 栋 · 四柱半圆门廊",
           "启林南 37 栋 · 科创展厅与计维工作室",
           "启林南 37 栋 · 北外廊",
           "启林南 37 栋 · 首层社区空间",
           "启林南 37 栋 · 内院阶梯",
-          "启林南 40 栋 · 西山墙门牌",
-          "启林南 40 栋 · 北立面",
           "启林南 40 栋 · 南外廊西口",
           "启林南 36 栋 · 创想堂门前",
           "生科院 · 创想堂",
           "食品学院 · 社区活动室",
-          "启林南 36 栋 · 食品学院门前",
-          "启林南 37 栋 · 圆廊内场"
-        ]
-      }
-    },
-    {
-      "kind": "flight",
-      "id": "flight.sector-784--308",
-      "name": "启林南 · 34 栋 · 附近航拍",
-      "hosts": [
-        "campus.q34",
-        "district.qilin31.bridge",
-        "district.qilin31.entry",
-        "district.qilin31.gallery",
-        "district.qilin31.roof",
-        "district.qilin31.south",
-        "district.qilin31.upper",
-        "district.qilin32.east",
-        "district.qilin32.entry",
-        "district.qilin32.north",
-        "district.qilin32.west",
-        "district.qilin35.bridge",
-        "district.qilin35.entry",
-        "district.qilin35.front",
-        "district.qilin35.gallery"
-      ],
-      "assets": [],
-      "files": [
-        {
-          "path": "public/campus/flight/sector-784--308.bin.gz",
-          "id": "art.95217fda47d05d25dc77b27e",
-          "bytes": 694643,
-          "sha256": "3d79b58e7e1f4d6857c152f01e9926a7f005719ccfca382ec001f494d6fc1b5c"
-        }
-      ],
-      "uses": [
-        {
-          "id": "campus.q34",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.bridge",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.gallery",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.roof",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.south",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin31.upper",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin32.east",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin32.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin32.north",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin32.west",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin35.bridge",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin35.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin35.front",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin35.gallery",
-          "count": 1,
-          "unit": "anchor"
-        }
-      ],
-      "detail": {
-        "box": [
-          784,
-          -308,
-          1108,
-          28
-        ],
-        "places": [
-          "启林南 · 34 栋",
-          "启林南 31 栋 · 东连廊",
-          "启林南 31 栋 · 塔梯北口",
-          "启林南 31 栋 · 北外廊",
-          "启林南 31 栋 · 屋面连廊",
-          "启林南 31 栋 · 南立面",
-          "启林南 31 栋 · 三层平台",
-          "启林南 32 栋 · 东侧庭院",
-          "启林南 32 栋 · 核心筒西侧",
-          "启林南 32 栋 · 北外廊",
-          "启林南 32 栋 · 西接驳廊",
-          "启林南 35 栋 · 东连廊",
-          "启林南 35 栋 · 东楼梯",
-          "启林南 35 栋 · 东侧庭院",
-          "启林南 35 栋 · 北外廊"
+          "启林南 36 栋 · 食品学院门前"
         ]
       }
     },
@@ -14463,8 +14741,8 @@
         {
           "path": "public/campus/flight/sector--1296--564.bin.gz",
           "id": "art.2569fcf280395b732cb37543",
-          "bytes": 754064,
-          "sha256": "b119c13bce19b56218bc035e5534b6a2157336bce5f972bee5516789163e969d"
+          "bytes": 753958,
+          "sha256": "dbc886f32b254b468be0750372de46584ef467483562dd0b694e0359bf6088fc"
         }
       ],
       "uses": [
@@ -14549,6 +14827,223 @@
           "西园 · 二楼取餐口",
           "西园 · 大台阶下沿湖出口",
           "西园台阶 · 沿湖路口"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
+      "id": "flight.sector-784--308",
+      "name": "启林南 · 34 栋 · 附近航拍",
+      "hosts": [
+        "campus.q34",
+        "district.qilin31.bridge",
+        "district.qilin31.entry",
+        "district.qilin31.gallery",
+        "district.qilin31.roof",
+        "district.qilin31.south",
+        "district.qilin31.upper",
+        "district.qilin32.east",
+        "district.qilin32.entry",
+        "district.qilin32.north",
+        "district.qilin32.west",
+        "district.qilin35.front"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector-784--308.bin.gz",
+          "id": "art.95217fda47d05d25dc77b27e",
+          "bytes": 694643,
+          "sha256": "3d79b58e7e1f4d6857c152f01e9926a7f005719ccfca382ec001f494d6fc1b5c"
+        }
+      ],
+      "uses": [
+        {
+          "id": "campus.q34",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.bridge",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.gallery",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.roof",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.south",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin31.upper",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin32.east",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin32.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin32.north",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin32.west",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin35.front",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          784,
+          -308,
+          1108,
+          28
+        ],
+        "places": [
+          "启林南 · 34 栋",
+          "启林南 31 栋 · 东连廊",
+          "启林南 31 栋 · 塔梯北口",
+          "启林南 31 栋 · 北外廊",
+          "启林南 31 栋 · 屋面连廊",
+          "启林南 31 栋 · 南立面",
+          "启林南 31 栋 · 三层平台",
+          "启林南 32 栋 · 东侧庭院",
+          "启林南 32 栋 · 核心筒西侧",
+          "启林南 32 栋 · 北外廊",
+          "启林南 32 栋 · 西接驳廊",
+          "启林南 35 栋 · 东侧庭院"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
+      "id": "flight.sector--504-280",
+      "name": "黑山 12 栋南巷 · 附近航拍",
+      "hosts": [
+        "district.heishan90.arrival",
+        "district.poyang.court",
+        "district.poyang.south",
+        "district.poyang.upper",
+        "district.ruting.east",
+        "district.ruting.entry",
+        "district.ruting.inside",
+        "district.ruting.west",
+        "district.ruyuan.boardwalk",
+        "errand.pier",
+        "meet.south"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector--504-280.bin.gz",
+          "id": "art.9380685bd51baa4fadff89aa",
+          "bytes": 850658,
+          "sha256": "7cb8b0f2b328a610e5439c0100ee82b06e2f910b4d384fb108209fcf835ffc76"
+        }
+      ],
+      "uses": [
+        {
+          "id": "district.heishan90.arrival",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.poyang.court",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.poyang.south",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.poyang.upper",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.ruting.east",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.ruting.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.ruting.inside",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.ruting.west",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.ruyuan.boardwalk",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "errand.pier",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "meet.south",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          -504,
+          280,
+          -148,
+          592
+        ],
+        "places": [
+          "黑山 12 栋南巷",
+          "鄱阳湖东岸 · 观景台",
+          "鄱阳湖东岸 · 南栈桥",
+          "鄱阳湖东岸 · 大台阶",
+          "儒亭 · 东岸栈道",
+          "儒亭 · 湖畔入口",
+          "儒亭 · 亭心",
+          "儒亭 · 西岸栈道",
+          "儒园 · 亲水引桥",
+          "儒亭 · 湖边写生处",
+          "鄱阳湖南岸 · 步道"
         ]
       }
     },
@@ -14671,8 +15166,8 @@
         {
           "path": "public/campus/flight/sector--712--60.bin.gz",
           "id": "art.cf46de4fdeee0052761c155f",
-          "bytes": 769264,
-          "sha256": "8609c8309ef61d39e64bbed29452ff56d36fb2f931e1d03b3fb439e8bd1dea8c"
+          "bytes": 768575,
+          "sha256": "48974a66f638024fbeb31d15a7feb538f030550821ad7b7c2412ec644482cdb4"
         }
       ],
       "uses": [
@@ -14745,104 +15240,6 @@
           "图书馆信息楼 · 二层回廊",
           "图书馆信息楼 · 中庭",
           "十七号楼（公共管理学院） · 南门"
-        ]
-      }
-    },
-    {
-      "kind": "flight",
-      "id": "flight.sector--504-280",
-      "name": "鄱阳湖东岸 · 观景台 · 附近航拍",
-      "hosts": [
-        "district.poyang.court",
-        "district.poyang.south",
-        "district.poyang.upper",
-        "district.ruting.east",
-        "district.ruting.entry",
-        "district.ruting.inside",
-        "district.ruting.west",
-        "district.ruyuan.boardwalk",
-        "errand.pier",
-        "meet.south"
-      ],
-      "assets": [],
-      "files": [
-        {
-          "path": "public/campus/flight/sector--504-280.bin.gz",
-          "id": "art.9380685bd51baa4fadff89aa",
-          "bytes": 679884,
-          "sha256": "67b29e91aedaec27d662a16dd1a070e239e02309a072fc9fa2dd5344dc77c601"
-        }
-      ],
-      "uses": [
-        {
-          "id": "district.poyang.court",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.poyang.south",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.poyang.upper",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.ruting.east",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.ruting.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.ruting.inside",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.ruting.west",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.ruyuan.boardwalk",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "errand.pier",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "meet.south",
-          "count": 1,
-          "unit": "anchor"
-        }
-      ],
-      "detail": {
-        "box": [
-          -504,
-          280,
-          -196,
-          576
-        ],
-        "places": [
-          "鄱阳湖东岸 · 观景台",
-          "鄱阳湖东岸 · 南栈桥",
-          "鄱阳湖东岸 · 大台阶",
-          "儒亭 · 东岸栈道",
-          "儒亭 · 湖畔入口",
-          "儒亭 · 亭心",
-          "儒亭 · 西岸栈道",
-          "儒园 · 亲水引桥",
-          "儒亭 · 湖边写生处",
-          "鄱阳湖南岸 · 步道"
         ]
       }
     },
@@ -14956,8 +15353,8 @@
         {
           "path": "public/campus/flight/sector--908--272.bin.gz",
           "id": "art.a989079d709ffe5a1a4c8b2e",
-          "bytes": 871287,
-          "sha256": "47239672e16a679a878b0004ef6255511cc9328fe96eaa3ba67f9d64279dfbdd"
+          "bytes": 857814,
+          "sha256": "602a22740db7a1d33fdd37c7a9227bbc4e0fd8b1c851787e0fc8e861a9bac24c"
         }
       ],
       "uses": [
@@ -15105,6 +15502,7 @@
       "hosts": [
         "campus.dining",
         "campus.market",
+        "district.sanjiao89.arrival",
         "district.ss001.entry",
         "district.ss002.entry",
         "district.ss002.hall"
@@ -15114,8 +15512,8 @@
         {
           "path": "public/campus/flight/sector--476--20.bin.gz",
           "id": "art.8b246f2b722152ed86dac332",
-          "bytes": 542734,
-          "sha256": "e58ec6dfedd9461265a5f826a95924651e7e2dbd4b8a8b27f65ab4504ffbb31d"
+          "bytes": 629808,
+          "sha256": "9d13d8cac3df9685c1eb64b5f1a9468d334f1eae26c5bb9c98be240b0464f7f4"
         }
       ],
       "uses": [
@@ -15126,6 +15524,11 @@
         },
         {
           "id": "campus.market",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.sanjiao89.arrival",
           "count": 1,
           "unit": "anchor"
         },
@@ -15149,15 +15552,79 @@
         "box": [
           -476,
           -20,
-          -232,
+          -192,
           264
         ],
         "places": [
           "绿榕园南侧",
           "嵩山 · 三角市南",
+          "三角市便民服务站",
           "三角市 · 南广场",
           "绿榕园 · 正门厅",
           "绿榕园 · 二楼餐厅"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
+      "id": "flight.sector--860--16",
+      "name": "红满堂 · 附近航拍",
+      "hosts": [
+        "campus.red",
+        "district.house14.arrival",
+        "district.house15.arrival",
+        "district.thirteen.entry",
+        "district.twelve.entry"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector--860--16.bin.gz",
+          "id": "art.03a83300e342daebc9e59927",
+          "bytes": 658588,
+          "sha256": "1714391612f27fe64afd9912e6752995e2643af4ff8ef93e78b6758ec29d97ef"
+        }
+      ],
+      "uses": [
+        {
+          "id": "campus.red",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.house14.arrival",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.house15.arrival",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.thirteen.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.twelve.entry",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          -860,
+          -16,
+          -552,
+          272
+        ],
+        "places": [
+          "红满堂",
+          "十四号楼 · 西门",
+          "十五号楼",
+          "十三号楼 · 前廊",
+          "十二号楼 · 南阶"
         ]
       }
     },
@@ -15289,6 +15756,69 @@
     },
     {
       "kind": "flight",
+      "id": "flight.sector-708--432",
+      "name": "启林南 37 栋 · 半圆连廊 · 附近航拍",
+      "hosts": [
+        "district.qilin37.arc",
+        "district.qilin37.entry",
+        "district.qilin40.entry",
+        "district.qilin40.front",
+        "town.arcade"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector-708--432.bin.gz",
+          "id": "art.fda9975afe4b069769aa374b",
+          "bytes": 511790,
+          "sha256": "4e14f1d057989c16245d7cbc4161ced6409af07b05b350eebc3a41d8e4a0eb20"
+        }
+      ],
+      "uses": [
+        {
+          "id": "district.qilin37.arc",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin37.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin40.entry",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "district.qilin40.front",
+          "count": 1,
+          "unit": "anchor"
+        },
+        {
+          "id": "town.arcade",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          708,
+          -432,
+          1000,
+          -184
+        ],
+        "places": [
+          "启林南 37 栋 · 半圆连廊",
+          "启林南 37 栋 · 四柱半圆门廊",
+          "启林南 40 栋 · 西山墙门牌",
+          "启林南 40 栋 · 北立面",
+          "启林南 37 栋 · 圆廊内场"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
       "id": "flight.sector--632--680",
       "name": "天河区国家档案馆 · 紫薇路 · 附近航拍",
       "hosts": [
@@ -15303,8 +15833,8 @@
         {
           "path": "public/campus/flight/sector--632--680.bin.gz",
           "id": "art.e868d545b65844537925e979",
-          "bytes": 477074,
-          "sha256": "5503706538594ba48721006205669a56c8671ecd52a7bc1146fd87ddccd45965"
+          "bytes": 475299,
+          "sha256": "2a7a87c29a6a93f0dc07b1e9b7bcb88922b0f86f0b4a2f04717ffd495c85c1f2"
         }
       ],
       "uses": [
@@ -15421,8 +15951,8 @@
         {
           "path": "public/campus/flight/sector--596--196.bin.gz",
           "id": "art.3d272144ae7aa123628710ec",
-          "bytes": 501486,
-          "sha256": "e86c48481a42cc65654d33b4dd5eccbfef19af997fb851856c4c7d64c3361d9c"
+          "bytes": 498770,
+          "sha256": "de890c575db1c7b96b18d2e522236d056033c098d8a72096bb4674a3282e4068"
         }
       ],
       "uses": [
@@ -15464,62 +15994,6 @@
     },
     {
       "kind": "flight",
-      "id": "flight.sector--816--12",
-      "name": "红满堂 · 附近航拍",
-      "hosts": [
-        "campus.red",
-        "district.house14.arrival",
-        "district.thirteen.entry",
-        "district.twelve.entry"
-      ],
-      "assets": [],
-      "files": [
-        {
-          "path": "public/campus/flight/sector--816--12.bin.gz",
-          "id": "art.853a6ba446a7b0863fe6dcf1",
-          "bytes": 536521,
-          "sha256": "f520036c021ffdbe562ef12d541375bc6dda6d5c4dd46568b0ab4e04393d730c"
-        }
-      ],
-      "uses": [
-        {
-          "id": "campus.red",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.house14.arrival",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.thirteen.entry",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.twelve.entry",
-          "count": 1,
-          "unit": "anchor"
-        }
-      ],
-      "detail": {
-        "box": [
-          -816,
-          -12,
-          -552,
-          272
-        ],
-        "places": [
-          "红满堂",
-          "十四号楼 · 西门",
-          "十三号楼 · 前廊",
-          "十二号楼 · 南阶"
-        ]
-      }
-    },
-    {
-      "kind": "flight",
       "id": "flight.sector--740--368",
       "name": "艺术学院 · 西中庭 · 附近航拍",
       "hosts": [
@@ -15533,8 +16007,8 @@
         {
           "path": "public/campus/flight/sector--740--368.bin.gz",
           "id": "art.2f8be4b0fe3ff7606ec2996c",
-          "bytes": 403371,
-          "sha256": "bc81545c183ff29001be95a626e63e2e69622ef872e5573a80a6a2be6b52836f"
+          "bytes": 401764,
+          "sha256": "1fe5dd2420bec5617c024087f846ffb7e46aa9467ee8c5ec4244c15049f7246f"
         }
       ],
       "uses": [
@@ -15589,8 +16063,8 @@
         {
           "path": "public/campus/flight/sector--1272--288.bin.gz",
           "id": "art.8557524b26c1baa2c38782b9",
-          "bytes": 765230,
-          "sha256": "5bc8a28f40bce2a271ccf8d7fad05150aa0e08f2ae8dc9c0befc9292531de3bc"
+          "bytes": 750002,
+          "sha256": "15ffa040d6d9d68078a27f5f0bbacd110f1b082193eb85418b9493a0945e7cdb"
         }
       ],
       "uses": [
@@ -15757,8 +16231,8 @@
         {
           "path": "public/campus/flight/sector--1508--392.bin.gz",
           "id": "art.60b81d7ed9d4ed87a7868b13",
-          "bytes": 671249,
-          "sha256": "587836d016522d9addc0f33e92c04f64abf4a18cf6870118f4d738e915496861"
+          "bytes": 667682,
+          "sha256": "bad36f8dd4b531c64429aec826659f0bbd058813790f9c857fc172b14d74327d"
         }
       ],
       "uses": [
@@ -15959,8 +16433,8 @@
         {
           "path": "public/campus/flight/sector--1372--780.bin.gz",
           "id": "art.9cd1912890a805d314cfccc0",
-          "bytes": 297735,
-          "sha256": "16a9d62e0d4afc0a55e87df6d319db4ba8fa894ee8b7d170941cd94e0a48c4e6"
+          "bytes": 297392,
+          "sha256": "fa66090f6ba014e1eddb57c700e728b62175d8a247e7519c972ecf2aff53cf5f"
         }
       ],
       "uses": [
@@ -16008,8 +16482,8 @@
         {
           "path": "public/campus/flight/sector--1076--368.bin.gz",
           "id": "art.ab248b208338c982f295adf9",
-          "bytes": 791980,
-          "sha256": "a25c5b1be00a489ac6ee9a1182354265e466b047735e6bd172b37f121f41b1ed"
+          "bytes": 775591,
+          "sha256": "5825f477a07214ffa36b15d3c3c673fb2ea9e5818c45b464f78ccab17613f3c0"
         }
       ],
       "uses": [
@@ -16056,8 +16530,8 @@
         {
           "path": "public/campus/flight/sector--288-452.bin.gz",
           "id": "art.46d453c99e75c7a868be6abe",
-          "bytes": 555475,
-          "sha256": "010a16b44b0becda548d3eb02c92f10d5dd21bb43ddcb5d9d3abc490c4bab7ab"
+          "bytes": 557595,
+          "sha256": "f4054552ba639ab8fe0c277aa856ba302e1df5031eedb0028479bfaac6047d96"
         }
       ],
       "uses": [
@@ -16140,8 +16614,8 @@
         {
           "path": "public/campus/flight/sector-924--488.bin.gz",
           "id": "art.2dbde4f2e79e4291dbcbdca5",
-          "bytes": 366123,
-          "sha256": "0fa8bf71d7a11fefdf5aaca6f217e664bfc345a2996e9638666ac9fd715fa72a"
+          "bytes": 361967,
+          "sha256": "fc846e30059b5b35f2b11d4e0d47bb1559876506b3d1f44a2ccd2b6e230d080c"
         }
       ],
       "uses": [
@@ -16224,8 +16698,8 @@
         {
           "path": "public/campus/flight/sector-908--600.bin.gz",
           "id": "art.92ebb8e9282342f7c0a54e2a",
-          "bytes": 447032,
-          "sha256": "a81b0642d35db182c49c156de6a75fdc8689ea0289297a9683f404a1aa37373f"
+          "bytes": 445872,
+          "sha256": "24fd558600bbf8cd563141cb42ebeceb2ce206e3ffd10f826b30f4e5dad4a906"
         }
       ],
       "uses": [
@@ -16308,8 +16782,8 @@
         {
           "path": "public/campus/flight/sector--932--348.bin.gz",
           "id": "art.74fab91b29823f8de1be31bf",
-          "bytes": 730641,
-          "sha256": "d21ca47bf7038efb09b1b674cc3a027500ac4b0487dcd01d9ced777f672f39f9"
+          "bytes": 701326,
+          "sha256": "ff7b8a909efc88ee273037da81369a19e96a35769cab51223186c53d39b3b240"
         }
       ],
       "uses": [
@@ -16329,53 +16803,11 @@
           -932,
           -348,
           -652,
-          -64
+          -72
         ],
         "places": [
           "第一教学大楼（八号楼） · 南门",
           "十一号楼（艺术学院音乐楼） · 南门"
-        ]
-      }
-    },
-    {
-      "kind": "flight",
-      "id": "flight.sector-872--396",
-      "name": "启林南 36 栋 · 南外廊 · 附近航拍",
-      "hosts": [
-        "district.qilin36.gallery",
-        "district.qilin40.east"
-      ],
-      "assets": [],
-      "files": [
-        {
-          "path": "public/campus/flight/sector-872--396.bin.gz",
-          "id": "art.026c64a3725fec4fb9710eb2",
-          "bytes": 419902,
-          "sha256": "99a21f90b0cf32fd57815444631ff4b8c030b455261e23c63e0e43f398d741e9"
-        }
-      ],
-      "uses": [
-        {
-          "id": "district.qilin36.gallery",
-          "count": 1,
-          "unit": "anchor"
-        },
-        {
-          "id": "district.qilin40.east",
-          "count": 1,
-          "unit": "anchor"
-        }
-      ],
-      "detail": {
-        "box": [
-          872,
-          -396,
-          1092,
-          -112
-        ],
-        "places": [
-          "启林南 36 栋 · 南外廊",
-          "启林南 40 栋 · 东段"
         ]
       }
     },
@@ -16433,8 +16865,8 @@
         {
           "path": "public/campus/flight/sector--1472--240.bin.gz",
           "id": "art.a773e230377363f8d4cd0939",
-          "bytes": 339106,
-          "sha256": "9e5112a5fbcead85ef2946ccf7222850bd3e90c39d6955c12a664d17e2a9c0cc"
+          "bytes": 337304,
+          "sha256": "370bbe68d4836f61876a2d474a59d9a955008aa051a24584602a48dfbfbb07e9"
         }
       ],
       "uses": [
@@ -16468,8 +16900,8 @@
         {
           "path": "public/campus/flight/sector--624--404.bin.gz",
           "id": "art.dca9dd54d192ac688dfdfd47",
-          "bytes": 311803,
-          "sha256": "979f5847a63278e5c7ec203ee10a8ace08762cae16a162c72a8adc4bfdb330ef"
+          "bytes": 314469,
+          "sha256": "13a69c661cf5db457df90c201c1193df340829103a94aca85bf35b632f9b0726"
         }
       ],
       "uses": [
@@ -16643,8 +17075,8 @@
         {
           "path": "public/campus/flight/sector--348-300.bin.gz",
           "id": "art.0d4a9ce6094de120f78d6842",
-          "bytes": 381374,
-          "sha256": "ef6992230383daa36eef5c7e019606be910f5d33ec405732f1be94630e68e795"
+          "bytes": 383660,
+          "sha256": "b1ade3e6dded166d425a23a05308404d1d0f10faa03190262ed9008f8e16f541"
         }
       ],
       "uses": [
@@ -16748,8 +17180,8 @@
         {
           "path": "public/campus/flight/sector--1320--72.bin.gz",
           "id": "art.f3f0d6e50d8fa33b40b94999",
-          "bytes": 251600,
-          "sha256": "0b992e7002b05227f88c09cdb076385b6dbb1f96e05dd24c23b87dd2b8b6f409"
+          "bytes": 248662,
+          "sha256": "25ac43c2bd920e3735aed82e80c7f25c34c3cc47ea95ae5fe09e33ab0bb4b1bb"
         }
       ],
       "uses": [
@@ -16783,8 +17215,8 @@
         {
           "path": "public/campus/flight/sector--984--472.bin.gz",
           "id": "art.cc51826754f405d9e1d95b7e",
-          "bytes": 400259,
-          "sha256": "4fa8f64f4774208d333d27b02817dbb352d062eaed577eb0303927e900657154"
+          "bytes": 400522,
+          "sha256": "ec3ed96d05999e7df9bfd632b476c4c0aa333c285b935e7a7ea35d3b0659c461"
         }
       ],
       "uses": [
@@ -16803,6 +17235,76 @@
         ],
         "places": [
           "温氏楼 · 南门"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
+      "id": "flight.sector-1292-228",
+      "name": "飘香路 · 北门管控口 · 附近航拍",
+      "hosts": [
+        "district.piaoxiang73.arrival"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector-1292-228.bin.gz",
+          "id": "art.610467a96488e293dcb5262f",
+          "bytes": 249050,
+          "sha256": "6e8aab07d46e88ef12315c68f209c54f27a4436373f726bb20262a5aeece7ae8"
+        }
+      ],
+      "uses": [
+        {
+          "id": "district.piaoxiang73.arrival",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          1292,
+          228,
+          1500,
+          436
+        ],
+        "places": [
+          "飘香路 · 北门管控口"
+        ]
+      }
+    },
+    {
+      "kind": "flight",
+      "id": "flight.sector-884--396",
+      "name": "启林南 40 栋 · 东段 · 附近航拍",
+      "hosts": [
+        "district.qilin40.east"
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "public/campus/flight/sector-884--396.bin.gz",
+          "id": "art.eb55bc771e8b438c2af11cfc",
+          "bytes": 303526,
+          "sha256": "7796692412fb8781876e5450a6ead7a7117da7c377d1be2d4689a68cfd1c3f2f"
+        }
+      ],
+      "uses": [
+        {
+          "id": "district.qilin40.east",
+          "count": 1,
+          "unit": "anchor"
+        }
+      ],
+      "detail": {
+        "box": [
+          884,
+          -396,
+          1092,
+          -188
+        ],
+        "places": [
+          "启林南 40 栋 · 东段"
         ]
       }
     },
@@ -16923,8 +17425,8 @@
         {
           "path": "public/campus/flight/sector--1332--480.bin.gz",
           "id": "art.011bdfc6b72a70e003a99ba2",
-          "bytes": 304308,
-          "sha256": "48137e4d1e06ea76778dac476be3aa93adad459072be1cffef549c5590cfff9e"
+          "bytes": 301881,
+          "sha256": "ae8ee33bb7fcd0ae74f10970e672a54ac14bc82a6858d8c39ad6ca9b35b68dff"
         }
       ],
       "uses": [

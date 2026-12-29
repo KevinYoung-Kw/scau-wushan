@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2b1522d856d39957b03cc43d6ac168788ed1ac590b13da3dfba8b712f23a3f96",
+  "version": "694927d39d9cd0d5b9535eb778d42ce081ac67dd2b725843a3f15dfad3d97d0f",
   "root": "src/districts",
   "counts": {
     "districts": 10,
-    "projects": 32,
-    "files": 391,
+    "projects": 34,
+    "files": 416,
     "previews": 5,
     "byEvidence": {
       "site": 12,
@@ -14,7 +14,7 @@
       "sha256": 18
     }
   },
-  "fingerprint": "9ba8ca64ac9502f48c7c40137e524b6e495743613c4921750cf302e275776a6d",
+  "fingerprint": "dd4dc874663f05844b553a11e37f288dfd39387e93b958d6fb014cd3862bc401",
   "projects": [
     {
       "id": "project.root",
@@ -532,6 +532,12 @@
           "id": "art.4c631b50d6ed431eb11aa485",
           "bytes": 15809,
           "sha256": "14ec59917e8942f7352a4edf9ca5f50f150eb78ee3a4f8080cbaabf2556e4e09"
+        },
+        {
+          "path": "src/districts/history/art_college/test_entrance.py",
+          "id": "art.9b9febd0dc85cdbe848ef042",
+          "bytes": 2663,
+          "sha256": "2c2acc652841b8fd873c0dd87580932d5f3bb7d7ca0e55674454c1fade5a1fc0"
         }
       ],
       "matches": [
@@ -1088,6 +1094,70 @@
           "via": "site"
         }
       ]
+    },
+    {
+      "id": "project.huashan.film_routes",
+      "directory": "src/districts/huashan/film_routes",
+      "name": "huashan/film_routes",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/huashan/film_routes/lane_side.py",
+          "id": "art.723143c03f137e4744d627bd",
+          "bytes": 7816,
+          "sha256": "eb49200cd2c1650616a4f0e9f4a5af3480dbdde5ebe6eaf0cbe9dc818efd2e9e"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/registration.py",
+          "id": "art.099ccf16ebe520d6b82d3974",
+          "bytes": 8143,
+          "sha256": "0282eb6bf8224edc679d7dec79498180992d2d78778ee6aba199407a8be57e9d"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/teaching1.json",
+          "id": "art.3b02df03ba0c54a7d6f546ba",
+          "bytes": 7825,
+          "sha256": "efff10abf32b685ef6d9041e8fea5088514fb025e79277674405952680b5b9ce"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/test_boulevard.py",
+          "id": "art.60f9f517e2791a6dee17b3ff",
+          "bytes": 1767,
+          "sha256": "51f878cbc5e7a7763844010fc3bf38c60e47188d3ce2107cf7ff7476b66140f1"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/test_lane_side.py",
+          "id": "art.7fc4c78da4e312b19def9e3f",
+          "bytes": 3008,
+          "sha256": "b887cf935a072d29e83740692d6448b836720d9b06c7675c7a502bf4f8165c16"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/test_registration.py",
+          "id": "art.71e33c7120b580f8fe4a6cec",
+          "bytes": 5132,
+          "sha256": "c9a403b4f01465d6f7084c79f5a2501fb2f726af278c4932f457f115c1b95e65"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/test_teaching1.py",
+          "id": "art.752a85aca6d83ae618972281",
+          "bytes": 1857,
+          "sha256": "80ab2ce32d8665972d35c5d79e8b393e3610a7ecc3e037b6c55c701232b17211"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/test_triangulation.py",
+          "id": "art.af3844c234d0cdfc4c31bae1",
+          "bytes": 3205,
+          "sha256": "411f1c47f9d7d10683a4b6bc7135cebdda2ed09e3346edced629ac77cc96036d"
+        },
+        {
+          "path": "src/districts/huashan/film_routes/triangulation.py",
+          "id": "art.fe89ecad44f19d086a7bd4f3",
+          "bytes": 7234,
+          "sha256": "1e8a7a317d1aeb711487ea18add3b6309c4bc77ca5787f6f1fe35d229791ac64"
+        }
+      ],
+      "matches": []
     },
     {
       "id": "project.huashan.precinct",
@@ -2496,6 +2566,106 @@
           "id": "art.edaadb62a03e0dc05a62e7c5",
           "bytes": 8818,
           "sha256": "3b704e8ad4b7f2a3f0b708671b1a770940396dffa71a69c82805e424dffc5ade"
+        }
+      ],
+      "matches": []
+    },
+    {
+      "id": "project.taishan.piaoxiang_north_gate",
+      "directory": "src/districts/taishan/piaoxiang_north_gate",
+      "name": "泰山 · 北大门管控口（飘香路北端）",
+      "role": "module",
+      "sites": [],
+      "files": [
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/OFL-Noto.txt",
+          "id": "art.3dbe546ce889711cf28ba59f",
+          "bytes": 4301,
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/README.md",
+          "id": "art.af5f9a3b59fbffa2a806f8c5",
+          "bytes": 14137,
+          "sha256": "c5d3f7ba8a411e35be398530dbd0637ca46ee47b2a8d3bd763bba8e9b382d3a3"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/__init__.py",
+          "id": "art.32174ace9dcf94e91043f7f1",
+          "bytes": 282,
+          "sha256": "38f316529d760c76eead27f5bd6f664cc3422b0e85f75f65cea5ab1d7c1853f4"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/build.py",
+          "id": "art.24bfd70765a25fcc8b188cb0",
+          "bytes": 29212,
+          "sha256": "c5754beae5d75fb35b15f4d62cae97b42ccfcb01e67d3e09d0b796ee8271dd04"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/config.py",
+          "id": "art.bc51f0c8d0290eb390cc7a04",
+          "bytes": 5963,
+          "sha256": "35f3bb2f3a8949a077666e22fed835bc4354199f0c02889047d5a2e79ca22f33"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/east_gate.py",
+          "id": "art.8d5fde81b67349ba85a2ce78",
+          "bytes": 185522,
+          "sha256": "832af649f8aa5bae6cb6c95d7a9f22785104b57c9aa1636bfa70b52bca394935"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/foliage.py",
+          "id": "art.e489576b97340bcef8ad5219",
+          "bytes": 141919,
+          "sha256": "2c7e30d9eca9a85864836c4736807bd0bf50887ebc82ed212ecb1d1d2ea90a92"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/layout.json",
+          "id": "art.83590ff20a30af202842543e",
+          "bytes": 194116,
+          "sha256": "e928f40db5bb2491a82b6c51d4bb28b8a4929e216a25d14a44d6f2586d6e7c41"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/render.py",
+          "id": "art.785eba20d75e6c79dad646f0",
+          "bytes": 28565,
+          "sha256": "022c2d31b8250ebcaceb80390aed17f80f1054b817c8ac9b7c502f72019c6db3"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/south_lane.py",
+          "id": "art.651232828ba6325841440033",
+          "bytes": 69186,
+          "sha256": "09116f8dc27d1afc080545858699057427a90a66c30687cc741c4376ee95585a"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/test_config.py",
+          "id": "art.8c6009ca72ffb9632cc94c80",
+          "bytes": 6897,
+          "sha256": "613dc7c9a2d4b760d8e8d8cb211f1bef0f318c10a85469acdaf86f12d0cd3e24"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/test_install.py",
+          "id": "art.b04401b4c2ed828af3ad49ed",
+          "bytes": 5423,
+          "sha256": "8f0b30ac8f346a5d0d24b8c8ddeac4c9cb9faf04b14ada8e839cb45464d4e625"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/textures.py",
+          "id": "art.028a689fdd9ebc122a571081",
+          "bytes": 201467,
+          "sha256": "56a3b7c7dc2bf435d9ec7dba0a825028ebb629a1731b1c6487b1e8386ca34f69"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/verify.py",
+          "id": "art.f151276aac38d322f5bedba7",
+          "bytes": 49301,
+          "sha256": "6cfffc8f8284bc9953b2b73784b4d1fe53a3501a3288063e9bde5e1abf266ddf"
+        },
+        {
+          "path": "src/districts/taishan/piaoxiang_north_gate/west_canopy.py",
+          "id": "art.c081d4627e9a0076bdfa8bce",
+          "bytes": 170537,
+          "sha256": "118381be9ef3f06a94225ae8e20ede1ba7d246f74f2515c655cd42bb79600280"
         }
       ],
       "matches": []
