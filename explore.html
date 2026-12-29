@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="81726021821f8016">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -25,6 +25,16 @@
 <meta name="twitter:description" content="用照片选择华南农业大学的出发点。浏览 65 处地点、141 个入口，从紫荆桥、六一运动场或学生宿舍开始漫游。">
 <meta name="twitter:image" content="https://kevinyoung-kw.github.io/scau-wushan/wushan.jpg">
 <meta name="twitter:image:alt" content="游历五山 · 开源 3D 校园游戏与建筑模型共建计划，骑小蓝从华农牌坊出发">
+<script>// SPDX-License-Identifier: MIT
+// Old bookmarks may contain a build number. Keep the rest of the URL byte-for-byte.
+if(location.protocol==='https:'||location.protocol==='http:'){
+  const url=new URL(location.href);
+  if(url.searchParams.has('v')){
+    url.search=url.search.slice(1).split('&').filter(part=>!new URLSearchParams(part).has('v')).join('&');
+    history.replaceState(history.state,'',url.href);
+  }
+}
+</script>
 <link rel="icon" href="./favicon.svg">
 <link rel="stylesheet" href="./explore/0b8805c8a72a41dcd028b68d.css">
 </head>
@@ -72,9 +82,7 @@ const {zones,menu,photos,game,web}=JSON.parse($('#data').textContent)
 $('#data').remove()
 $('#home').hidden=!web
 const options=new URLSearchParams()
-const build=document.documentElement.dataset.build
 if(web&&new URLSearchParams(location.search).get('quality')==='clear')options.set('quality','clear')
-if(web&&build)options.set('v',build)
 const play=game+(options.toString()?'?'+options:'')
 const field=$('#find'),list=$('#places'),choices=$('#choices'),go=$('#play'),tabs=$('#tabs')
 const button=(parent,text,fn)=>{

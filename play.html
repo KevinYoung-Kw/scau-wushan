@@ -18,6 +18,17 @@
 <meta name="twitter:description" content="在《游历五山》里步行、骑车或驾驶校巴，逛一逛华南农业大学。探索体育馆、课室和宿舍，体验四季与天气变化。由五山引擎呈现。">
 <meta name="twitter:image" content="https://kevinyoung-kw.github.io/scau-wushan/wushan.jpg">
 <meta name="twitter:image:alt" content="游历五山 · 开源 3D 校园游戏与建筑模型共建计划，骑小蓝从华农牌坊出发">
+<meta name="wushan-fallback" content="404.html">
+<script>// SPDX-License-Identifier: MIT
+// Old bookmarks may contain a build number. Keep the rest of the URL byte-for-byte.
+if(location.protocol==='https:'||location.protocol==='http:'){
+  const url=new URL(location.href);
+  if(url.searchParams.has('v')){
+    url.search=url.search.slice(1).split('&').filter(part=>!new URLSearchParams(part).has('v')).join('&');
+    history.replaceState(history.state,'',url.href);
+  }
+}
+</script>
 <meta name="description" content="在《游历五山》里步行、骑车或驾驶校巴，逛一逛华南农业大学。探索体育馆、课室和宿舍，体验四季与天气变化。由五山引擎呈现。">
 <link rel="license" href="./NOTICE.txt">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
