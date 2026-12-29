@@ -17,10 +17,29 @@ export function huashanCourtFooting(hit:Floor|undefined){
 // enclosed by No. 13, can use the court arrival as an escape.
 export function huashanCourtFoot(w:World,held:string[]){
   const p=w.physics,s=p.stream?.data,foot=w.actor.p,[x,y,z]=foot
-  if(!s||x< -1107||x> -1041||z< -403||z> -366||
-     Math.abs(y+2.2)>.04&&Math.abs(y-.6)>.04)return
+  if(!s||x< -1107||x> -1041||z< -403||z> -366)return
+  // The east tree stands in a walkable flower bed. A player could
+  // previously land inside it. Keep the correction inside that bed.
+  const dx=x+1062.902,dz=z+384.469,r=Math.hypot(dx,dz)
+  const tree=r<.60&&Math.abs(y-.90)<=.04
+  if(!tree&&Math.abs(y+2.2)>.04&&Math.abs(y-.6)>.04)return
   const ignore=['player',...held],hit=p.support(foot,.05,.07,ignore)
   if(!hit||Math.abs(hit.y-y)>.04)return
+  if(tree){
+    if(!hit.id.startsWith(west)||Math.abs(hit.y-.90)>.005)return
+    const trunk=p.standBlocker(foot,ignore)
+    if(!trunk?.startsWith(wall))return
+    const prior=[...ignore,trunk]
+    if(p.standBlocker(foot,prior))return
+    // Move radially onto the same soil. The bed spans the Z=-384 tile
+    // seam, so the support page can change without a change in height.
+    const at:Vec=r<.001?[x+.62,hit.y+.015,z]:
+      [x+dx*(.62/r-1),hit.y+.015,z+dz*(.62/r-1)]
+    const support=p.support(at,.05,.07,ignore)
+    if(support?.id.startsWith(west)&&Math.abs(support.y-hit.y)<.005&&!p.waterAt(at)&&
+       !p.standBlocker(at,ignore,0,.012)&&p.clearStandingSegment(foot,at,prior))return at
+    return
+  }
   const levels=s.levels(x,z)
   const inside=levels.some(q=>q.id.startsWith(room)&&Math.abs(q.y-.93)<.005)
   const buried=huashanCourtFooting(hit)

@@ -542,3 +542,151 @@ test('Back and oblique cameras keep the player in frame through release and land
    settled(s)
  }
 })
+
+// XY11 men's room, from the second-floor hall past the open leaf. Both
+// levels use the same floor page, so a support ID alone misses a 4.74 m fall.
+test('The Xiyuan 2F restroom threshold supports a round trip at both standing and crouched height',()=>{
+ const entry:Start=[-1193.5349,2.19,-427.8342,.02519473]
+ for(const low of [false,true]){
+   const s=arrive(entry),p=s.p,yaw=entry[3]
+   const depth=()=>(p.x-entry[0])*Math.sin(yaw)+(p.z-entry[2])*Math.cos(yaw)
+   function step(move:number,actions:string[]=[]){
+     s.step({...blank(),yaw,move,actions})
+     assert(p.grounded&&p.y>2.1&&p.y<2.24,'2F support '+[s.tick,p.x,p.y,p.z])
+   }
+   step(0,low?['low']:[])
+   for(let i=0;i<320&&depth()<3.2;i++)step(1)
+   for(let i=0;i<25;i++)step(0)
+   assert(depth()>3.15&&depth()<3.55,'enter the stall')
+   settled(s)
+   for(let i=0;i<360&&depth()>.04;i++)step(-1)
+   for(let i=0;i<25;i++)step(0)
+   assert(Math.hypot(p.x-entry[0],p.z-entry[2])<.26,'return to the hall')
+   settled(s)
+ }
+})
+
+test('The walls around the Xiyuan 2F stall keep the player on the slab',()=>{
+ // u and v are XY11 metres. Approach the rear wall just west of the pan.
+ const a=.02519472536,c=Math.cos(a),b=Math.sin(a)
+ for(const [u,v,yaw,limit] of [
+   [-15.81,3.45,a+pi/2,1.01],[-15.81,3.45,a-pi/2,.92],
+   [-16.32,3.45,a,1.89],[-15.81,4.31,a+pi/2,.72]
+ ]){
+   const x=-1177.561116+c*u-b*v,z=-421.53458-b*u-c*v
+   const s=arrive([x,2.15,z,yaw]),p=s.p
+   assert(g.safe(p))
+   for(let i=0;i<120;i++){
+     s.step({...blank(),move:1,yaw})
+     assert(p.grounded&&Math.abs(p.y-2.15)<.06,'stall support '+[u,v,i,p.y])
+   }
+   const travel=(p.x-x)*Math.sin(yaw)+(p.z-z)*Math.cos(yaw)
+   assert(travel>.29&&travel<limit-.15,'wall clearance '+[u,v,travel])
+   settled(s)
+ }
+})
+
+// The two triangles on each step used to disagree along their diagonal.
+// The upper archive landing also has a separate, usable lobby beneath it.
+test('Both sides of each rounded stair joint retain the structural and finished tread',()=>{
+ for(const [x,y,z] of [
+   [-512.63999,5.22,15.56722],[-499.57015,5.22,12.60060],[-486.50032,5.22,9.63399],
+   [-513.16106,5.95,13.05765],[-500.09039,5.95,10.09509],[-487.01972,5.95,7.13253],
+   [-514.93020,8.43,4.53726],[-501.86037,8.43,1.57065],[-488.79054,8.43,-1.39596],
+   [-245.8700012,-.05,382.2960022],[-244.7179947,.79,378.5954956],
+   [-512.0939957,2.7,-571.6584961],[-512.0939957,-2.8,-571.6584961]
+ ]){
+   // The finished strip can sit above the structural contact. Check
+   // the exact board first so the finish cannot mask a torn diagonal.
+   assert(data.levels(x,z).some(q=>Math.abs(q.y-y)<.003),'missing board '+[x,y,z])
+   g.focus([{x,z}])
+   const finish=g.floor(x,z,y+.08,1)
+   assert(finish>=y-.003&&finish<=y+.035,'unexpected finish '+[x,y,z,finish])
+ }
+})
+
+test('Stopping across a split step at Teaching Building 6 and the Tianhe Archives',()=>{
+ // Replay the short taps which let the player settle exactly on the seam.
+ for(const [x,y,z,yaw,steps] of [
+   [-245.9052441915,-.05,382.3331727375,2.382807126,4],
+   [-244.7380711722,.79,378.6166528573,2.382399300,3],
+   [-512.0949671121,2.70,-571.6293456094,3.108279787,3]
+ ]){
+   const s=arrive([x,y,z,yaw])
+   assert(g.safe(s.p))
+   for(let i=-6;i<steps+62;i++){
+     s.step({...blank(),yaw,move:i>=0&&i<steps?1:0})
+     assert(s.p.grounded&&Math.abs(s.p.y-y)<.01,'tread '+[i,x,y,z,s.p.y])
+   }
+   assert(Math.hypot(s.p.x-x,s.p.z-z)>.02)
+   settled(s)
+ }
+})
+
+test('Library stair / both stringers support the rail approaches and the way back',()=>{
+ const yaw=11.73*pi/180,c=Math.cos(yaw),b=Math.sin(yaw)
+ for(const u of [-14.16,-14.24,-14.34,14.45,14.525,14.61]){
+   const x=-496+c*(u-9.92)+b*16.7,z=-19-b*(u-9.92)+c*16.7
+   const s=arrive([x,u<0?8.872:8.73,z,yaw]),p=s.p
+   const depth=()=>b*(p.x+496)+c*(p.z+19)
+   assert(g.safe(p))
+   for(const move of [1,-1]){
+     for(let i=-16;i<180;i++){
+       const go=i>=0&&i<110&&(move===1?depth()<18.8:depth()>16.7)
+       s.step({...blank(),yaw,move:go?move:0})
+       assert(p.grounded&&!p.climb&&p.y>8.7&&depth()<17.156,'rail approach '+[u,move,i,depth(),p.y])
+     }
+     assert(move===1?depth()>16.88:depth()<16.76,'stalled '+[u,move,depth()])
+     // Against the riser use the walking capsule, with room for a step
+     // below the knees. The last clear pose must still allow a full stand.
+     const half=(1.55-.268)/2,centre={x:p.x,y:p.y+.268+half,z:p.z}
+     assert(!g.world.intersectionWithShape(centre,{x:0,y:0,z:0,w:1},new R.Capsule(half-.235,.235)))
+     assert(g.safe(p.last,1.55)&&p.last.y>8.7)
+   }
+   settled(s)
+ }
+ for(const u of [-14.22,14.59])for(let i=0;i<33;i++){
+   const d=17.416+.512*i,y=i===0?9.092:9.1-.146*i
+   const x=-496+c*(u-9.92)+b*d,z=-19-b*(u-9.92)+c*d
+   assert(data.levels(x,z).some(q=>Math.abs(q.y-y)<.003),'stone cap '+[u,i])
+ }
+})
+
+test('The recessed library entrance admits the centre and stops both glazed wings',()=>{
+ const angle=11.73*pi/180,c=Math.cos(angle),b=Math.sin(angle),yaw=angle-pi
+ for(const u of [-12,-5,0,5,12]){
+   const x=-496+c*(u-9.92)+b*17,z=-19-b*(u-9.92)+c*17
+   const s=arrive([x,8.75,z,yaw]),p=s.p
+   for(let i=0;i<260;i++){
+     s.step({...blank(),yaw,move:1})
+     assert(p.grounded&&p.y>8.7,'library floor '+[u,i,p.y])
+   }
+   const d=b*(p.x+496)+c*(p.z+19)
+   if(u===0)assert(d<13,'the central bay stays open')
+   else assert(d>15.18&&d<16.3,'crossed glass or apron '+[u,d])
+   settled(s)
+ }
+})
+
+// The tight shoulder camera retracts beside the two recesses. A near
+// plane wider than the eye-to-jamb gap used to cut the visible frame.
+test('Library vestibule / keep the near plane in front of both jambs',()=>{
+ const a=11.73*pi/180,c=Math.cos(a),b=Math.sin(a)
+ for(const [u,v,turn] of [[-10,18,12],[-10,18.8,23],[10,18.8,1]]){
+   const yaw=pi+a+turn*pi/12
+   const s=arrive([-498.841+c*u-b*v,8.75,16.111-b*u-c*v,yaw])
+   assert(g.safe(s.p))
+   for(const aspect of [16/9,19.5/9])for(const pitch of [-.36,.14,.69]){
+     const camera=new PerspectiveCamera(50,aspect)
+     const input={first:false,distance:walkFrame.distance,yaw,pitch,lastLook:0,closet:false} as Controls
+     const frame=createLens(camera,input,true)
+     frame(s,1/60)
+     const half=camera.near*Math.tan(camera.fov*pi/360)
+     for(const dx of [-1,1])for(const dy of [-1,1]){
+       const corner=new Vector3(dx*half*aspect,dy*half,-camera.near)
+         .applyQuaternion(camera.quaternion).add(camera.position)
+       assert(g.clear(camera.position,corner),'near plane '+[u,v,yaw,pitch,aspect,camera.near])
+     }
+   }
+ }
+})

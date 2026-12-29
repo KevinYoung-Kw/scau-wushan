@@ -79,7 +79,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
   const point=new Vector3(),arm=new Vector3(),pivot=new Vector3(),wish=new Vector3()
   const sphere=new R.Ball(.137),small=new R.Ball(.057)
   const future=new Vector3(),raised=new Vector3(),clearance=new Vector3()
-  const cushion=new R.Ball(.278)
+  const cushion=new R.Ball(.278),lensGuard=new R.Ball(.045)
   const sight=Array.from({length:4},()=>new Vector3())
   const dodge=new Spring(),axis=new Vector3(0,1,0)
   const saddles=new WeakMap<Mount,R.RoundCuboid>()
@@ -597,7 +597,21 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
           if(available>t+.28){t=available;escape.copy(wish)}
         }
         camera.position.addScaledVector(escape,t)
-        if(free<.68)near+=.28*(1-ease(free,.18,.68))
+        if(free<.68){
+          near+=.28*(1-ease(free,.18,.68))
+          // The shoulder can sit closer to a library column than the
+          // expanded near plane. Limit the plane, leaving the eye fixed.
+          const tangent=Math.tan(camera.fov*Math.PI/360)
+          const corner=Math.hypot(1,tangent,tangent*camera.aspect)
+          lensGuard.radius=near*corner
+          s.g.world.intersectionsWithShape(camera.position,still,lensGuard,c=>{
+            if(s.g.names.get(c.handle)?.startsWith('surface.library-wall.')){
+              const q=c.projectPoint(camera.position,false)
+              if(q)near=Math.max(.045,Math.min(near,(camera.position.distanceTo(q.point)-.01)/corner))
+            }
+            return true
+          })
+        }
       }
       if(up>.002)pitch+=Math.atan2(Math.cos(pitch)*up,Math.max(.53,free)+Math.sin(pitch)*up)
       if(close)camera.lookAt(p.x+(camera.aspect>1.2?-.18*Math.cos(p.yaw):0),y,p.z+(camera.aspect>1.2?.18*Math.sin(p.yaw):0))

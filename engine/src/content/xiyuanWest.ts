@@ -17,6 +17,7 @@ import {basement13Contacts,basement13Fit} from './huashanThirteen'
 import {cycleBay,bayContacts,liftCourt,type Rise} from './huashanCycleBay'
 import {standWalls,innerLampContact} from './huashanCycleStands'
 import {kitchenSideContact,westStoneLift} from './xiyuanService'
+import {washroomFloor,washroomWalls} from './xiyuanWashroom'
 // Huashan, service road 860508658.0. Distances are game metres, (+X east,
 // +Y up, +Z south). Only apply to the checked campus survey and road fit.
 // No offsets are accumulated as plates are paged back in.
@@ -367,6 +368,8 @@ export class WestGrade{
       }
     })
     place('xiyuan-shore',deck,true)
+    place('xiyuan-washroom',washroomFloor(),true)
+    place('xiyuan-washroom-walls',washroomWalls())
     place('xiyuan-shore-rail',rail)
     place('xiyuan-sill',endWalls(this.court?cutBack12:0))
     if(this.court){
@@ -739,6 +742,19 @@ export class WestGrade{
         const h=Math.round((av-oy)/q)
         if(h>=-32768&&h<32768)p[k+1]=h
         continue
+      }
+      // XY11 west wash bay. Extend the exposed edge of the cream floor
+      // (eae1f3c59df19bc3/21) to the landing. Move the matching soffit
+      // and 71e29a91ebbbfa2b/17 rim with it, leaving the jambs in place.
+      if(kind===0&&rgb===0xe8dfcd&&z> -426.162&&z< -426.11){
+        const y=oy+q*p[k+1]
+        const west=Math.abs(x+1194.412)<.001&&Math.abs(z+426.112)<.001
+        const east=Math.abs(x+1192.482)<.001&&Math.abs(z+426.160)<.001
+        if((west||east)&&(Math.abs(y-2.15)<.001||Math.abs(y-1.912)<.001)){
+          p[k]=Math.round(((west?-1194.364:-1192.442)-ox)/q)
+          p[k+2]=Math.round(((west?-426.234:-426.282)-oz)/q)
+          continue
+        }
       }
       if(landingPanel(x,oy+q*p[k+1],z,band,rgb,kind))p[k+1]=Math.round((1.785-oy)/q)
       if(x> -1134&&x< -1105&&z> -434&&z< -408.32&&rgb!==0xd8cebc&&rgb!==0x695741&&
