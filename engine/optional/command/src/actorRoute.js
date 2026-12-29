@@ -110,6 +110,13 @@ export function departEdge(P,m,x,z){
   const score=(P.walkRoom?.(X,Z)?5:0)+Math.cos(a-direct)-.11*d;
   if(score>best){point=[X,Z];best=score}
  }
+ // Beside a crate the only legal departure can be a sliver between
+ // rounded cells. Keep the actor's transverse coordinate along the wall.
+ if(!point)for(const [dx,dz] of [[2.4,0],[-2.4,0],[0,2.4],[0,-2.4]]){
+  const X=m.x+dx,Z=m.z+dz;
+  if(P.clear(X,Z,.4)&&P.clear(Math.round(X),Math.round(Z),.4)&&
+     P.segment(m.x,m.z,X,Z,.32))return [X,Z]
+ }
  return point
 }
 

@@ -232,3 +232,32 @@ console.log('PASS short bypass, blocked entry and blocked exit');
  long.run('graph');long.run('grid');assert(!long.m.localMiss);
  console.log('PASS bounded return retry, obstruction, cooldown and order changes')
 }
+
+// An actor just fits along one face of a crate. Rounding either the
+// actor or the sideways coordinate puts the route inside an obstacle.
+{
+ const {departEdge}=require('./actorRoute.js');
+ const {physics}=require('./physical.js'),{layered}=require('./earthworks.js');
+ const w=23,n=w*w,bytes=new ArrayBuffer(32+5*n);
+ new Int32Array(bytes,0,8).set([0x57535048,1,-11,-11,11,11,n,0]);
+ const foot=new Uint8Array(bytes,32+4*n,n);
+ for(const swap of [false,true]){
+  const point=(a,b)=>swap?[b,a]:[a,b];
+  for(const closed of [false,true]){
+   for(let i=0;i<n;i++){
+    const [a,b]=point(i%w-11,Math.floor(i/w)-11);
+    foot[i]=a>=2||closed&&Math.abs(b)>=2?0:250
+   }
+   const P=layered(physics(bytes,null,{original:true})),[dx,dz]=point(1.15,1.6);
+   P.use({obstacles:[{x:0,z:0,y:0,dx,dz,h:1.65,hp:82}]});
+   const [x,z]=point(1.49,.95),m={x,z};
+   assert(P.clear(x,z,.32)&&!P.clear(x,z,.4));
+   const p=departEdge(P,m,...point(-8,-7));
+   if(closed){assert(!p,'a sealed gap is not an exit');continue}
+   assert(p&&P.segment(x,z,...p,.32),'leave along the open edge');
+   assert(P.clear(...p,.4)&&P.clear(...p.map(Math.round),.4));
+   assert.equal(point(...p)[0],1.49,'keep the legal transverse coordinate')
+  }
+ }
+ console.log('PASS narrow exit on both axes and fully sealed gap')
+}
