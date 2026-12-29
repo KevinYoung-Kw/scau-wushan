@@ -124,7 +124,14 @@ export function routeOne(P,request,now){
  // Long returns can use the pedestrian graph. Alternate on failure so that
  // a missing graph attachment cannot leave a member behind indefinitely.
  const out=departEdge(P,m,x,z);
- const graph=!out&&d>95**2&&P.footRoute&&!m.useGrid;
+ // A crate can split the conservative grid while the pedestrian graph
+ // still has a legal approach. Use the next scheduled request, never a
+ // second search on this tick, and only for this local return.
+ const local=!out&&P.footRoute&&d>16**2&&d<=95**2;
+ const failed=m.localMiss,end=local?u.path.at(-1):null;
+ const retry=local&&failed&&now<failed.until&&failed.gx===end?.[0]&&failed.gz===end?.[1]&&
+  sq(m.x-failed.x,m.z-failed.z)<3**2&&sq(x-failed.tx,z-failed.tz)<16**2;
+ const graph=!out&&P.footRoute&&(d>95**2&&!m.useGrid||retry&&now>=failed.at);
  // A rounded clearance test can pass at the corner of a fieldwork even
  // though the .4 m column would clip it. A nearby returning individual
  // has the same .32 m envelope as nextBend and normal personal movement.
@@ -134,7 +141,7 @@ export function routeOne(P,request,now){
   P.route(m.x,m.z,x,z,radius,{localBudget:m.useGrid?6400:2400});
  // A long divider can route a trailing walker hundreds of metres backwards
  // to reach a position that the leader has already left.
- if(next&&P.footRoute&&u.v>.7&&u.engage<0&&route?.length>=3&&d<45**2&&
+ if(!graph&&next&&P.footRoute&&u.v>.7&&u.engage<0&&route?.length>=3&&d<45**2&&
     (u.x-m.x)*(route[0][0]-m.x)+(u.z-m.z)*(route[0][1]-m.z)<0){
   const cost=a=>{
    let l=0,X=m.x,Z=m.z;
@@ -158,7 +165,11 @@ export function routeOne(P,request,now){
       (u.x-m.x)*(alt[0][0]-m.x)+(u.z-m.z)*(alt[0][1]-m.z)>0)route=alt
   }
  }
- m.useGrid=!!graph&&!route?.length;
+ m.useGrid=!!graph&&!local&&!route?.length;
+ if(local&&!route?.length){
+  if(graph){failed.at=now+6;failed.until=now+12}
+  else if(!retry)m.localMiss={x:m.x,z:m.z,tx:x,tz:z,gx:end?.[0],gz:end?.[1],at:m.searchAfter,until:now+6}
+ }else if(failed)m.localMiss=null;
  if(route?.length&&nextBend(P,m,route,now)){
   m.searchAfter=now+.7;
   m.next=Math.min(m.next,now+.08)

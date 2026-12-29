@@ -508,3 +508,42 @@ console.log('PASS fieldwork entry, exit, solid wall and route masks');
  }
  assert(exit(8));assert(!exit(7));assert(!exit(8,false,true));assert(!exit(8,true))
 }
+
+// A freshly built wall closes the short road. The parallel return lane
+// lies three graph tiles away, reachable only by backing out first.
+{
+ const {layered,shape}=require('./earthworks.js');
+ const w=160,h=64,n=w*h,bytes=new ArrayBuffer(32+5*n);
+ new Int32Array(bytes,0,8).set([0x57535048,2,0,0,w-1,h-1,n,0]);
+ const track=new Uint8Array(bytes,32+3*n,n);
+ for(let z=7;z<=57;z++)for(let x=17;x<=151;x++)
+  if(z<=9||x<=43&&(x<=19||x>=41||z>=55))track[x+z*w]=250;
+ const P=layered(physics(bytes,null,{original:true}));
+ const from=[24,8],to=[150,8],r=1.65;
+ const wall={...shape('sand',28,8,1),built:true,y:0,hp:90};
+ P.use({sites:[wall]});
+ assert(!P.segment(...from,...to,r));
+ const path=P.route(...from,...to,r);
+ assert(path&&path[0][0]<from[0]&&path.some(p=>p[1]>=55),'back out to the alternate road');
+ assert.deepEqual(path.at(-1),to,'detour must preserve the exact destination');
+ let last=from;
+ for(const p of path){assert(P.segment(...last,...p,r));last=p}
+ const blocked=new Set([17,18,19].map(x=>x+32*w));
+ assert.equal(P.route(...from,...to,r,{blocked}),null,'sealed alternative stays closed');
+ // The wall can be farther away after the vehicle backs up.
+ P.use({sites:[{...wall,x:35}]});
+ assert.deepEqual(P.route(...from,...to,r)?.at(-1),to,'backing up preserves the detour');
+ P.use({sites:[]});
+ assert(P.segment(...from,...to,r));
+
+ // A distant sealed road in open terrain should keep the two-ring cap.
+ track.fill(250);
+ const open=physics(bytes,null,{original:true});
+ let farthest=0;
+ const screen={has(i){
+  farthest=Math.max(farthest,Math.floor(i/w));return i%w===120
+ }};
+ assert.equal(open.route(...from,...to,r,{blocked:screen}),null);
+ assert(farthest<55,'avoid an expensive third ring for a distant closure');
+}
+console.log('PASS vehicle detour at new fieldworks, target and sealed exit');

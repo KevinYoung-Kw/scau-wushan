@@ -25,6 +25,10 @@ export function sampleSpace(P,u,m,bins){
    m.entering=true;return
   }
  }
+ // In a narrow return corridor the private path already uses a verified
+ // bend. A broad crowd nudge can hide that bend behind the same wall on
+ // every decision. Keep the local spacing and body brake in advance().
+ if(m.tight&&m.rejoining&&m.returnPath?.length)return;
  let x=0,z=0,count=0;
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
   for(let p=bins.get(key+i*4096+j);p;p=p.nextInBin){

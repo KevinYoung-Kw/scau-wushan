@@ -164,7 +164,8 @@ export function physics(bytes,pathBytes,{original=false}={}){
   dirty.push(start);score[start]=1;push(start,1);
   const ex=end%w,ez=end/w|0;
   // A failed click in disconnected terrain should not flood the whole map.
-  let budget=guide?guide.length*256+1:(opts?.localBudget||32000);
+  const limit=guide?guide.length*256+1:(opts?.localBudget||32000);
+  let budget=limit;
   while(heap.length&&budget--){
    const i=pop(),c=score[i];
    if(c<0){if(guide)budget++;continue}
@@ -225,7 +226,13 @@ export function physics(bytes,pathBytes,{original=false}={}){
     push(k,next+tail+bias*Math.max(a,b)+Math.round(.415*bias)*Math.min(a,b));
    }
   }
-  if(guide&&blocked&&!extra&&!opts?.localBudget)return route(x,z,tx,tz,radius,opts,true,2);
+  if(guide&&blocked&&!extra&&!opts?.localBudget){
+   // A vehicle may need to back out around new fieldworks. Allow one
+   // more ring on the existing short-route retry only if the first
+   // search explored at most one tile's worth of cells (16 x 16).
+   const boxed=vehicle&&guide.length<=16&&limit-budget<=256;
+   return route(x,z,tx,tz,radius,opts,true,boxed?3:2);
+  }
   // Nearby points can lie on opposite banks and need a long detour.
   // Re-enter once with the graph only if the local search ran out of cells.
   if(plan&&!guided&&budget<0&&!opts?.localOnly)return route(x,z,tx,tz,radius,opts,true);

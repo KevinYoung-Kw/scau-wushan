@@ -211,12 +211,31 @@ export function sideLane(P,nav,s,u,row,records){
  u.passUntil=s.time+4;u.reroutedAt=s.time;u.wait=u.waitLine=u.queueStart=0;
  u.detours=(u.detours||0)+1;return true
 }
-export function footCost(s,u,P){
+export function footCost(s,u,P,trailKey,trailHeat){
  if(!s.battle||u.k!==2)return null;
  const map=cells(s)[u.t];
  // Prefer approaches with room for more than a single file. A constricted
  // crossing remains usable if it is the only way to the destination.
- return (x,z)=>Math.min(46,Math.max(0,load(map,u.i,x,z)-2)*3.4)+(P?.clear&&!P.clear(x,z,.54)?7:0)
+ const penalty=(n,tight)=>Math.min(46,Math.max(0,n-2)*3.4)+(tight?7:0);
+ const cost=(x,z)=>penalty(load(map,u.i,x,z),P?.clear&&!P.clear(x,z,.54));
+ const nav=P?.infantryStats;
+ if(!trailKey||!trailHeat||!nav?.nodes||!P.use||!P.clear)return cost;
+ // A graph vertex never moves. Cache its cell keys and clearance, but
+ // read live traffic and subtract this squad on every search. A queued
+ // route may resume after a wall was built or destroyed.
+ const f=maps.get(s),n=nav.nodes;
+ let c=f.vertices;
+ if(!c||c.nav!==nav||c.P!==P||c.key!==trailKey)c=f.vertices={nav,P,key:trailKey,epoch:s.terrainEpoch,
+  cell:new Int32Array(n),trail:new Int32Array(n),room:new Uint8Array(n)};
+ cost.vertex=(j,x,z)=>{
+  if(c.epoch!==s.terrainEpoch){c.epoch=s.terrainEpoch;c.room.fill(0)}
+  if(!c.room[j]){
+   c.cell[j]=key(x,z);c.trail[j]=trailKey(x,z);c.room[j]=P.clear(x,z,.54)?1:2
+  }
+  const v=map.get(c.cell[j]);
+  return trailHeat(c.trail[j])+penalty(v?others(v,u.i):0,c.room[j]===2)
+ };
+ return cost
 }
 // Sample the actual polyline, including turns. Do not route around a queued
 // waypoint, or a teammate standing just behind the moving formation.

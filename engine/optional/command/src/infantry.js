@@ -175,7 +175,7 @@ export function installInfantry(P,bytes){
  }
  function search(x,z,tx,tz,r,opts){
   if(!Number.isFinite(x+z+tx+tz)||!(r>0&&r<=.55)||!P.clear(x,z,r)||!P.clear(tx,tz,r))return null;
-  const heat=opts?.heat;
+  const heat=opts?.heat,vertexHeat=opts?.vertexHeat;
   function cool(a,b,c,d){
    if(!heat)return true;
    const steps=Math.ceil(Math.hypot(c-a,d-b)/1.8);
@@ -206,7 +206,9 @@ export function installInfantry(P,bytes){
    for(let k=index[i];k<index[i+1];k++){
     const j=adj[k];if(closed[j]===epoch)continue;
     if(heat&&busy[j]!==epoch){
-     busy[j]=epoch;charges[j]=Math.min(60,Math.max(0,heat(X[j],Z[j])||0));
+     busy[j]=epoch;
+     const h=vertexHeat?vertexHeat(j,X[j],Z[j]):heat(X[j],Z[j]);
+     charges[j]=Math.min(60,Math.max(0,h||0));
     }
     const g=dist[i]+costs[k]*(1+(heat?charges[j]*.037:0));
     if(seen[j]===epoch&&dist[j]<=g)continue;

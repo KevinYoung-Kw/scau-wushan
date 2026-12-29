@@ -165,3 +165,30 @@ const {enlist,individuals,packFoot}=require('./members.js');
  }
  console.log('PASS 1,080 individual walkers, same movement after a JSON checkpoint')
 }
+
+{
+ // Queued paths can resume after a wall changes. Only cell IDs and terrain
+ // clearance may be reused, never another squad's traffic or trail charge.
+ const {footCost}=require('./footTraffic.js'),{layered}=require('./earthworks.js');
+ let probes=0;
+ const P=layered({infantryStats:{nodes:5},clear:()=>{probes++;return true}});
+ const squad=(i,t,n)=>({i,t,k:2,men:Array.from({length:n},()=>({x:-6,z:12,hp:1}))});
+ const a=squad(0,0,6),b=squad(1,0,3),r=squad(2,1,9);
+ const s={battle:true,u:[a,b,r],sites:[],terrainEpoch:0,time:0};
+ P.use(s);
+ const key=(x,z)=>Math.round(x/3)+1024*Math.round(z/3),trail=new Map();
+ const rate=u=>footCost(s,u,P,key,k=>trail.get(k)||0).vertex;
+ const A=rate(a),B=rate(b),R=rate(r);
+ assert.equal(A(3,-6,12),3.4);assert.equal(B(3,-6,12),13.6);
+ assert.equal(R(3,-6,12),0);assert.equal(probes,1);
+ trail.set(key(-6,12),5);
+ assert.equal(A(3,-6,12),8.4);
+ s.sites.push({x:-6,z:12,dx:.5,dz:.5,built:true,hp:1});s.terrainEpoch++;P.use(s);
+ assert.equal(A(3,-6,12),15.4);assert.equal(probes,2);
+ s.sites[0].hp=0;s.terrainEpoch++;P.use(s);
+ assert.equal(A(3,-6,12),8.4);assert.equal(probes,3);
+ s.time=.6;b.dead=true;rate(a);
+ assert.equal(A(3,-6,12),5);assert.equal(probes,3);
+ assert.equal(footCost(s,a,P)(-6,12),0);
+ console.log('PASS infantry vertex costs follow live trails, squad occupancy and fieldworks')
+}

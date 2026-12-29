@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Bake against the exact mounted terrain. No scene coordinates or page stamps
 // are kept in source. Only use signed WSP corners raised through sports slabs.
+import {trackFaces} from '../src/trackDetails.js'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages.ts'
 import {groundProjection} from '../../../src/adapters/mapGroundProjection.ts'
 
@@ -63,8 +64,12 @@ export function bakeSports(atlas,surface,root='.'){
    visit(b,position,ink)
   }
  }
+ const track={}
  for(const ref of refs){
-  if(!pages.blocks(ref).some(b=>b.part[5]===0&&sports(b.ink)))continue
+  const blocks=pages.blocks(ref)
+  if(ref.level===1)for(const b of blocks)if(b.part[5]===0&&trackFaces(b.position,b.ink))
+   (track[ref.page]??=[]).push(b.chunk)
+  if(!blocks.some(b=>b.part[5]===0&&sports(b.ink)))continue
   project(ref,(b,p,c)=>{
    let touched=false
    for(let i=0,j=0;i<p.length;i+=9,j+=12){
@@ -123,6 +128,7 @@ export function bakeSports(atlas,surface,root='.'){
   if(groups.size)(out[page]??=[]).push([chunk,p.length/3,
     [...groups].map(([row,indices])=>[...row,...indices])])
  }
+ if(JSON.stringify(track).length<=4096)out.track=track
  // A future material change must not turn a cosmetic fix into an unbounded asset.
  return JSON.stringify(out).length<=65536?out:{}
 }

@@ -232,3 +232,30 @@ function tick(P,s){
  }
  console.log('PASS symmetric close contact, blocked view, explicit lock and sealed escape')
 }
+
+// Nearby bodies still stop a follower, but background pressure from the
+// other side of a corner cannot undo a verified return bend.
+{
+ const {sampleSpace}=require('./actorMotion.js'),{cell}=require('./shelter.js');
+ const u={i:18,t:0,path:[[0,30]],heading:0,v:1,flowing:false};
+ const bins=new Map(),put=p=>{
+  const k=cell(p.x,p.z);p.nextInBin=bins.get(k);bins.set(k,p)
+ };
+ for(let i=0;i<14;i++)put({team:0,id:800+i,x:3+(i%4)*1.1,z:-6.3+(i>>2)*1.1});
+ const m={id:289,team:0,x:0,z:0,tx:-6,tz:-1.3,vx:0,vz:0,yaw:0,speed:0,pose:0,
+  energy:1,stamina:1,interval:3,rejoining:true,returnPath:[[-6,-1.3],[-7,-19]]};
+ sampleSpace(plain,u,m,bins);
+ assert(Math.hypot(m.flowX,m.flowZ)>1,'lost dispersion on open ground');
+ m.tight=true;
+ sampleSpace(plain,u,m,bins);
+ assert(m.flowX===0&&m.flowZ===0,'pressure discarded a narrow return bend');
+ const q={team:0,id:41,x:-.82,z:-.18,vx:0,vz:0,tx:-3,tz:-1,interval:3};
+ put(q);
+ m.vx=-2.3;m.vz=-.35;m.speed=Math.hypot(m.vx,m.vz);
+ advance(plain,u,m,2,.05,bins,[],[],2.2,1,0,9500);
+ assert(Math.hypot(q.x-m.x,q.z-m.z)>=.8,'lost personal collision at a bend');
+ m.returnPath=null;
+ sampleSpace(plain,u,m,bins);
+ assert(Math.hypot(m.flowX,m.flowZ)>1,'lost ordinary regrouping pressure');
+ console.log('PASS keep a tight return bend with local collision and open-space dispersion')
+}

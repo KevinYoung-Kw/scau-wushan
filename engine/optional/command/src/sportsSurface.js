@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {trackDetails} from './trackDetails.js'
 // Page keys and integer coordinates are generated alongside this terrain.
 // Only patch a copy if the resident, projected corner still matches the bake.
 const mm2=x=>Math.round(x*2000)
@@ -30,12 +31,14 @@ function corrected(mesh,count,groups){
  return copy
 }
 export function sportsSurface(land,table){
+ const detail=trackDetails(land,table?.track)
  const live=new Map()
  let revision=-1
  function update(){
   if(!table||!land?.loaded||revision===land.groundRevision)return
   revision=land.groundRevision
   for(const e of land.loaded){
+   detail.update(e)
    const list=table[e.row?.[11]]
    if(!list)continue
    for(const [id,count,groups] of list){
@@ -53,6 +56,7 @@ export function sportsSurface(land,table){
   }
  }
  function dispose(){
+  detail.dispose()
   for(const [mesh,{g,copy,release}] of live){
    copy.removeEventListener('dispose',release)
    if(mesh.geometry===copy)mesh.geometry=g

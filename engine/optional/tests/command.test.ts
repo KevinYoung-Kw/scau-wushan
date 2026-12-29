@@ -77,3 +77,9 @@ test('command / visibility, collision and simulation consistency',()=>{
 test('command / vehicle footprints, obstacles and final gate approaches',()=>{
   return load('../command/src/verifyGates14.cjs')
 })
+test('command / retain track detail and release its index',()=>{
+  load('../command/src/verifyTrackDetails.cjs')
+})
+test('command / precompile instanced campus paint without adding scene objects',()=>{
+  return load('../command/src/verifyWarm14.cjs')()
+})

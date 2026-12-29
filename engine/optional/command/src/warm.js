@@ -59,6 +59,7 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial){
   if(own)view.renderScene=renderScene;else delete view.renderScene
  }
  if(!drawn)return;
+ let plants;
  const prev=renderer.getRenderTarget(),jobs=[];
  try{
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
@@ -97,6 +98,24 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial){
   for(const group of scene.children)if(/^(Field \/ (?:[01] \/ [0-3]$|dust|firing|wreck|infantry)|WS · (?:rebar|rubble|precut|fallen trunks)|黄河路 · 路缘草簇)/.test(group.name)){
    group.traverse(o=>{if(o.isMesh&&o.material&&!objects.includes(o))objects.push(o)})
   }
+  // The campus shares the same paint between ordinary pavement and planted
+  // borders. Three selects a different program for instanced geometry.
+  // Compile both layouts against a real page, without attaching or drawing it.
+  const [street,glass]=view.landscape?.paints??[];
+  const basis=street?.defines?.SITE_FINISH&&objects.find(m=>m.material===street&&
+   !m.isInstancedMesh&&m.geometry?.attributes?.position&&!m.geometry.attributes.normal);
+  if(basis){
+   if(glass?.defines?.SITE_FINISH&&!objects.some(m=>m.material===glass)){
+    const pane=new T.Mesh(basis.geometry,glass);
+    pane.receiveShadow=true;
+    objects.unshift(pane)
+   }
+   if(view.landscape.aprons&&!objects.some(m=>m.isInstancedMesh&&m.material===street)){
+    plants=new T.InstancedMesh(basis.geometry,street,1);
+    plants.receiveShadow=true;plants.castShadow=!view.compact;
+    objects.unshift(plants)
+   }
+  }
   // The first wave in breakthrough is infantry. A tank kept off-scene
   // warms both mesh and instanced-track shaders, including the HDR conversion.
   const example=makeUnit(1,0,1);
@@ -113,7 +132,7 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial){
      jobs.push(renderer.compileAsync(finish[key],finish.camera))
     }
   }
- }finally{renderer.setRenderTarget(prev)}
+ }finally{renderer.setRenderTarget(prev);plants?.dispose()}
  mark('compiled');
  let finished=0;
  let timer,cancelled=false;

@@ -184,3 +184,51 @@ console.log('PASS short bypass, blocked entry and blocked exit');
  for(const c of [{speed:0},{engage:2},{far:true}])assert.deepEqual(returnAt(c),[152,0]);
  console.log('PASS moving return, closed or longer route, standing and in contact')
 }
+
+// A returning member can use the pedestrian graph when the conservative
+// grid stops at a crate. Keep the query budget and the parent order intact.
+{
+ const {routeOne}=require('./actorRoute.js');
+ const {layered}=require('./earthworks.js');
+ function street(distance=24){
+  const end=[distance,0],u={x:distance,z:0,v:0,path:[end]},m={x:0,z:0,j:0,next:1},calls=[];
+  const world={bounds:[-24,-24,150,24],height:()=>0,clear:()=>true,segment:()=>true,hit:()=>null,
+   route:()=>{calls.push('grid');return null},
+   footRoute:(x,z,X,Z,r,o)=>{calls.push('graph');assert(o.partial);return [[X,Z]]}};
+  const P=layered(world);
+  P.use({obstacles:[{kind:'crates',x:7,y:0,z:0,dx:1,dz:1,h:1.25,hp:100}]});
+  const run=(want,at=m.searchAfter||1)=>{
+   const count=calls.length,goal=u.path.at(-1);
+   routeOne(P,{u,m},at);
+   assert.deepEqual(calls.slice(count),[want],'one query per scheduled request');
+   assert.equal(u.path.at(-1),goal)
+  };
+  return {P,u,m,world,run}
+ }
+ const {P,u,m,run}=street();
+ run('grid');assert(!m.returnPath);
+ // JSON does not preserve object identity across multiple fields.
+ const restored=JSON.parse(JSON.stringify({u,m}));
+ Object.assign(u,restored.u);Object.assign(m,restored.m);
+ run('graph');assert(!m.localMiss);
+ assert(!P.segment(0,0,...u.path[0],.32),'the crate blocks direct travel');
+ assert(m.returnPath?.length>=2&&m.tz!==0);
+ let from=[0,0];
+ for(const p of m.returnPath){assert(P.segment(...from,...p,.4));from=p}
+ const blocked=street();
+ blocked.world.hit=()=>({x:4,y:0,z:0});
+ blocked.run('grid');blocked.run('graph');
+ assert(!blocked.m.returnPath&&!blocked.m.useGrid);
+ Object.assign(blocked.m,JSON.parse(JSON.stringify(blocked.m)));
+ blocked.u.path=JSON.parse(JSON.stringify(blocked.u.path));
+ const cooldown=blocked.m.localMiss.at;
+ for(let i=0;i<3;i++)blocked.run('grid');
+ blocked.run('graph',cooldown+.05);
+ for(const change of [s=>s.u.path=[[25,1]],s=>s.m.x=-5,s=>s.u.z=20,s=>s.m.searchAfter+=10]){
+  const s=street();s.run('grid');change(s);s.run('grid')
+ }
+ const short=street(12);short.run('grid');short.run('grid');assert(!short.m.localMiss);
+ const long=street(105);long.world.hit=()=>({x:4,y:0,z:0});
+ long.run('graph');long.run('grid');assert(!long.m.localMiss);
+ console.log('PASS bounded return retry, obstruction, cooldown and order changes')
+}

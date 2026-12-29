@@ -155,8 +155,9 @@ export function routeQueue(P,equipment){
   const {u,batch,queue,back,joint}=job,{units,x,z,form}=batch;
   const origin=queue&&u.path.at(-1)||point(u),r=equipment[u.k].r;
   const layer=q.heat[u.t];
-  const foot=footCost(s,u,P);
+  const foot=footCost(s,u,P,key,k=>heatAt(layer,k,s.time));
   const opts={heat:(px,pz)=>heatAt(layer,key(px,pz),s.time)+(foot?foot(px,pz):0)};
+  if(foot?.vertex)opts.vertexHeat=foot.vertex;
   function grid(a,b,options){
    const start=clock();
    try{return P.route(...origin,a,b,r,options)}
