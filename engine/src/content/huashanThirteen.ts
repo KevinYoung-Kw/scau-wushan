@@ -51,6 +51,17 @@ export function basement13Contacts(place:(kind:string,p:number[],support?:boolea
       pier(left,right,front)
     }
   }
+  // hs1113.west.court.east, from _garden_tree in hs1113/west.py.
+  // The bed supports jump landings. Follow the taper and lean of the
+  // lower two trunk segments without adding a second walking surface.
+  function ring(u:number,v:number,y:number,r:number){
+    return (i:number)=>point(u-r*Math.sin(i*2*Math.PI/5),v-r*Math.cos(i*2*Math.PI/5),y)
+  }
+  const root=ring(43.12,7.24,.86,.232),bend=ring(43.16,7.24,1.88,.204),top=ring(43.37,7.32,6.65,.176)
+  for(let i=0;i<5;i++){
+    quad(walls,root(i),bend(i),bend(i+1),root(i+1))
+    quad(walls,bend(i),top(i),top(i+1),bend(i+1))
+  }
   place('huashan-13-slab',deck,true)
   place('huashan-13-wall',walls)
 }

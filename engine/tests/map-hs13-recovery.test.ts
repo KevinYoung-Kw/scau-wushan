@@ -86,6 +86,32 @@ test('HS13 / player resume restores the court while raw loads preserve recorded 
   }finally{w.dispose()}
 })
 
+test('HS13 / recover immediately when the last safe point trails a buried player',()=>{
+  const w=new World(def,true)
+  try{
+    w.run({type:'travel',id:yard})
+    w.advance(45)
+    // Rounded from a crouched save at tick 974. The previous safe point
+    // was on the same shell, 4.8 cm behind the player.
+    const save=stranded(w,[-1082.04126,-2.187917,-388.968964])
+    save.state.actor.stance={low:true,phase:1}
+    save.state.actor.returnPoint={p:[97,.116,467],yaw:-2.52,pitch:.061}
+    save.state.lastSafe.p=[-1082.041382,-2.187806,-389.017273]
+    w.load(save)
+    assert.deepEqual(w.state.lastSafe,save.state.lastSafe)
+    assert.match(w.physics.support(w.state.lastSafe.p)!.id,/^surface\.hsreal-1113-west-footing\./)
+    assert.equal(w.resume(save),'exact')
+    assert.deepEqual(w.state.lastSafe.p,w.actor.p)
+    assert.deepEqual(w.actor.returnPoint,save.state.actor.returnPoint)
+    assert(w.run({type:'recover'}).some(e=>e.type==='actor.travelled'))
+    assert(w.actor.grounded&&Math.abs(w.actor.p[1]-.672)<.005)
+    // An independent safe point on the lower court must not follow.
+    save.state.lastSafe.p=[-1091.7,-1.728,-384.61]
+    assert.equal(w.resume(save),'exact')
+    assert.deepEqual(w.state.lastSafe,save.state.lastSafe)
+  }finally{w.dispose()}
+})
+
 test('HS13 / preserve a crouched player on resume, including a prior campus release',()=>{
   const w=new World(def,true)
   try{
@@ -130,7 +156,7 @@ test('HS13 / old landing under the new room slab returns to the outdoor arrival 
   }finally{w.dispose()}
 })
 
-test('HS13 / retreat from a new sill or pier only on the original west landing',()=>{
+test('HS13 / retreat locally from the west landing piers and flower bed trunk',()=>{
   const w=new World(def,true)
   try{
     w.run({type:'travel',id:yard})
@@ -157,9 +183,30 @@ test('HS13 / retreat from a new sill or pier only on the original west landing',
         assert(w.actor.grounded&&dist(w.actor.p,at)<.01)
       }
     }
+    // The east tree and the flower bed span adjacent map pages. The
+    // second offset crosses Z=-384 when backing out of the new trunk.
+    for(const foot of [[-1062.875244,.911845,-384.469238],[-1062.902,.912,-384.09]] as Vec[]){
+      const base=stranded(w,foot)
+      w.load(base)
+      assert.deepEqual(w.actor.p,foot)
+      assert.match(p.standBlocker(foot,skip)!,/^surface\.huashan-13-wall\./)
+      assert.equal(w.resume(base),'exact')
+      const at=w.actor.p
+      assert(plane(foot,at)<.63&&Math.abs(at[1]-.915)<.001)
+      assert.equal(p.standBlocker(at,skip),null)
+      assert.match(p.support(at,.05,.07,skip)!.id,/^surface\.hsreal-1113-west-floor\./)
+      assert.deepEqual(at,w.state.lastSafe.p)
+      assert.deepEqual(at,w.actor.returnPoint?.p)
+      w.advance(12)
+      assert(w.actor.grounded&&dist(w.actor.p,at)<.01)
+    }
+    const midjump=stranded(w,[-1062.902,.912,-384.469])
+    midjump.state.actor.grounded=false
+    assert.equal(w.resume(midjump),'exact')
+    assert.deepEqual(w.actor.p,midjump.state.actor.p)
     // Adjacent clear paving, lower court, the room and its roof, and
     // two walkable floors sharing the same stair column must stay put.
-    const clear:Vec[]=[[-1097,.612,-391.55],[-1091.7,-1.728,-384.61],
+    const clear:Vec[]=[[-1062.2,.912,-384.469],[-1097,.612,-391.55],[-1091.7,-1.728,-384.61],
       [-1097,.942,-393],[-1097,14.032,-393],[-1078.9,.962,-393.22],[-1078.9,4.132,-393.22]]
     for(const at of clear){
       const base=stranded(w,at)

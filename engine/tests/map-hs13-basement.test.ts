@@ -62,5 +62,16 @@ test('Huashan 13 / both basement entries stay open without a drop beneath the co
     const rear=wall([-1055,.95,-402.05],[-1055,.93,-398.55],'hs17-wall')
     assert(rear[2]> -401.8&&rear[2]< -401.5,'keep the rear cycle gallery clear')
     wall([-1052,.95,-402.65],[-1052,.93,-398.55])
+    // A jump from either aisle lands on the central flower bed. The
+    // controller can slide past the trunk, never through its centre.
+    for(const [a,b] of [
+      [[-1062.848,.90,-383.089],[-1062.857,.90,-386.169]],
+      [[-1064.302,.90,-384.465],[-1061.112,.90,-384.475]]
+    ] as [Vec,Vec][]){
+      const hit=traverse(w,a,b,true)
+      assert(hit.ticks>0&&hit.air===0&&hit.end.grounded)
+      assert(hit.blockedBy.some(({id})=>id.startsWith('surface.huashan-13-wall.')))
+      assert(hit.frames!.every(({p})=>Math.hypot(p[0]+1062.902,p[2]+384.469)>.20))
+    }
   }finally{w.dispose()}
 })

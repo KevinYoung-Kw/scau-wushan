@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MIT
 import {mountEastLab,plinthFaces} from './eastLabPlinth'
 import {mountSongshan,songshanFaces,songshanFoundation} from './songshan'
+import {libraryFaces} from './libraryContactShape'
+import {mountLibrary} from './libraryContacts'
+import {fitLibraryFlight} from './libraryFlight'
+import {fitTeachingFlight} from './teachingFlight'
+import {fitArchivesFlight} from './archivesFlight'
 import {StreetPosts,streetFaces} from './streetFixtures'
 import {expandEntryTape} from './entryTape'
 import {expandFanTape} from './fanTape'
@@ -164,6 +169,7 @@ export class SurfaceData{
     layers?.relief?.mount(this)
     mountEastLab(this,attach)
     mountSongshan(this,attach)
+    mountLibrary(this,attach)
     const project=this.project.bind(this)
     surveyedCrossing(this,project)
     surveyedLane(this,project)
@@ -239,7 +245,8 @@ export class SurfaceData{
   triangles(row:ContactPage,priorEntrance=false){
     const edge=this.west?.edges.get(row)
     if(edge)return edge.slice()
-    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
+    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??
+      libraryFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
     if(assembled)return this.west?.contacts(row,assembled.slice())??assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
@@ -250,6 +257,9 @@ export class SurfaceData{
       }
     }
     if(row.first!==undefined)this.layers?.elevation?.contact.apply(row.first,out,.01)
+    if(row.kind==='ascent-library')fitLibraryFlight(row,out)
+    if(row.kind==='ascent-r78-teaching')fitTeachingFlight(row,out)
+    if(row.kind==='tianhe-flight')fitArchivesFlight(row,out)
     if(row.kind==='land'&&!row.layer)this.layers?.roadbed?.land(row.key,out)
     if(this.layers?.openings?.pages.has(row.key))return this.layers.openings.physical(row.key,out)
     const points=this.layers?.cuts?.physical(row.key,out)??out

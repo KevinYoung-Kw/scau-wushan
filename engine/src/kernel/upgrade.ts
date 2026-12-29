@@ -16,7 +16,8 @@ import {seatingFoot} from './seatingUpgrade'
 import {entryKerb} from '../content/entryKerb'
 import {onCoping} from './copingFoot'
 import {onCourtEdge} from './courtFoot'
-import {huashanCourtFoot} from './huashanCourtRecovery'
+import {huashanCourtFoot,huashanCourtFooting} from './huashanCourtRecovery'
+import {libraryArrival,libraryBlocked} from './libraryLanding'
 import {enclosedArrival,revisedRoof} from './fiveRecovery'
 import {archFoot,archShoulder} from './archUpgrade'
 import {yuquanFloor,yuquanFoot,yuquanTyres,yuquanBall,yuquanShoulder} from './yuquanUpgrade'
@@ -740,10 +741,11 @@ export function recoverApron(w:World,prior?:Save){
   if(a.riding)return prior||a.stance?undefined:recoverRider(w,s,a.riding)
   const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
   const court=huashanCourtFoot(w,held)
+  const library=libraryArrival(w,a.p,held)
   const ignore=['player',...held]
-  const hit=!court&&w.defs.has('district.house15')&&p.support(a.p,.06,.09,ignore)
+  const hit=!court&&!library&&w.defs.has('district.house15')&&p.support(a.p,.06,.09,ignore)
   const site=hit&&Math.abs(hit.y-a.p[1])<.05&&enclosedArrival(w,a.p,hit)
-  let foot=court
+  let foot=court??library
   if(site){
     const at=w.landing(site).p
     p.ensure(at)
@@ -771,9 +773,15 @@ export function recoverApron(w:World,prior?:Save){
     if(p.blocked(target,p.object(id).collider(0).shape,['player',...held],o.q))return
     o.p=target;moved.set(id,target)
   }
-  if(dist(a.p,copy.state.lastSafe.p)<.03)copy.state.lastSafe.p=[...foot]
+  // The last safe point can lag a few steps behind a player who walked
+  // on the buried court shell. Repair it before the next periodic sample.
+  const safe=copy.state.lastSafe
+  if(dist(a.p,safe.p)<.03||
+    court&&huashanCourtFooting(p.support(safe.p,.03,.03,ignore))||
+    library&&libraryBlocked(w,safe.p,p.support(safe.p,.03,.03,ignore)))
+    safe.p=[...foot]
   const back=copy.state.actor.returnPoint
-  if((court||site)&&back&&dist(a.p,back.p)<.03)back.p=[...foot]
+  if((court||library||site)&&back&&dist(a.p,back.p)<.03)back.p=[...foot]
   copy.state.actor.p=foot
   refreshZones(w,copy.state,moved)
   return copy

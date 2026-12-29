@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
 import type {World} from '../kernel/world'
+import {libraryArrival} from '../kernel/libraryLanding'
 import {plane,wave} from '../kernel/math'
 import {seasons} from '../systems/weather'
 
@@ -59,8 +60,9 @@ export function enterWorld(w:World,fragment:string){
           const floor=p.support(foot,1.25,1.25)
           if(!floor)continue
           foot[1]=floor.y+.016
-          if(!p.canStand(foot))continue
-          const result=w.run({type:'visit',p:foot,yaw,pitch:-.08})
+          const at=libraryArrival(w,foot,[])??foot
+          if(!p.canStand(at))continue
+          const result=w.run({type:'visit',p:at,yaw,pitch:-.08})
           if(result.some(e=>e.type==='actor.travelled'))return
         }
       }
