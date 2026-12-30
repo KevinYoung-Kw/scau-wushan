@@ -86,6 +86,8 @@ test('command / precompile instanced campus paint without adding scene objects',
 
 test('command / march orders, replay checkpoints and the seat record',()=>{
   load('../command/src/verifyDesk15.cjs')
+  load('../command/src/verifyShortReturn15.cjs')
+  load('../command/src/verifyCornerExit15.cjs')
   load('../command/src/verifyMarchWatch15.cjs')
   load('../command/src/verifyAdmission15.cjs')
   load('../command/src/verifyResume15.cjs')

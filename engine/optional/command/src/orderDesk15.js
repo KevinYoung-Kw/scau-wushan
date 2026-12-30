@@ -6,6 +6,7 @@ import {equipment} from './sim.js';
 import {roster,rollcall,situation,unitSummary} from './hierarchy15.js';
 import {boundsFor,LETTERS} from './battlefield.js';
 import {maxLegs} from './marchOrders15.js';
+import {alternate15,roadAhead} from './alternate15.js';
 import './orderDesk15.css';
 
 const safe=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
@@ -112,6 +113,7 @@ export function orderDesk(g,P,{modal,close,choose,issue,allowed,toast}){
    (s.battle?btn('sector','交给战区协同'):btn('hold','就地驻守'))+'</div>'+
    '<div class="tow15"><strong>行军令</strong><small id="count15"></small>'+btn('pause','暂停行军','title="只让本次选择的队伍暂停余程，不改变全局时间"')+btn('resume','续行')+'</div>'+
    '<button id="reserveMarch15" data-do="later" type="button" aria-pressed="false" hidden></button>'+
+   btn('detour','前方有车 · 试算绕行','id="detour15" hidden title="仅在草稿中插入中间站，签发后执行"')+
    '<div id="legs15"></div><div class="tow15">'+btn('undo','撤销修改')+btn('clear','清空草稿')+btn('cancel','撤销现令')+'</div></div>'+
    '<div class="atlas15"><div class="tow15">'+btn('move','机动')+btn('push','推进')+'<small>点图设站</small>'+btn('out','－','aria-label="缩小"')+btn('in','＋','aria-label="拉近"')+'</div>'+
    '<div id="routeMap15"><img alt=""><svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-label="己方当前位置与拟定行军顺序"></svg></div>'+
@@ -131,6 +133,8 @@ export function orderDesk(g,P,{modal,close,choose,issue,allowed,toast}){
    const pending=later.filter(u=>u.later15).length;
    const reserve=$('reserveMarch15');
    reserve.hidden=!later.length;
+   const vehicle=units.length===1&&now.length===1&&now[0];
+   find('detour').hidden=!vehicle||!roadAhead(s,vehicle);
    reserve.setAttribute('aria-pressed',String(following));
    reserve.textContent=(following?'✓ 签发时包含':'仅在场 · 点此包含')+'后续 '+later.length+' 队'+(pending?'（已有令 '+pending+' 队）':'');
    reserve.title='开启后，后续梯队在原定时间和入口接收本令。关闭时只改派在场分队，后续梯队原令保留。';
@@ -189,6 +193,18 @@ export function orderDesk(g,P,{modal,close,choose,issue,allowed,toast}){
    }
    if(id==='undo'&&history.length){steps=history.pop();selected=-1;armed='';return update()}
    if(id==='clear')return amend(()=>{steps=[]});
+   if(id==='detour'){
+    const vehicle=units[0];
+    if(units.length!==1||!vehicle||steps.length>=maxLegs)return msg('最多八站，先为绕行留出一站。');
+    const alt=alternate15(P,s,vehicle,equipment,steps[0]);
+    if(!alt.via)return msg(alt.why);
+    amend(()=>{
+     if(!steps.length)steps.push({x:alt.goal[0],z:alt.goal[1],mode:vehicle.mode,formation:g.formation});
+     steps.unshift({x:alt.via[0],z:alt.via[1],mode:'move',formation:g.formation});
+     view={x:(vehicle.x+alt.goal[0])*.5,z:(vehicle.z+alt.goal[1])*.5,zoom:16}
+    });
+    return msg('绕行草稿 · 约 '+Math.round(alt.total)+' 米。签发后改为手动行军，路况可能变化。')
+   }
    if(id==='move'||id==='push'){preview=id;return update(id==='push'?'推进途中遇敌交战。点图添加站点。':'机动优先抵达目的地。点图添加站点。')}
    if(id==='point')return append(s.zones[+b.dataset.zone]);
    if(id==='in'||id==='out'){

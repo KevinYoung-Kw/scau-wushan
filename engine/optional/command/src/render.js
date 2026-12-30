@@ -30,7 +30,7 @@ export function createField(view,P,{session,horizon}={}){
  const saved={aspect:view.camera.aspect,far:view.camera.far,fov:view.camera.fov,focus:view.commandFocus,witness:view.witness};
  if(session){view.camera.far=Math.max(405,saved.far);view.camera.updateProjectionMatrix()}
  const sc=view.scene,cam=view.camera,ray=new T.Raycaster();
- const aircraft=airRenderer(sc,cam),drops=makeDropFX(sc);
+ const aircraft=airRenderer(sc,cam),drops=makeDropFX(sc,P);
  const rig={flight:-1,x:-669,z:-131,d:12.6,desired:12.6,angle:2.055,tilt:.195,follow:1,tracking:true};
  const zoom={velocity:0,point:null},move=createCameraMove(rig),orbit={rate:0};
  let floorY,boom=1,followed=-1,resetLens=true;
@@ -226,7 +226,7 @@ export function createField(view,P,{session,horizon}={}){
   const span=d*boom,clearance=Math.min(8.6,1.32+span*(selected?.k===2?.195:.155))*(1-smooth(42,78,d));
   view.commandFocus=forward&&!forward.dead?[forward.x,P.height(forward.x,forward.z),forward.z,0]:[x,h,z,clearance];
   if(plane)view.commandFocus=[x,P.height(x,z),z,0];
-  drops.draw(s,plane);
+  drops.draw(s,plane,game.cinema,d);
   aircraft.draw(lab?null:[...(s.air||[]),...(s.sky||[])],s.time,eye,game.quality);
   crowd.draw(s,eye,dt,reset,game.quality==='low',shown,aim,{fov,aspect,far:cam.far,muzzle:fx.muzzle,team:game.team,lab:game.lab});
   for(let u of s.u){

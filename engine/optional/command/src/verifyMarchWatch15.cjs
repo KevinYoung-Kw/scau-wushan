@@ -62,4 +62,41 @@ for(let j=0;j<=17;j++){
  const notes=watch.observe(state,0)
  assert.equal(notes.length,j<15?0:1)
 }
+// A vehicle backing and returning 4 m at the same bend never trips the
+// narrow stationary test. A public, nearby friendly can explain the delay.
+const {roadAhead,alternate15}=require('./alternate15.js');
+{
+ const setup=j=>{
+  const row=frame(j,{k:1,x:j%4<2?20:16,z:4,v:0,path:[[70,4]]});
+  row.u.push({i:2,k:0,x:29,z:4,v:0,engage:1,t:0});
+  return row
+ };
+ watch.clear();
+ for(let i=0;i<20;i++)assert.deepEqual(watch.observe(setup(i),0),[]);
+ const s=setup(20),u=s.u[0],lead=s.u[2];
+ const notices=watch.observe(s,0);
+ assert.equal(notices.length,1);assert.equal(notices[0].elapsed,20);
+ assert.equal(notices[0].reason,'前方友车交战');
+ assert.equal(notices[0].span,7);assert.equal(roadAhead(s,u),lead);
+ const eq=[{r:1.4,length:7},{r:1.65,length:9}];
+ const P={bounds:[0,0,300,400],clear:()=>true,segment:()=>true,
+   route(x,z,X,Z,r,opts){
+    assert(opts.localOnly&&opts.blocked.has(29+4*301)&&!opts.blocked.has(20+4*301));
+    return [[20,24],[70,24],[70,4]]
+   }};
+ const snapshot=JSON.stringify(s);
+ const out=alternate15(P,s,u,eq);
+ assert.deepEqual(out.via,[20,24]);assert.equal(out.total,90);
+ assert.equal(JSON.stringify(s),snapshot);
+ for(const patch of [{route:()=>null},{segment:()=>false},{clear:()=>false},
+   {route:()=>[[20,83],[70,4]]},{route:()=>[[70,4]]}]){
+  assert(!alternate15({...P,...patch},s,u,eq).via)
+ }
+ for(const patch of [{t:1},{out:true},{dead:1},{hidden:true},{k:2},{v:4},{x:10},{z:20}]){
+  const input={...s,u:[u,{...lead,...patch}]};
+  assert.equal(roadAhead(input,u),undefined);
+  assert(!alternate15(P,input,u,eq).via)
+ }
+ assert.equal(watch.observe(frame(21,{x:30,z:4,k:1}),0).length,0)
+}
 console.log('Roster and local march observations OK')

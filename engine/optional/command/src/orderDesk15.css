@@ -69,7 +69,8 @@
 }
 
 #modal #reserveMarch15:not([hidden]){text-align:left;font-size:12px;min-height:32px;width:100%;line-height:1.35}
-#modal #reserveMarch15[hidden]{display:none!important}
+#modal #reserveMarch15[hidden],#modal #detour15[hidden]{display:none!important}
+#modal #detour15:not([hidden]){width:100%;min-height:34px;text-align:left;color:#ffdf9e;border-color:#ab8953;font-size:12px}
 #modal .chainPlate15 #notice15{max-width:min(70%,68ch)}
 @media(min-width:961px) and (min-height:660px){
  #summary15 .state15{height:44px;align-content:start;row-gap:4px}

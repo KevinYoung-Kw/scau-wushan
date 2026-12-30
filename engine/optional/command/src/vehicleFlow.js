@@ -130,6 +130,7 @@ export function vehicleFlow(P,nav,equipment){
    if(queues.has(u)||a.kind==='follow')watchQueue(s,a,queues);
    if(a.relief)a.relief.memory=memory;
    if(u.v<.5&&onMarch(s,u))a.march=s.zones[s.tasks[u.i].zone];
+   if(a.kind==='follow'&&u.v<.5&&other.engage>=0&&onMarch(s,u,true))a.postTurn=s.tasks[u.i].post;
    if(!other||a.cap>.9||u.v>1.1){
     history.by=-1;
     continue
@@ -238,14 +239,14 @@ function clearPivot(s,u,h){
 
 // Keep local traffic adjustments out of close support positions and
 // explicitly issued or queued orders.
-function onMarch(s,u){
+function onMarch(s,u,local=false){
  const task=s.tasks?.[u.i],zone=s.zones?.[task?.zone];
  return s.battle&&zone&&task?.autoSector===true&&task.kind==='zone'&&!task.duty&&
   task.held==null&&task.handoff==null&&u.mode==='push'&&u.path.length&&u.sup<35&&
   !u.dead&&!u.hidden&&!u.out&&!u.pending&&!u.routeFailed&&!u.retryOrder&&!u.lostLinkAt&&
   u.lock<0&&u.contact<0&&!(u.contactAt>s.time||u.brakeUntil>s.time)&&
   !u.serial15&&!u.march15&&!u.paused15&&delegated(s,u)&&
-  sq(u.x-zone.x,u.z-zone.z)>100**2
+  sq(u.x-zone.x,u.z-zone.z)>(local?(s.rules?.radius??32)+8:100)**2
 }
 
 // A delegated convoy on a long transfer can encounter a failed shooter

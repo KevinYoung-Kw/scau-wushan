@@ -4,7 +4,7 @@ import {divert,trafficState,restoreTraffic} from './footTraffic.js';
 import {sightState,restoreSight} from './visibility.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
-import {freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
+import {leaveBend,freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
 // World-space positions in the original Five Hills scene. Four-unit platoons
@@ -432,6 +432,9 @@ export function deployment(P,equipment){
    return true
   }
   const blocker=obstructionAt(nx,nz);
+  if(!fixed&&!reverse&&traffic?.postTurn&&traffic.other!==blocker&&blocker?.t===u.t&&
+     blocker.k!==2&&blocker.engage>=0&&u.engage<0&&
+     leaveBend(P,nav,traffic,blocker,all,equipment,nav.active(u)?.end||u.path.at(-1),hull,damage,overlap,retreated.get(u.path)||0))return true;
   // A flank can catch a turning follower outside the forward forecast.
   // Request room from the actual friendly obstruction, without issuing an order.
   if(!fixed&&traffic?.march&&!reverse&&blocker?.t===u.t&&blocker.k!==2&&blocker.engage>=0&&u.wait>=.45){

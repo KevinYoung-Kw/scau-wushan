@@ -121,7 +121,9 @@ export function journal(g,{choose,wide}){
    }
    if(urgent.children[i]!==row)urgent.insertBefore(row,urgent.children[i]||null);
    row.children[1].textContent=clock(a.elapsed);
-   row.lastChild.textContent=a.reason+' · 标记移动不足 2 米';used.add(row)
+   row.lastChild.textContent=a.traffic?a.reason+' · 可在令簿试算绕行':a.reason+' · 标记移动不足 2 米';
+   row.title=a.traffic?'标记持续在 '+a.span+' 米内。点此选中，再打开建制与令簿（F6），预览绕行草稿。':'';
+   used.add(row)
   }
   for(const child of Array.from(urgent.children))if(!used.has(child))child.remove();
   if(!seen.length){

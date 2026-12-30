@@ -121,7 +121,41 @@ function checkSeeks(){
   assert.deepEqual(restored.marks,middle.marks);
   assert.deepEqual(events,before);
 }
+function warningCheck(T){
+ const {makeDropFX}=require('./dropFX.js');
+ const scene=new T.Scene();
+ let reads=0;
+ const fx=makeDropFX(scene,{height(x,z){reads++;return P.height(x,z)}});
+ const raids=[{t:0,end:[2,7,0],start:[-12,75,2],at:1,until:6},{t:1,end:[-2,3,0],at:2,until:7}];
+ const s={time:3,raids,rules:{radius:32}};
+ const craft={k:2,t:0};
+ fx.draw(s,craft,false,18);
+ const [payload,a,b]=scene.children;
+ assert(a.visible&&b.visible&&payload.visible);
+ const v=a.geometry.attributes.position,w=b.geometry.attributes.position;
+ assert.notEqual(v,w);
+ for(let i=0;i<v.count;i++){
+  const x=v.getX(i),z=v.getZ(i);
+  assert(Math.abs(v.getY(i)-P.height(x,z)-.092)<1e-5);
+  assert(Math.abs(Math.hypot(x-2,z)-(i%2?31.72:32))<1e-5)
+ }
+ assert(Math.abs(w.getX(0)-30)<1e-5);
+ const warm=reads;
+ s.time=4;fx.draw(s,craft,false,20);
+ assert.equal(reads,warm,'no resampling for an unchanged warning');
+ fx.draw(s,craft,true,20);
+ assert(!a.visible&&!b.visible&&payload.visible);
+ s.time=6;fx.draw(s,craft,false,18);
+ assert(!payload.visible&&a.visible&&b.visible);
+ assert(Math.abs(v.getX(0)-2.8)<1e-5);
+ s.time=9;fx.draw(s,craft);
+ assert(!a.visible&&!b.visible&&!payload.visible);
+ s.time=3;fx.draw(s,craft);
+ assert(Math.abs(v.getX(0)-34)<1e-5);
+ fx.dispose();assert.equal(scene.children.length,0)
+}
 function renderCheck(T){
+  warningCheck(T);
   const scene=new T.Scene(),witness={eye:[-10,4,-9],target:[0,2,5]},view={scene,witness};
   const draw=makeFX(view,P),tank=makeUnit(1,0,1);
   const mist=scene.children.find(m=>m.name==='Field / dust').geometry;

@@ -91,6 +91,19 @@ export function shareLane(P,u,m,now,ctx){
      (m.x-u.x)*nx+(m.z-u.z)*nz>12)search([1.65,1.9],[-.85,-1.3,-1.7],false,[sign]);
   if(best)best.givingWay=true
  }
+ // A post beside a bend can block the same short return leg while
+ // the walker repeatedly reaches the previous corner. Allow the
+ // guard one connected step toward its marker after failed passes.
+ if(!best&&!lead.rim&&!lead.pocket&&wait&&now-wait.since>=4&&now-wait.last<.6&&
+    m.yieldAfter>now-3&&m.post.until<now-15&&q.rejoining&&q.returnPath?.[1]&&
+    !q.stepAside&&!q.threat&&!q.role&&!q.crawling&&!q.work&&!q.help&&!q.runner&&
+    q.tight&&m.tight&&Math.abs(w)<.55&&sq(q.x-m.x,q.z-m.z)<1.4**2&&
+    sq(q.tx-q.x,q.tz-q.z)<3.75**2&&!u.path.length&&!u.pending&&!u.jobSite&&!u.infil&&
+    u.stance==='assault'&&u.mode==='hold'&&!u.safe&&!u.occupying&&!u.heldBack&&u.claimZone<0&&
+    (u.x-m.x)*nx+(u.z-m.z)*nz>5&&!P.segment(m.x,m.z,u.x,u.z,.32)){
+  search([1.2,.9,.65],[1.6,2.1,2.6],false);
+  if(best){best.givingWay=true;best.settleAt=now+1.65}
+ }
  m.yieldAfter=now+(best?8:1.6);
  if(best){
   m.post=best;m.tx=best.x;m.tz=best.z;

@@ -583,3 +583,54 @@ export function freePocket(P,nav,a,all,equipment,hull,damage){
   }
  }
 }
+
+// A stopped flank can sit just beyond the driver's short centre line.
+// After two failed reverses, check a different street to this same post.
+export function leaveBend(P,nav,a,other,all,equipment,end,hull,damage,overlap,backs){
+ const {u,m,history:h,now,postTurn:post}=a;
+ if(!post||other.v>.15||!P.bounds||!P.route||end!==u.path.at(-1)||
+    end[0]!==post.x||end[1]!==post.z||h.corner&&u.path.includes(h.corner))return false;
+ const d=Math.hypot(u.x-end[0],u.z-end[1]);
+ if(d<18||d>=60||h.exitTried)return false;
+ let q=h.caught;
+ if(!q||q.by!==other.i||q.life!==other.entryAt||Math.hypot(other.x-q.x,other.z-q.z)>1||
+    Math.hypot(u.x-q.ux,u.z-q.uz)>2){
+  h.caught={by:other.i,life:other.entryAt,x:other.x,z:other.z,ux:u.x,uz:u.z,at:now};return false
+ }
+ if(backs<2||now-q.at<10||!nav.local(all))return false;
+ h.exitTried=true;
+ const [x0,z0,x1]=P.bounds,w=x1-x0+1,near=[];
+ for(const v of all){
+  if(!v||v===u||v.t!==u.t||v.k===2||v.dead||v.out||v.hidden)continue;
+  const gap=Math.hypot(u.x-v.x,u.z-v.z);
+  if(gap>d+34)continue;
+  const o=equipment[v.k],r=Math.min(gap-.8,Math.hypot(o.r,o.length*.5)+m.r+.75);
+  near.push({v,r2:r*r})
+ }
+ const xMin=Math.min(u.x,end[0])-12,xMax=Math.max(u.x,end[0])+12;
+ const zMin=Math.min(u.z,end[1])-12,zMax=Math.max(u.z,end[1])+12;
+ const blocked={has:k=>{
+  const x=x0+k%w,z=z0+(k/w|0);
+  return x<xMin||x>xMax||z<zMin||z>zMax||near.some(({v,r2})=>(v.x-x)**2+(v.z-z)**2<r2)
+ }};
+ const path=P.route(u.x,u.z,...end,m.r,{blocked,localBudget:4200,localOnly:true});
+ if(!path?.length||path.length>14||Math.hypot(path.at(-1)[0]-end[0],path.at(-1)[1]-end[1])>.72)return false;
+ path[path.length-1]=end;
+ const len=points=>{
+  let x=u.x,z=u.z,sum=0;
+  for(const [a,b] of points){sum+=Math.hypot(a-x,b-z);x=a;z=b}
+  return sum
+ };
+ // Leave room to pivot without leaning on the crew at the junction.
+ const step=m.r*.85;
+ path.unshift([u.x-step*Math.sin(u.yaw),u.z-step*Math.cos(u.yaw)]);
+ // Refuse a new detour if it adds distance or leaves this neighbourhood.
+ if(len(path)>Math.min(96,d*1.65+6,len(u.path))||
+    path.some(p=>Math.hypot(p[0]-end[0],p[1]-end[1])>d+2))return false;
+ const clear=(x,z,y,m,D)=>hull(x,z,y,m,D)&&!near.some(({v})=>overlap(x,z,y,m,v)>0);
+ if(!follow(P,m,limited(clear,720),damage,u,path))return false;
+ u.path.splice(0,u.path.length-1,...path.slice(0,-1));
+ h.corner=end;h.clearBy=now+18;h.branchAfter=now+24;
+ u.v=u.wait=0;u.waitLine=now+5;
+ return true
+}

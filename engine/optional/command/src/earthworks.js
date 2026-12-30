@@ -85,7 +85,16 @@ export function layered(base){
   if(!base.segment(x,z,X,Z,r))return false;
   for(const b of subset(x,z,Math.max(Math.abs(X-x),Math.abs(Z-z))+r)){
    if(Math.abs(x-b.x)>b.dx+r+Math.abs(X-x)||Math.abs(z-b.z)>b.dz+r+Math.abs(Z-z))continue;
-   if(clip(b,x,b.y,z,X,b.y,Z,r))return false
+   const hit=clip(b,x,b.y,z,X,b.y,Z,r);
+   if(!hit)continue;
+   // Construction checks a circular footprint. A finished corner may
+   // contain a clear walker in the square margin of this slab test.
+   // Only that walker may leave. Both signed clearances must stay
+   // nondecreasing for the entire straight step. Check every other slab.
+   if(r!==.32||!b.built||hit.q!==0||x===X&&z===Z)return false;
+   const dx=x-b.x,dz=z-b.z;
+   if(Math.abs(dx)<=b.dx||Math.abs(dz)<=b.dz||
+      (X-x)*dx<0||(Z-z)*dz<0||!P.clear(x,z,r))return false
   }
   return true
  };
