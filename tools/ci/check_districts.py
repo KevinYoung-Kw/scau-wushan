@@ -22,7 +22,8 @@ EXTRA_TESTS = {
     "huashan": ("precinct/check.py", "film_routes/test_boulevard.py"),
     "center": ("library_test.py", "lakeside_test.py", "gymnasium_test.py", "archives_test.py"),
     "south": ("huarui_test.py", "ruting_test.py", "linfeng_test.py"),
-    "qilin_south": ("dorm32_test.py", "dorm35_test.py", "dorm36_test.py"),
+    "qilin_south": ("dorm32_test.py", "dorm35_test.py", "dorm36_test.py",
+                    "px_115_gate/test_config.py"),
     "taishan": ("shop_test.py", "zhiyuan_test.py", "piaoxiang_north_gate/test_config.py"),
     "yanshan": ("check.py", "tianhe_archives/check.py", "dorm8_test.py"),
 }
@@ -36,7 +37,8 @@ FACADE_DEPENDENCIES = ("south", "center", "taishan", "qilin_south")
 # 已由区内注册入口覆盖的嵌套目录；其余嵌套目录按未覆盖处理。
 # taishan/shop_super62 只被 shop_verify.py / facade78/assemble.py 的 Blender 调用读取，
 # shop_test.py 不读它，故不能算已覆盖。
-NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62",
+NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13", "qilin_south/px_115_gate",
+                 "taishan/shop_super62",
                  "taishan/maker18", "taishan/eastpool", "taishan/express",
                  "taishan/weststand", "taishan/northfield", "taishan/piaoxiang_north_gate",
                  "taishan/zijing_east", "yanshan/hospital")

@@ -239,10 +239,11 @@ class DistrictChecks(unittest.TestCase):
     def test_all_reports_manual_modules_without_uncovered(self):
         out, values = self.outputs("--all", GITHUB_EVENT_NAME="workflow_dispatch")
         self.assertEqual(json.loads(values["manual"]),
-                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/eastpool",
-                          "taishan/express", "taishan/maker18", "taishan/northfield",
-                          "taishan/piaoxiang_north_gate", "taishan/shop_super62",
-                          "taishan/weststand", "taishan/zijing_east", "yanshan/hospital"])
+                         ["history/jiaosan", "huashan/dorm_12_13", "qilin_south/px_115_gate",
+                          "taishan/eastpool", "taishan/express", "taishan/maker18",
+                          "taishan/northfield", "taishan/piaoxiang_north_gate",
+                          "taishan/shop_super62", "taishan/weststand",
+                          "taishan/zijing_east", "yanshan/hospital"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
