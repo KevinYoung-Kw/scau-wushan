@@ -1,0 +1,1408 @@
+{
+  "schema_version": 2,
+  "edit_version": 2,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-piaoxiang-s2n-01",
+  "title": "2026-12-26 · 泰山→启林南 · 飘香路自南向北单程",
+  "captured_month": "2026-12",
+  "duration_sec": 341.4,
+  "districts": [
+    "taishan",
+    "qilin_south"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；Part 1（0.0–178.0s）打卡点依据泰山宿舍区紫荆路路口、东口铁门、东北门非机动车道闸及校外大丰路茶叶研究所与丰园中路路牌对齐底图路网，供 snap_route.py 确定性连线生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        1024.0,
+        -483.7
+      ],
+      "label": "泰山紫荆路东行起点（13栋北侧）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "泰山生活区紫荆路双向沥青路，黄虚中线配红砖人行道及刷白行道树，右侧为13栋底层商铺，左前可见17栋粉色店招。"
+    },
+    {
+      "t_sec": 3.7,
+      "xy": [
+        1040.8,
+        -483.7
+      ]
+    },
+    {
+      "t_sec": 7.0,
+      "xy": [
+        1057.6,
+        -483.6
+      ],
+      "label": "紫荆路与泰山公寓四路口斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧支路泰山公寓四路配斑马线及绿底路牌杆，左侧17栋底层粉色门面立面清晰，前方右侧衔接16栋长立面。"
+    },
+    {
+      "t_sec": 9.6,
+      "xy": [
+        1073.3,
+        -483.6
+      ]
+    },
+    {
+      "t_sec": 12.1,
+      "xy": [
+        1089.1,
+        -483.6
+      ]
+    },
+    {
+      "t_sec": 14.6,
+      "xy": [
+        1104.8,
+        -483.6
+      ]
+    },
+    {
+      "t_sec": 17.0,
+      "xy": [
+        1120.5,
+        -483.6
+      ],
+      "label": "紫荆路16栋北侧近岗亭段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧17栋尽端转为黑色铁丝围网及深灰岗亭，右侧16栋蓝白瓷砖外立面与成排空调外机连续延伸。"
+    },
+    {
+      "t_sec": 20.0,
+      "xy": [
+        1136.3,
+        -483.6
+      ]
+    },
+    {
+      "t_sec": 23.0,
+      "xy": [
+        1152.0,
+        -483.5
+      ],
+      "label": "泰山生活区东口黑色铁艺伸缩门",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过左侧深灰岗亭与路中蓝底禁入提示牌，穿越黑色铁艺伸缩门驶出泰山宿舍沥青主路，正前方可见温室大棚。"
+    },
+    {
+      "t_sec": 25.0,
+      "xy": [
+        1160.2,
+        -483.5
+      ],
+      "label": "过铁门左转入泰山东侧水泥通道",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过门后左转进入宽阔混凝土直道，路面由沥青切换为分缝水泥，右侧紧邻刷白树干与成排农业温室大棚。"
+    },
+    {
+      "t_sec": 28.6,
+      "xy": [
+        1176.1,
+        -476.6
+      ]
+    },
+    {
+      "t_sec": 32.3,
+      "xy": [
+        1193.2,
+        -469.2
+      ]
+    },
+    {
+      "t_sec": 35.6,
+      "xy": [
+        1210.3,
+        -461.8
+      ]
+    },
+    {
+      "t_sec": 39.0,
+      "xy": [
+        1227.4,
+        -454.3
+      ],
+      "label": "泰山东侧水泥道21至22栋外侧直段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "直行水泥道两侧高大刷白行道树成排成荫，左侧为高黑网围栏、车棚及21至22栋宿舍，右侧为矮墙外连片大棚。"
+    },
+    {
+      "t_sec": 43.1,
+      "xy": [
+        1244.7,
+        -446.8
+      ]
+    },
+    {
+      "t_sec": 46.6,
+      "xy": [
+        1261.9,
+        -439.3
+      ]
+    },
+    {
+      "t_sec": 51.0,
+      "xy": [
+        1279.2,
+        -431.8
+      ],
+      "label": "泰山东侧水泥道22至23栋外侧直段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "继续沿水泥直道东北向骑行，左侧围网内连排钢架非机动车棚紧贴绿荫，右侧土坡砖墙外仍为大型弧顶温室大棚。"
+    },
+    {
+      "t_sec": 54.0,
+      "xy": [
+        1295.7,
+        -424.6
+      ]
+    },
+    {
+      "t_sec": 57.2,
+      "xy": [
+        1312.2,
+        -417.5
+      ]
+    },
+    {
+      "t_sec": 61.0,
+      "xy": [
+        1328.7,
+        -410.3
+      ],
+      "label": "泰山东侧水泥道23栋外侧铁门段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧黑色围网出现黑铁门开口，后方转为茂密绿树；右侧温室大棚结束并过渡为白色平房与农科设施区。"
+    },
+    {
+      "t_sec": 63.7,
+      "xy": [
+        1340.9,
+        -405.0
+      ]
+    },
+    {
+      "t_sec": 66.1,
+      "xy": [
+        1353.2,
+        -399.6
+      ]
+    },
+    {
+      "t_sec": 69.0,
+      "xy": [
+        1366.6,
+        -393.8
+      ]
+    },
+    {
+      "t_sec": 71.8,
+      "xy": [
+        1379.9,
+        -388.0
+      ]
+    },
+    {
+      "t_sec": 75.6,
+      "xy": [
+        1393.2,
+        -382.2
+      ],
+      "label": "泰山东侧通道尽端左转弯口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过右侧蓝色彩钢围挡与白房后路面左弯，前方转入带双黄线的出校门通道，右侧见绿围挡堆物及保洁三轮车。"
+    },
+    {
+      "t_sec": 78.6,
+      "xy": [
+        1393.1,
+        -367.1
+      ]
+    },
+    {
+      "t_sec": 81.0,
+      "xy": [
+        1393.0,
+        -352.0
+      ],
+      "label": "泰山东北门非机动车道出口入口处",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧见银色圆顶岗亭及白色水马阻隔机动车道，右侧由红色水马、反光柱与蓝底“出口 非机动车道”牌引导进入窄道。"
+    },
+    {
+      "t_sec": 82.2,
+      "xy": [
+        1393.0,
+        -348.8
+      ]
+    },
+    {
+      "t_sec": 87.0,
+      "xy": [
+        1393.0,
+        -337.8
+      ],
+      "t_end_sec": 95.0,
+      "label": "非机动车道自动道闸停顿等候",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶入白铁护栏与红水马夹持的非机动窄道并在黄箱红白杆道闸前停车等候前车通行及道闸再次抬杆，历时约8秒。"
+    },
+    {
+      "t_sec": 100.2,
+      "xy": [
+        1392.9,
+        -324.4
+      ]
+    },
+    {
+      "t_sec": 101.0,
+      "xy": [
+        1393.1,
+        -321.8
+      ],
+      "label": "泰山东北出口不锈钢外大门",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过道闸后沿短弯道前行并穿出敞开的不锈钢铁艺外大门，门外左侧见绿皮围挡与横向大丰路。"
+    },
+    {
+      "t_sec": 103.0,
+      "xy": [
+        1393.4,
+        -317.3
+      ],
+      "label": "出校门接驳大丰路向西北行",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶出外门后绕过左侧绿皮围挡并入校外水泥双向大丰路，左侧停放共享单车，右侧为白砖柱棕铁围墙与蕉林。"
+    },
+    {
+      "t_sec": 106.6,
+      "xy": [
+        1380.5,
+        -304.5
+      ]
+    },
+    {
+      "t_sec": 109.2,
+      "xy": [
+        1367.6,
+        -291.6
+      ]
+    },
+    {
+      "t_sec": 112.3,
+      "xy": [
+        1354.7,
+        -278.7
+      ]
+    },
+    {
+      "t_sec": 115.6,
+      "xy": [
+        1341.8,
+        -265.8
+      ]
+    },
+    {
+      "t_sec": 121.0,
+      "xy": [
+        1328.9,
+        -252.9
+      ],
+      "label": "大丰路南段直道（白砖铁栏围墙段）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿校外大丰路水泥路直行，左侧路边连续停放私家车且贴绿树围墙，右侧为红砖步道、白瓷砖柱棕铁围墙与农科园。"
+    },
+    {
+      "t_sec": 125.3,
+      "xy": [
+        1317.5,
+        -239.0
+      ]
+    },
+    {
+      "t_sec": 129.3,
+      "xy": [
+        1306.2,
+        -225.0
+      ]
+    },
+    {
+      "t_sec": 133.3,
+      "xy": [
+        1294.9,
+        -211.1
+      ]
+    },
+    {
+      "t_sec": 137.0,
+      "xy": [
+        1283.6,
+        -197.1
+      ],
+      "label": "大丰路广东省农科院茶叶研究所前",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过右侧铁门后正前方偏右清晰可见多层白楼与顶部“广东省农科院茶叶研究所”大字招牌，左侧停车带结束。"
+    },
+    {
+      "t_sec": 139.8,
+      "xy": [
+        1275.8,
+        -186.5
+      ]
+    },
+    {
+      "t_sec": 143.0,
+      "xy": [
+        1268.0,
+        -175.9
+      ],
+      "label": "茶叶研究所岭南白墙起点减速带",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过黑橙减速带，右侧紧贴灰瓦压顶、带透空花窗的岭南风格起伏白墙，左侧转为毛石墙基白柱黑铁栏杆围墙。"
+    },
+    {
+      "t_sec": 146.4,
+      "xy": [
+        1259.5,
+        -164.4
+      ]
+    },
+    {
+      "t_sec": 149.5,
+      "xy": [
+        1251.1,
+        -152.9
+      ]
+    },
+    {
+      "t_sec": 153.0,
+      "xy": [
+        1242.6,
+        -141.4
+      ],
+      "label": "大丰路与丰园中路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧岭南白墙结束并出现支路口与蓝底“丰园中路”路牌，左侧继续为毛石墙基白柱黑铁栏杆围墙与茂密行道树。"
+    },
+    {
+      "t_sec": 156.9,
+      "xy": [
+        1233.0,
+        -128.3
+      ]
+    },
+    {
+      "t_sec": 161.0,
+      "xy": [
+        1223.4,
+        -115.2
+      ],
+      "label": "大丰路与大丰一街岔口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过减速带抵达左侧支路大丰一街岔口，左上方围墙挂红底横幅且见红顶建筑，右侧转为树荫路缘。"
+    },
+    {
+      "t_sec": 163.9,
+      "xy": [
+        1216.0,
+        -103.7
+      ]
+    },
+    {
+      "t_sec": 166.6,
+      "xy": [
+        1208.7,
+        -92.2
+      ]
+    },
+    {
+      "t_sec": 169.0,
+      "xy": [
+        1201.3,
+        -80.7
+      ],
+      "label": "大丰路北段带刺丝围墙微左弯",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过164秒减速带及右侧铁门平房后路面微向左弯，右侧红砖步道旁为白砖柱带蛇腹刺丝围栏，远景初现高压铁塔。"
+    },
+    {
+      "t_sec": 172.5,
+      "xy": [
+        1189.5,
+        -68.5
+      ]
+    },
+    {
+      "t_sec": 175.9,
+      "xy": [
+        1177.7,
+        -56.3
+      ]
+    },
+    {
+      "t_sec": 179.0,
+      "xy": [
+        1165.9,
+        -44.1
+      ],
+      "label": "大丰路北段高压铁塔旁（Part 1 接缝止点）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿大丰路北段直行经右侧高大钢构高压输电铁塔与刺丝围栏，左侧仍为毛石墙基白柱黑铁围墙与高大竹林绿荫。"
+    },
+    {
+      "t_sec": 181.3,
+      "xy": [
+        1156.1,
+        -33.9
+      ]
+    },
+    {
+      "t_sec": 183.7,
+      "xy": [
+        1146.3,
+        -23.8
+      ]
+    },
+    {
+      "t_sec": 186.3,
+      "xy": [
+        1134.6,
+        -15.5
+      ]
+    },
+    {
+      "t_sec": 189.0,
+      "xy": [
+        1123.0,
+        -7.3
+      ],
+      "label": "飘香路与丰园西一路岔口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "刚过变电站北端禁停标志，右侧接入丰园西一路岔口，紧接绿色铁丝网围栏及名优水果种苗基地绿牌。"
+    },
+    {
+      "t_sec": 193.2,
+      "xy": [
+        1107.4,
+        3.8
+      ]
+    },
+    {
+      "t_sec": 197.5,
+      "xy": [
+        1091.8,
+        14.8
+      ]
+    },
+    {
+      "t_sec": 201.0,
+      "xy": [
+        1076.2,
+        25.9
+      ],
+      "label": "飘香路种苗基地外直道",
+      "certainty": "estimated",
+      "rating": "good",
+      "scenery_note": "过左侧园区铁门与减速带后进入平直水泥路，右侧石墩红砖道配绿丝网与白色棚房，左侧爬藤铁艺围墙。"
+    },
+    {
+      "t_sec": 205.1,
+      "xy": [
+        1060.5,
+        34.6
+      ]
+    },
+    {
+      "t_sec": 208.9,
+      "xy": [
+        1044.7,
+        43.3
+      ]
+    },
+    {
+      "t_sec": 212.6,
+      "xy": [
+        1029.0,
+        52.0
+      ]
+    },
+    {
+      "t_sec": 217.0,
+      "xy": [
+        1013.3,
+        60.7
+      ],
+      "label": "启林南路南口东侧（启林南门）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过路边共享单车停放区即达右侧黑色铁艺大校门，透过门内树冠可见启林南宿舍楼立面。"
+    },
+    {
+      "t_sec": 218.2,
+      "xy": [
+        1008.6,
+        62.9
+      ]
+    },
+    {
+      "t_sec": 219.0,
+      "xy": [
+        1005.5,
+        64.4
+      ],
+      "label": "启林南路南口西侧",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过启林南路大铁门西门柱，前方右侧紧贴围墙设置长排白色外卖柜与快递柜。"
+    },
+    {
+      "t_sec": 219.6,
+      "xy": [
+        1002.9,
+        65.1
+      ]
+    },
+    {
+      "t_sec": 223.5,
+      "xy": [
+        983.8,
+        70.4
+      ]
+    },
+    {
+      "t_sec": 227.2,
+      "xy": [
+        964.7,
+        75.6
+      ]
+    },
+    {
+      "t_sec": 231.0,
+      "xy": [
+        945.6,
+        80.8
+      ],
+      "label": "启林南小吃街南口缓弯",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过白色快递柜及蓝色棚摊后右缓弯过减速带，左侧高台挡墙上方出现连排红色招牌启林南小吃街。"
+    },
+    {
+      "t_sec": 234.0,
+      "xy": [
+        933.0,
+        89.0
+      ]
+    },
+    {
+      "t_sec": 236.3,
+      "xy": [
+        920.4,
+        97.2
+      ]
+    },
+    {
+      "t_sec": 238.9,
+      "xy": [
+        909.4,
+        107.3
+      ]
+    },
+    {
+      "t_sec": 241.8,
+      "xy": [
+        898.4,
+        117.5
+      ]
+    },
+    {
+      "t_sec": 245.0,
+      "xy": [
+        887.4,
+        127.7
+      ],
+      "label": "启林南外围直道中段",
+      "certainty": "estimated",
+      "rating": "good",
+      "scenery_note": "平直水泥路，左侧混凝土挡墙与黑铁护栏后为多层居民楼，右侧石基高铁艺校墙配黄黑警示柱与浓荫。"
+    },
+    {
+      "t_sec": 247.9,
+      "xy": [
+        875.7,
+        138.5
+      ]
+    },
+    {
+      "t_sec": 250.7,
+      "xy": [
+        864.1,
+        149.3
+      ]
+    },
+    {
+      "t_sec": 253.8,
+      "xy": [
+        852.4,
+        160.1
+      ]
+    },
+    {
+      "t_sec": 257.0,
+      "xy": [
+        840.7,
+        170.9
+      ],
+      "label": "飘香路北段西侧小路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "左侧遇坡顶门楼与粉红色弧形花墙小路口，右侧路边设绿色柜组，此后左侧转为较高毛石挡土墙。"
+    },
+    {
+      "t_sec": 260.4,
+      "xy": [
+        829.6,
+        182.0
+      ]
+    },
+    {
+      "t_sec": 263.4,
+      "xy": [
+        818.6,
+        193.1
+      ]
+    },
+    {
+      "t_sec": 266.5,
+      "xy": [
+        807.5,
+        204.1
+      ]
+    },
+    {
+      "t_sec": 269.5,
+      "xy": [
+        796.5,
+        215.2
+      ]
+    },
+    {
+      "t_sec": 273.0,
+      "xy": [
+        787.5,
+        227.3
+      ],
+      "label": "第五教学楼南侧T字口（左转西行）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "抵飘香路北端斑马线T字口，正对围挡后弧形浅灰立面与楼顶金色外国语学院大字，礼让横行车辆后左转西行。"
+    },
+    {
+      "t_sec": 277.6,
+      "xy": [
+        781.7,
+        235.7
+      ],
+      "label": "第五教学楼南侧沥青路西行起点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "完成左转驶入双黄线沥青主道西行车道，右侧铁皮围挡后可见第五教学楼弧形主体，前方远望高架桥。"
+    },
+    {
+      "t_sec": 281.7,
+      "xy": [
+        760.7,
+        235.8
+      ]
+    },
+    {
+      "t_sec": 286.1,
+      "xy": [
+        741.7,
+        236.0
+      ]
+    },
+    {
+      "t_sec": 289.3,
+      "xy": [
+        722.8,
+        236.1
+      ]
+    },
+    {
+      "t_sec": 293.0,
+      "xy": [
+        703.9,
+        236.2
+      ],
+      "label": "华南东侧路立交桥东引道",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿绿网围挡西行，右侧此前可见第五教学楼高柱廊侧翼、左侧围栏内有施工坑地，正前方逼近米黄色高架桥。"
+    },
+    {
+      "t_sec": 297.1,
+      "xy": [
+        685.0,
+        236.4
+      ]
+    },
+    {
+      "t_sec": 299.0,
+      "xy": [
+        675.6,
+        236.4
+      ],
+      "label": "下穿华南东侧路高架桥底",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "骑行穿行米黄色箱梁立交桥底，圆柱桥墩分列两侧，右侧连续绿网围挡，前方直望第二座灰色高架。"
+    },
+    {
+      "t_sec": 302.3,
+      "xy": [
+        658.4,
+        236.6
+      ]
+    },
+    {
+      "t_sec": 304.9,
+      "xy": [
+        641.1,
+        236.7
+      ]
+    },
+    {
+      "t_sec": 308.0,
+      "xy": [
+        623.9,
+        236.8
+      ]
+    },
+    {
+      "t_sec": 311.7,
+      "xy": [
+        606.7,
+        236.9
+      ]
+    },
+    {
+      "t_sec": 313.2,
+      "xy": [
+        601.7,
+        234.0
+      ]
+    },
+    {
+      "t_sec": 314.0,
+      "xy": [
+        599.1,
+        232.5
+      ],
+      "label": "华南快速高架东侧路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "直抵华南快速灰色高架桥东侧平交口，正前方可见桥墩旁石球隔离带与上坡混凝土非机动车道入口。"
+    },
+    {
+      "t_sec": 318.7,
+      "xy": [
+        589.8,
+        239.6
+      ]
+    },
+    {
+      "t_sec": 319.9,
+      "xy": [
+        585.5,
+        239.8
+      ]
+    },
+    {
+      "t_sec": 325.0,
+      "xy": [
+        566.4,
+        240.6
+      ],
+      "t_end_sec": 326.5,
+      "label": "华农东北门道闸（华南快速桥底）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿双黄箭头水泥坡道驶入高架桥底，经右侧银色保安亭与东北门黄色标识柱，在红白道闸前短暂减速通过。"
+    },
+    {
+      "t_sec": 329.0,
+      "xy": [
+        556.2,
+        241.0
+      ],
+      "label": "东北门入闸后工会驿站旁",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过东北门道闸后左侧为红色户外劳动者工会爱心驿站小屋，前方道路直指双孔混凝土下穿涵洞。"
+    },
+    {
+      "t_sec": 332.0,
+      "xy": [
+        544.5,
+        244.9
+      ],
+      "label": "华南快速下穿通道东侧坡道弯",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧立有蓝底禁止骑行牌与金属护栏，左侧石球弧线导流，迎面有厢式车驶出涵洞。"
+    },
+    {
+      "t_sec": 336.0,
+      "xy": [
+        535.5,
+        239.3
+      ],
+      "t_end_sec": 341.4,
+      "label": "华南快速下穿涵洞东口（终点停驻环拍）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "停驻在涵洞口斑马线东侧，正对双孔涵洞与右壁115周年彩绘墙，随后右转及回望东北门与华农停车牌收尾。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 25.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "TS-025",
+          "name": "泰山区学生宿舍13栋",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-029",
+          "name": "泰山区学生宿舍17栋",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-028",
+          "name": "泰山区学生宿舍16栋",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-030",
+          "name": "泰山区学生宿舍20栋",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "双向沥青路面配黄虚中线、白边线与双侧红砖人行道及刷白行道树；沿途经泰山公寓四路斑马线、13/16/17栋宿舍立面，东端设深灰岗亭与黑色铁艺伸缩门。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "双向沥青路面，黄色虚线中线与白色实线边线，两侧为红砖铺装人行道及立缘石。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 0.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "左侧17栋底层设粉色框架商铺门面，右侧13栋与16栋为蓝白瓷砖贴面多层学生宿舍。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 7.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧树池连续栽植高大阔叶行道树，下部树干统一刷白，树冠遮荫良好。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 11.1
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "东端左侧设深灰色保安岗亭与黑色铁丝高围网，路中设蓝底禁入提示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 21.0
+        },
+        {
+          "category": "entrance",
+          "detail": "泰山生活区东口设黑色金属伸缩门，过门后路面由沥青切换为水泥并左转北行。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 23.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "泰山生活区紫荆路东行至东口铁门"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 25.0,
+      "t_end": 75.6,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "TS-030",
+          "name": "泰山区学生宿舍20栋",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-031",
+          "name": "泰山区学生宿舍21栋",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-032",
+          "name": "泰山区学生宿舍22栋",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-033",
+          "name": "泰山区学生宿舍23栋",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "TS-034",
+          "name": "泰山区学生宿舍24栋",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "笔直分缝混凝土车行道，两侧密植刷白行道树；左侧为泰山宿舍区黑色铁丝高围网、连排车棚及一处黑铁门，右侧依次紧邻矮墙外农业温室大棚与白色平房。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "左侧全程设黑色高围网及网内钢架非机动车棚，右侧矮墙外为连片透光弧顶温室大棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 29.3
+        },
+        {
+          "category": "road_surface",
+          "detail": "宽幅分缝混凝土路面，无中线标线，路缘设混凝土平石与排水箅子。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 31.4
+        },
+        {
+          "category": "greenery",
+          "detail": "两侧树干刷白的高大行道树形成连续林荫隧道，右侧树下覆草本绿带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 44.9
+        },
+        {
+          "category": "entrance",
+          "detail": "左侧高围网在23栋外侧设黑色金属双开铁门开口。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 61.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "通道北段右侧出现蓝色彩钢板围挡紧贴白墙平房。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 68.8
+        }
+      ],
+      "review_status": "unverified",
+      "label": "泰山东侧水泥通道北行（20至24栋与农科温室间）"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 75.6,
+      "t_end": 103.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "通道左转北行接双黄线出校门段，左侧设银色岗亭与白色水马封闭机动车道，右侧以白铁护栏及红色水马隔出非机动车道出口，依次经黄箱红白杆道闸与不锈钢外大门出校。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "左转后转为双黄实线混凝土路面，出口前设黑黄橡胶减速带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 77.6
+        },
+        {
+          "category": "signage",
+          "detail": "右侧立有两块蓝底白字标识牌，清晰可读“出口 非机动车道”，地面涂黄色自行车标志。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 81.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "左侧设银色金属岗亭，非机动出口由白色竖条金属护栏、红白反光柱及红色塑料水马围合引导。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 81.0
+        },
+        {
+          "category": "entrance",
+          "detail": "非机动窄道内设黄色机箱配红白相间自动升降道闸杆，骑行在此停顿等候约8秒至94秒抬杆通行。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 87.0
+        },
+        {
+          "category": "entrance",
+          "detail": "道闸外约16米处设高大不锈钢铁艺外大门，出大门即接驳校外大丰路。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 101.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "泰山东北出校门通道、非机动车道闸与外大门"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 103.0,
+      "t_end": 179.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "校外双向水泥路，左侧先后为绿皮围挡、毛石墙基白柱黑铁栏杆校园围墙与大丰一街岔口；右侧依次经白砖柱棕铁围墙、广东省农科院茶叶研究所大楼、岭南白花窗围墙、丰园中路口、带刺丝围栏及高压输电铁塔。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "校外大丰路为无标线混凝土双向路面，右侧伴红砖人行道，142秒、158秒与164秒处设黑橙减速带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 109.9
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "南段左侧停放成排机动车并贴校园绿化围墙，右侧为白瓷砖方柱配棕色铁艺栏杆围墙，墙内可见成片蕉树与大棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 111.6
+        },
+        {
+          "category": "signage",
+          "detail": "右侧多层白色建筑顶部清晰可见深色大字招牌“广东省农科院茶叶研究所”。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 137.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "茶叶研究所门前至丰园中路口右侧为岭南风格灰瓦压顶起伏白墙，墙身嵌六角与圆形透空花窗，左侧为毛石基座白柱黑铁围墙。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 147.0
+        },
+        {
+          "category": "signage",
+          "detail": "右侧支路口立有蓝底白字标准路牌，可读“丰园中路”。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 153.0
+        },
+        {
+          "category": "entrance",
+          "detail": "左侧围墙开口接驳大丰一街支路，墙面悬红底横幅并可见上方红顶建筑。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 161.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "164秒后右侧转为白瓷砖柱带蛇腹刺丝铁栏围墙，174至178秒贴近右侧高大钢构高压输电铁塔。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 177.1
+        }
+      ],
+      "review_status": "unverified",
+      "label": "校外大丰路西北行（茶叶研究所、丰园中路至高压铁塔段）"
+    },
+    {
+      "seg_idx": 4,
+      "t_start": 179.0,
+      "t_end": 219.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-007",
+          "name": "启林南学生宿舍31栋",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "双向水泥路面配右侧红砖人行道，左侧连续毛石基座白柱铁艺围墙与绿荫；右侧依次经过带刺丝网的高压变电站及钢塔、丰园西一路岔口与绿色铁丝网围护的种苗基地，至启林南路大铁门南口止。",
+      "observations": [
+        {
+          "category": "signage",
+          "detail": "变电站北端路灯杆挂有全路段禁停机动车标志；越过右侧岔口后见名优水果种苗基地绿底介绍牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 191.1
+        },
+        {
+          "category": "entrance",
+          "detail": "右侧设启林南路宽幅黑色铁艺双开校门与白色方柱，门外停放共享单车，门内可见学生宿舍楼群。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 217.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "飘香路中段（变电站至启林南路南口）"
+    },
+    {
+      "seg_idx": 5,
+      "t_start": 219.0,
+      "t_end": 273.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-007",
+          "name": "启林南学生宿舍31栋",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "QN-001",
+          "name": "第五教学楼A栋（润华楼、外国语学院）",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自启林南门向西北经白色快递柜后缓弯进入平直水泥通道，右侧全程为石基高铁艺校墙与绿荫，左侧依次为混凝土挡墙上方的启林南小吃街、多层居民楼、粉墙小门楼及逐渐抬升的毛石挡土墙，尽头抵第五教学楼南侧T字口。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "启林南门西侧紧贴校区围墙设有一排白色带雨棚外卖快递柜，北段另设绿色柜组及多顶临时蓝色便民棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 223.2
+        },
+        {
+          "category": "signage",
+          "detail": "左侧混凝土挡墙上方为连排红色招牌的启林南小吃街商铺，墙面贴有禁止停车警示标牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 235.0
+        },
+        {
+          "category": "entrance",
+          "detail": "西侧出现坡顶门楼与粉红弧形矮墙围合的小区出入口，门墙上攀援三角梅。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 257.0
+        },
+        {
+          "category": "elevation",
+          "detail": "北段左侧地势明显高于路面，以连续毛石挡土墙加顶部黑色铁艺护栏支护，直抵北端T字口。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 264.9
+        },
+        {
+          "category": "building_mass",
+          "detail": "T字口正前方可见第五教学楼内凹弧形浅灰色教学主楼及中部玻璃幕墙，檐口立有金色外国语学院大字。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 270.7
+        }
+      ],
+      "review_status": "unverified",
+      "label": "飘香路北段（启林南门至第五教学楼南侧T字口）"
+    },
+    {
+      "seg_idx": 6,
+      "t_start": 273.0,
+      "t_end": 315.3,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-001",
+          "name": "第五教学楼A栋（润华楼、外国语学院）",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自T字口斑马线左转驶入双黄线沥青主道西行，右侧沿围挡经第五教学楼弧形主体与高柱廊侧翼，左侧为黑铁艺围栏及施工场地，随后下穿米黄色箱梁的华南东侧路高架桥，直行抵华南快速混凝土高架东侧平交口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "T字口设白色人行横道，西行道路为双向沥青混凝土路面，中央施划双黄实线及白色车道箭头。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 279.5
+        },
+        {
+          "category": "signage",
+          "detail": "右侧围挡后第五教学楼弧形屋顶金色外国语学院招牌清晰可辨，路边设圆形禁停标志与蓝色公告牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 277.6
+        },
+        {
+          "category": "building_mass",
+          "detail": "北侧可见第五教学楼西南翼高大白色通高方柱廊与大挑檐立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 289.2
+        },
+        {
+          "category": "elevation",
+          "detail": "道路于桥底平直下穿米黄色箱梁立交高架，桥墩为粗壮圆柱，桥顶护栏配垂挂绿植，后方叠加更高层匝道桥。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 299.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "北侧沿途搭设长段灰铁皮与绿色防尘网施工围挡，南侧围栏内可见挖掘机施工基坑。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 287.6
+        }
+      ],
+      "review_status": "unverified",
+      "label": "第五教学楼南侧道路西行（穿华南东侧路立交至华南快速桥东）"
+    },
+    {
+      "seg_idx": 7,
+      "t_start": 315.3,
+      "t_end": 341.4,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "沿华南快速灰色高架桥底石球隔离的混凝土斜坡通道西行入校，经右侧银色保安亭与东北门红白道闸、左侧红色工会爱心驿站，抵下穿双孔混凝土涵洞东口斑马线处停驻并环拍周边高架及出入口通道。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "入校通道转为上坡水泥混凝土路面，施划双向黄色引导箭头，左侧以一排圆形石球与绿色围挡分隔。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 321.6
+        },
+        {
+          "category": "entrance",
+          "detail": "华南快速高架桥底设东北门岗亭及红白自动起落道闸，右侧银色金属保安亭旁立黄色东北门标识立柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 325.0
+        },
+        {
+          "category": "signage",
+          "detail": "入闸后左侧设红色户外劳动者工会爱心驿站小屋，前方通道旁立有禁止骑行蓝牌及华农停车绿底提示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 331.0
+        },
+        {
+          "category": "entrance",
+          "detail": "通道西端衔接双孔钢筋混凝土箱形下穿涵洞，洞口设斑马线、黄黑警示柱，右孔侧墙绘有绿色与粉色115周年彩绘。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 336.8
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农东北门入闸至华南快速下穿涵洞东口"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

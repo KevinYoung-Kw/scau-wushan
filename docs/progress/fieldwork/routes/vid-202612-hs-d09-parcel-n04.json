@@ -1,0 +1,267 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-d09-parcel-n04",
+  "title": "华山 · 9栋北侧快递站内外步行穿行夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 70.1,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由华山9栋北侧广场、底廊自助快递柜、首层室内快递服务区及东侧出口位置结合校园底图生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1022.0,
+        292.5
+      ],
+      "t_end_sec": 14.0,
+      "label": "华山9栋北侧快递区外广场",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驻足南望9栋多层立面与首层蓝白照明快递柜区，右扫见西侧宿舍楼与上坡路灯，左望长排黄色柜群。"
+    },
+    {
+      "t_sec": 26.0,
+      "xy": [
+        -1007.0,
+        285.0
+      ],
+      "label": "9栋北侧架空底廊西入口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "穿行广场铺装地面并经圆树池与非机动车停放带，经入口低阶进入9栋北侧架空底廊。"
+    },
+    {
+      "t_sec": 38.0,
+      "xy": [
+        -993.0,
+        284.0
+      ],
+      "label": "9栋北侧黄色自助快递柜廊道",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿底廊东行，右侧为连续高大黄色自助快递柜与垃圾桶，左侧紧邻通道边成排停放的非机动车。"
+    },
+    {
+      "t_sec": 46.0,
+      "xy": [
+        -985.0,
+        281.5
+      ],
+      "label": "9栋首层快递服务站入口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "步上短段入口台阶，右侧堆置包裹并步入灯火通明的室内快递服务站通道。"
+    },
+    {
+      "t_sec": 56.0,
+      "xy": [
+        -979.0,
+        281.0
+      ],
+      "label": "快递服务站室内货架与寄件区",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "穿行室内多排蓝灰色多层货架、自助寄件台与通透门洞通道，顶棚设白光灯管照明。"
+    },
+    {
+      "t_sec": 64.0,
+      "xy": [
+        -977.0,
+        287.0
+      ],
+      "label": "快递站北东侧室外装卸区口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "出站至室外浅色立柱与蓝色厢式货车旁，前方衔接弧形路缘与草坪弯道。"
+    },
+    {
+      "t_sec": 70.1,
+      "xy": [
+        -967.0,
+        285.5
+      ],
+      "label": "9栋北侧东段外檐通道",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "右转沿9栋北侧外檐硬化走廊继续东行，右侧为整面宣传彩绘墙，左侧为暗部行道树。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 26.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "good",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-008",
+          "name": "华山区学生宿舍8幢",
+          "side": "front",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-007",
+          "name": "华山区学生宿舍7幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "back",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "华山9栋北侧面向开阔铺装广场，主体约六层带通长走廊，首层设通明照明快递柜与服务区；西侧对望7栋宿舍及坡道，沿途密植带圆形树池的行道乔木。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "9栋北立面呈规则多层板楼格局，各层带外挑走道与水平白带，首层整排改造为通明快递柜与服务门面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 2.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "广场由铺装人行区与硬化车行道拼接，设多处圆形窨井盖及高出地面的架空底廊台基。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 22.0
+        },
+        {
+          "category": "greenery",
+          "detail": "底廊外沿均匀栽植高大涂白树干行道乔木，配圆形围边树池。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 24.0
+        },
+        {
+          "category": "signage",
+          "detail": "首层快递柜与外墙多处蓝红宣传文字在夜间反光与走动中局部模糊，细字待日间复核。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "temp",
+          "t_sec": 20.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "9栋北侧外广场环扫并步入底廊"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 26.0,
+      "t_end": 62.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "inside",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "沿9栋北侧抬高底廊东行，依次经过长排黄色自助快递柜、短段室外台阶与室内多层货架快递服务厅，室内外通道均配白光照明。",
+      "observations": [
+        {
+          "category": "elevation",
+          "detail": "底廊地坪略高于外侧通道并设入口低阶，东段中部另设短段室外台阶向上衔接室内快递大厅。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 40.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "底廊内侧布置长排黄色自助快递柜，室内服务站配置密集多层货架、寄件柜台与通透出入口门。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 34.0
+        },
+        {
+          "category": "lighting",
+          "detail": "底廊檐下与室内天花满布白色管灯，夜间整体照明明亮但局部移动存在运动模糊。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 50.0
+        },
+        {
+          "category": "material",
+          "detail": "夜间底廊与入口台阶精确级数及地面铺装、货架饰面材质受光线与走动晃动限制，待日间实拍核实。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "permanent",
+          "t_sec": 46.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "9栋底廊黄色快递柜至室内快递服务站"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 62.0,
+      "t_end": 70.1,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自快递站出至北侧室外装卸区，邻接弧形路缘草坪弯道，随后右转进入9栋北侧东段带顶棚硬化外檐通道。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "快递站外接半室外架空装卸平台与浅色方柱，出口紧邻车行弯道缘石。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 64.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "东段外檐设平整硬化人行道，外侧为平直小径与行道树池。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 70.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "出快递站至9栋北侧东段外檐通道"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

@@ -1,0 +1,852 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-beimen-night-01",
+  "title": "华山与燕山 · 华山路东行经粤汉路、校医院至北门门岗夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 161.1,
+  "districts": [
+    "huashan",
+    "history",
+    "center",
+    "yanshan"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由夜间实拍画面中的华农华山路西段路口、第一教学大楼、二十四号楼、粤汉路环岛、粤汉路测速门架、艺术楼、校医院（北门新院）及华农北门门岗等连续地标打卡，经校园底图路网确定性寻路与弧长插值生成。终点位于北门门岗非机动车出口道闸处，与随后拍摄的北门进校返程路线衔接；夜间细部与起止精确米数待网页拉线人工复核。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -912.9,
+        259.8
+      ],
+      "label": "华山路西段岔口起点左转东行",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "夜间从岔口左转汇入华农华山路东行，路灯照明偏暗，南侧可见多层建筑体量与低矮附属构筑物。"
+    },
+    {
+      "t_sec": 6.0,
+      "xy": [
+        -896.5,
+        249.1
+      ],
+      "label": "华山路东行直段西口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "直行东进，双向两车道铺装清晰，两侧为高大行道树与夜间路灯照明。"
+    },
+    {
+      "t_sec": 9.3,
+      "xy": [
+        -879.1,
+        248.6
+      ]
+    },
+    {
+      "t_sec": 12.7,
+      "xy": [
+        -861.7,
+        248.2
+      ]
+    },
+    {
+      "t_sec": 16.0,
+      "xy": [
+        -844.3,
+        247.7
+      ],
+      "label": "华山路近教一西侧右弯",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "道路向右微弯，右侧为铺装人行道与路灯杆，前方可见大面积开窗照明建筑体量。"
+    },
+    {
+      "t_sec": 20.0,
+      "xy": [
+        -828.2,
+        238.8
+      ],
+      "label": "第一教学大楼北侧入口网格线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧可见第一教学大楼多层带状窗照明体量及入口前黄色网格线，道路顺势左弯东行。"
+    },
+    {
+      "t_sec": 23.3,
+      "xy": [
+        -811.4,
+        229.8
+      ]
+    },
+    {
+      "t_sec": 27.0,
+      "xy": [
+        -791.5,
+        221.8
+      ]
+    },
+    {
+      "t_sec": 29.5,
+      "xy": [
+        -776.9,
+        221.1
+      ]
+    },
+    {
+      "t_sec": 32.0,
+      "xy": [
+        -762.2,
+        220.5
+      ],
+      "label": "华山路高干行道树中段（十一号楼南侧）",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "双向硬化车行道平直，两侧列植高干行道树，左侧坡脚见挡土墙与上坡台阶，右侧设临空护栏。"
+    },
+    {
+      "t_sec": 33.0,
+      "xy": [
+        -755.7,
+        220.2
+      ]
+    },
+    {
+      "t_sec": 34.0,
+      "xy": [
+        -749.7,
+        220.0
+      ]
+    },
+    {
+      "t_sec": 37.0,
+      "xy": [
+        -730.9,
+        219.1
+      ]
+    },
+    {
+      "t_sec": 40.0,
+      "xy": [
+        -712.1,
+        218.3
+      ],
+      "label": "食品学院楼北侧路口与凸面镜",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "右侧见路口凸面镜、铺装人行道及食品学院楼体量，左侧坡上建筑被行道树部分遮挡。"
+    },
+    {
+      "t_sec": 43.0,
+      "xy": [
+        -692.2,
+        217.6
+      ]
+    },
+    {
+      "t_sec": 46.0,
+      "xy": [
+        -672.4,
+        216.9
+      ]
+    },
+    {
+      "t_sec": 49.0,
+      "xy": [
+        -652.5,
+        216.3
+      ],
+      "label": "二十四号楼南侧东行弯道",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧见二十四号楼多层建筑轮廓，道路向右缓弯并接近减速带与前方环岛照明区。"
+    },
+    {
+      "t_sec": 52.8,
+      "xy": [
+        -628.4,
+        210.8
+      ]
+    },
+    {
+      "t_sec": 55.8,
+      "xy": [
+        -611.4,
+        202.5
+      ]
+    },
+    {
+      "t_sec": 57.1,
+      "xy": [
+        -604.5,
+        197.4
+      ]
+    },
+    {
+      "t_sec": 58.0,
+      "xy": [
+        -599.9,
+        193.9
+      ],
+      "label": "粤汉路与华山路环岛西口斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过黄黑减速带与人行横道进入环岛，中央白色圆形花坛带灯带照明，路面施划左右转导向箭头。"
+    },
+    {
+      "t_sec": 60.1,
+      "xy": [
+        -598.3,
+        197.2
+      ]
+    },
+    {
+      "t_sec": 62.0,
+      "xy": [
+        -595.3,
+        198.7
+      ],
+      "label": "环岛北口转入粤汉路北行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "绕环岛左转驶出北口斑马线，汇入宽阔平直的粤汉路双向主干道向北行驶。"
+    },
+    {
+      "t_sec": 63.6,
+      "xy": [
+        -595.6,
+        209.4
+      ]
+    },
+    {
+      "t_sec": 64.2,
+      "xy": [
+        -595.6,
+        213.8
+      ]
+    },
+    {
+      "t_sec": 65.8,
+      "xy": [
+        -595.7,
+        224.6
+      ]
+    },
+    {
+      "t_sec": 67.9,
+      "xy": [
+        -595.7,
+        238.6
+      ]
+    },
+    {
+      "t_sec": 69.9,
+      "xy": [
+        -595.8,
+        252.6
+      ]
+    },
+    {
+      "t_sec": 72.0,
+      "xy": [
+        -595.9,
+        266.5
+      ],
+      "label": "粤汉路南段（二十四号楼东侧）",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "两侧路灯连续照明、行道树整齐，左侧可见多层建筑轮廓，右侧路缘设有隔离警示柱。"
+    },
+    {
+      "t_sec": 74.0,
+      "xy": [
+        -596.0,
+        280.8
+      ]
+    },
+    {
+      "t_sec": 76.0,
+      "xy": [
+        -596.1,
+        295.2
+      ],
+      "label": "粤汉路测速监控龙门架",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "路面有测速区标线，上方横跨测速监控龙门架与发光显示屏，右侧边缘设临时隔离柱。"
+    },
+    {
+      "t_sec": 77.7,
+      "xy": [
+        -596.1,
+        308.6
+      ]
+    },
+    {
+      "t_sec": 79.4,
+      "xy": [
+        -596.2,
+        322.0
+      ]
+    },
+    {
+      "t_sec": 81.1,
+      "xy": [
+        -596.3,
+        335.4
+      ]
+    },
+    {
+      "t_sec": 83.0,
+      "xy": [
+        -596.4,
+        351.1
+      ]
+    },
+    {
+      "t_sec": 85.0,
+      "xy": [
+        -596.5,
+        366.8
+      ],
+      "label": "粤汉路中段直行",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "双向直行主道照明均匀，右侧为绿化带与低矮护栏，左侧树冠较密。"
+    },
+    {
+      "t_sec": 86.9,
+      "xy": [
+        -596.6,
+        382.2
+      ]
+    },
+    {
+      "t_sec": 88.9,
+      "xy": [
+        -596.6,
+        397.7
+      ]
+    },
+    {
+      "t_sec": 90.8,
+      "xy": [
+        -596.7,
+        413.1
+      ]
+    },
+    {
+      "t_sec": 92.8,
+      "xy": [
+        -596.8,
+        428.5
+      ]
+    },
+    {
+      "t_sec": 94.0,
+      "xy": [
+        -596.9,
+        438.4
+      ],
+      "label": "粤汉路与华农紫薇西路交叉口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "路口设宽斑马线与左转直行箭头，左侧连接紫薇西路，继续直行进入北延段。"
+    },
+    {
+      "t_sec": 97.0,
+      "xy": [
+        -596.0,
+        458.4
+      ]
+    },
+    {
+      "t_sec": 100.0,
+      "xy": [
+        -595.1,
+        478.3
+      ],
+      "label": "艺术楼东侧北行缓弯",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "道路向右微弯北上，左侧见艺术楼体量与路边停车，右侧高大树冠后方隐约见高层坡顶轮廓。"
+    },
+    {
+      "t_sec": 102.8,
+      "xy": [
+        -591.5,
+        498.1
+      ]
+    },
+    {
+      "t_sec": 104.9,
+      "xy": [
+        -585.1,
+        511.8
+      ]
+    },
+    {
+      "t_sec": 107.0,
+      "xy": [
+        -575.1,
+        522.8
+      ],
+      "label": "北门通道与华农紫薇路交叉口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "经过紫薇路东口，右侧大树后方见坡顶高层建筑剪影，正前方远处已可见校医院屋顶红光轮廓。"
+    },
+    {
+      "t_sec": 109.3,
+      "xy": [
+        -572.4,
+        539.3
+      ]
+    },
+    {
+      "t_sec": 111.7,
+      "xy": [
+        -569.7,
+        555.8
+      ]
+    },
+    {
+      "t_sec": 114.0,
+      "xy": [
+        -567.0,
+        572.3
+      ],
+      "label": "校医院南侧停车与围栏直段",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧为斜列路边停车，右侧为通透围栏，正前方校医院多层横向主楼及顶部红光灯字清晰可见。"
+    },
+    {
+      "t_sec": 116.3,
+      "xy": [
+        -566.4,
+        588.6
+      ]
+    },
+    {
+      "t_sec": 118.6,
+      "xy": [
+        -565.8,
+        604.9
+      ]
+    },
+    {
+      "t_sec": 121.0,
+      "xy": [
+        -568.6,
+        622.1
+      ],
+      "label": "校医院西南侧岗亭弯道",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧经过带道闸的车辆出入口与照明岗亭，道路随势向左微弯转为北偏西方向。"
+    },
+    {
+      "t_sec": 124.4,
+      "xy": [
+        -575.4,
+        645.1
+      ]
+    },
+    {
+      "t_sec": 126.2,
+      "xy": [
+        -579.8,
+        657.2
+      ]
+    },
+    {
+      "t_sec": 128.0,
+      "xy": [
+        -584.2,
+        669.3
+      ],
+      "label": "校医院西侧北行中段（方形盖板与挡土墙）",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "路面过方形盖板，左侧渐现高大护坡挡土墙及沿墙停放车辆，右侧行道树后为医院院区建筑。"
+    },
+    {
+      "t_sec": 130.3,
+      "xy": [
+        -589.9,
+        685.0
+      ]
+    },
+    {
+      "t_sec": 132.7,
+      "xy": [
+        -595.6,
+        700.6
+      ]
+    },
+    {
+      "t_sec": 135.0,
+      "xy": [
+        -601.3,
+        716.3
+      ],
+      "label": "护坡挡土墙与两轮车停放段",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧连续护坡挡土墙与高坡树木，右侧绿化带照明较亮，双向道路顺直向北门延伸。"
+    },
+    {
+      "t_sec": 137.0,
+      "xy": [
+        -607.0,
+        732.0
+      ]
+    },
+    {
+      "t_sec": 139.0,
+      "xy": [
+        -612.7,
+        747.6
+      ]
+    },
+    {
+      "t_sec": 141.0,
+      "xy": [
+        -618.4,
+        763.3
+      ],
+      "label": "校医院（北门新院）西侧主入口斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧见校医院主入口发光标识景墙与人行横道，左侧护坡挡土墙延续，前方可见北门雨棚灯光。"
+    },
+    {
+      "t_sec": 143.1,
+      "xy": [
+        -623.2,
+        776.5
+      ]
+    },
+    {
+      "t_sec": 145.3,
+      "xy": [
+        -628.0,
+        789.6
+      ]
+    },
+    {
+      "t_sec": 147.4,
+      "xy": [
+        -632.8,
+        802.8
+      ]
+    },
+    {
+      "t_sec": 149.8,
+      "xy": [
+        -637.2,
+        817.7
+      ]
+    },
+    {
+      "t_sec": 151.0,
+      "xy": [
+        -638.3,
+        825.8
+      ],
+      "label": "北门门岗南侧接近段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "左侧护坡挡土墙延伸至门岗，正前方多跨透光顶棚与强照明通透可见，路面标有直行箭头。"
+    },
+    {
+      "t_sec": 153.7,
+      "xy": [
+        -640.7,
+        843.7
+      ]
+    },
+    {
+      "t_sec": 156.3,
+      "xy": [
+        -643.0,
+        861.6
+      ]
+    },
+    {
+      "t_sec": 159.0,
+      "xy": [
+        -645.4,
+        879.5
+      ],
+      "t_end_sec": 161.1,
+      "label": "华农北门门岗非机动车出口道闸（终点）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶入华农北门透光顶棚下，左侧设值班岗亭与橙色水马，减速停于非机动车出口发光闸机与道闸栏杆前。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 58.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-031",
+          "name": "第一教学大楼（八号楼）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-032",
+          "name": "十一号楼（艺术学院音乐楼）",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-036",
+          "name": "亚太地区蚕桑培训中心（24-1号楼）",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-037",
+          "name": "食品学院楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-027",
+          "name": "二十四号楼（陈瑞球林满珍伉俪大楼，艺术学院）",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "华农华山路东行两车道与铺装人行道连续，北侧坡脚见护坡挡土墙与台阶，南侧先后经过第一教学大楼、临空护栏与食品学院楼，北侧邻二十四号楼并接环岛西口减速带。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "右侧第一教学大楼多层带状窗夜景照明明显，入口前路面划有黄色网格线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 20.0
+        },
+        {
+          "category": "greenery",
+          "detail": "华山路中段两侧列植高干行道树，形成连续林荫廊道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 28.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "中段北侧设护坡挡土墙及上坡台阶，南侧临坡设有连续护栏，东段路口右侧装有凸面镜。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 34.0
+        },
+        {
+          "category": "lighting",
+          "detail": "全段单侧或双侧立杆路灯照明，树冠遮挡处照度偏低。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        },
+        {
+          "category": "signage",
+          "detail": "东段路口警告牌与交通提示文字夜间反光欠清，待日间核对。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "permanent",
+          "t_sec": 38.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农华山路东行（西岔口经教一至环岛西口）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 58.0,
+      "t_end": 94.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "LS-027",
+          "name": "二十四号楼（陈瑞球林满珍伉俪大楼，艺术学院）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-028",
+          "name": "信息理学楼（数学与信息学院、软件学院）",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "环岛中央设白色低矮圆形花坛与灯带，北出环岛后粤汉路为宽阔顺直双向车道，中段跨设测速龙门架，两侧行道树与路灯连续，北至紫薇西路交叉口斑马线。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "环岛中心设白色圆形花坛及底圈照明灯带，西口与北口均设斑马线与减速标线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 58.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "粤汉路中段横跨测速监控龙门架并配发光屏，右侧路肩临时摆放反光隔离柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 78.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "粤汉路双向路面平整宽阔，划黄虚/实中心线、测速区地标及紫薇西路口左转直行箭头。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 92.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧分布大冠行道树，东侧局部为开阔绿化与低栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 84.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "粤汉路环岛左转与粤汉路北行"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 94.0,
+      "t_end": 122.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "YS-010",
+          "name": "艺术楼（音乐楼）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "YS-016",
+          "name": "校医院（北门新院）",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自紫薇西路口向北微右弯经艺术楼与紫薇路口，东侧大树后方见坡顶高层建筑体量，续北直段西侧设停车区、东侧设通透围栏与带岗亭道闸入口，正前方直望校医院主楼。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "右侧绿树后方可见多檐坡顶高层建筑体量；续行正前方可见校医院横向多层主楼轮廓与顶部红色发光灯带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 104.0
+        },
+        {
+          "category": "entrance",
+          "detail": "弯道前右侧设有带通透围栏、值班岗亭及升降道闸的院区车辆出入口。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 120.0
+        },
+        {
+          "category": "lighting",
+          "detail": "路段路灯照明连续，正前方校医院屋顶红光与岗亭白光辨识度高。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 116.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "粤汉路北延段至校医院南侧弯道"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 122.0,
+      "t_end": 161.1,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "good",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "YS-016",
+          "name": "校医院（北门新院）",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "弯道转北偏西后西侧紧贴高大护坡挡土墙，东侧依次经过校医院院区与主入口斑马线，向北直抵华农北门多跨透光顶棚、值班岗亭及非机动车出口道闸。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "道路西侧为连续高大护坡挡土墙，坡顶覆有茂密高大绿化，墙脚夜间临时停放成排两轮车。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 134.0
+        },
+        {
+          "category": "entrance",
+          "detail": "东侧为校医院（北门新院）主入口广场，设斑马线及发光入口景墙，建筑主体退后于行道树后方。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 140.0
+        },
+        {
+          "category": "entrance",
+          "detail": "终点为华农北门门岗，建有多跨透光顶棚、灯带照明、值班亭及非机动车刷卡道闸通道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 156.0
+        },
+        {
+          "category": "signage",
+          "detail": "北门雨棚立柱、校医院景墙及门岗指引文字细节待日间复核。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "permanent",
+          "t_sec": 158.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "校医院西侧北行至华农北门门岗"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

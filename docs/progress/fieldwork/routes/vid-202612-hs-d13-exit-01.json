@@ -1,0 +1,141 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-d13-exit-01",
+  "title": "华山 · 12至13栋东门出楼至广场北侧",
+  "captured_month": "2026-12",
+  "duration_sec": 11.6,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由实拍画面可辨楼栋入口与东门外广场结构按校园底图平面坐标打卡生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1028.5,
+        384.5
+      ],
+      "label": "华山12-13栋东门厅内",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "面向浅灰绿金属框双开玻璃大门，门外可见红白方格砖广场、青绿导视牌与右侧12栋（南翼）粉砖墙体。"
+    },
+    {
+      "t_sec": 4.0,
+      "xy": [
+        -1019.0,
+        386.5
+      ],
+      "label": "东门外广场中央",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "步出大门进入开阔方格砖广场，东望成排灰色花箱、路对面石砌挡土墙与上坡石阶。"
+    },
+    {
+      "t_sec": 8.0,
+      "xy": [
+        -1015.5,
+        388.5
+      ],
+      "label": "广场东缘花箱前",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "广场地面有黄色矩形标线，东侧隔华农华山路及高大乔木可见45号楼红白立面。"
+    },
+    {
+      "t_sec": 11.6,
+      "xy": [
+        -1017.5,
+        392.5
+      ],
+      "label": "广场北侧非机动车停放区前",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "转向广场北侧密集自行车与电动自行车停放区，高大乔木后方隐约可见14至16栋宿舍外立面。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 11.6,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "back",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-077",
+          "name": "45号楼",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-014",
+          "name": "华山区学生宿舍14幢",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "由12至13栋东门双开金属框玻璃大门步出至红白黄方格地砖广场，东缘以成排灰色花箱与华农华山路相隔，路对面为石砌挡土墙台阶与45号楼，北侧邻树荫下的大片单车停放区。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "门厅采用浅灰绿金属框玻璃双开门与浅灰大地砖，门外设无高差平坡衔接方格地砖广场。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 2.0
+        },
+        {
+          "category": "elevation",
+          "detail": "华农华山路东侧为石砌挡土墙与白色金属护栏，正对广场北侧方向嵌有通往高地林间的混凝土步梯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 6.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "广场东界摆放成排深灰色矩形花箱隔断车行道，北侧为大面积非机动车停放场并见远处带棚车位。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        },
+        {
+          "category": "greenery",
+          "detail": "广场北侧与华农华山路两侧密植高大常绿乔木，枝叶舒展形成连片树荫。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 8.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "12至13栋东门出楼经广场至北侧单车区"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

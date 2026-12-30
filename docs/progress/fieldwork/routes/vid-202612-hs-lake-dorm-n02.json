@@ -1,0 +1,216 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-lake-dorm-n02",
+  "title": "华山 · 西湖东岸步道至10至11栋西侧夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 31.6,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由西湖东岸步道沿线车棚、10至11栋西侧广场及远端9栋光源结合校园 OSM 路网确定性生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1085.0,
+        355.7
+      ],
+      "label": "西湖东岸步道12-13栋南段",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "沿硬化湖岸步道向东南行进，右侧临湖林荫暗部，前方路灯明亮，左侧紧邻宿舍外缘。"
+    },
+    {
+      "t_sec": 8.0,
+      "xy": [
+        -1071.5,
+        344.2
+      ],
+      "label": "宿舍间非机动车充电棚旁",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧依次经过两排带顶棚非机动车充电停放区与楼间铺装通道，后方见亮灯宿舍楼。"
+    },
+    {
+      "t_sec": 9.8,
+      "xy": [
+        -1068.5,
+        341.6
+      ]
+    },
+    {
+      "t_sec": 18.0,
+      "xy": [
+        -1055.0,
+        329.2
+      ],
+      "label": "10-11栋西侧铺装广场北缘",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧展开宽阔铺装人行平台并停放共享单车，紧邻10至11栋多层亮灯走廊立面。"
+    },
+    {
+      "t_sec": 19.3,
+      "xy": [
+        -1052.8,
+        327.2
+      ]
+    },
+    {
+      "t_sec": 26.0,
+      "xy": [
+        -1044.3,
+        313.9
+      ],
+      "label": "10-11栋西侧弯道路缘处",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "沿带路缘减速斜垫的人行平台南行，经白色监控杆与绿化树池，前方路面转向宿舍通道。"
+    },
+    {
+      "t_sec": 31.6,
+      "xy": [
+        -1042.4,
+        302.3
+      ],
+      "label": "10-11栋西南角前通道口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧为10至11栋西南角楼体与路边停放车辆，正前方远端可见9栋底廊蓝白强光立面。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 14.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "沿西湖东岸硬化路面东南行，左侧经宿舍间带棚非机动车充电区及铺装过道，高处可见多层宿舍亮灯走廊，右侧为湖岸树影与单侧路灯。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "左侧楼间设带顶棚非机动车充电停放区与推车式消防器材，路缘设高出车行道的抬高边石。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 4.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "主道为浅灰硬化路面配侧边雨水箅子，宿舍侧人行平台为规则格纹铺装地面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        },
+        {
+          "category": "signage",
+          "detail": "充电棚墙角绿底白字指示牌细节在夜间偏暗模糊，留待日间复核。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "temp",
+          "t_sec": 4.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "湖岸步道经非机动车充电棚段"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 14.0,
+      "t_end": 31.6,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "front",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "经过10至11栋西侧铺装广场与人行台，沿弯道抵西南角路口，左侧见多层宿舍弧形转角与车棚，正前方远端现9栋底廊蓝白强光照明。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "左侧10至11栋多层立面沿人行平台展开，夜间走廊灯带通明，西南翼端头带水平弧形转角阳台。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 30.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "人行平台边缘置黑黄路缘斜坡垫、白色立杆与覆顶车棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 24.0
+        },
+        {
+          "category": "lighting",
+          "detail": "沿线暖光路灯照亮硬化路面，尽端9栋首层快递服务区蓝白色强光在夜色中辨识度高。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 30.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "10-11栋西侧广场至9栋外通道口"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

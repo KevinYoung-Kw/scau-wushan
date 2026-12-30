@@ -1,0 +1,1164 @@
+{
+  "schema_version": 2,
+  "edit_version": 2,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-chaohu-rt-01",
+  "title": "2026-12-26 · 中心区→南区 · 华农巢湖路自北始往返",
+  "captured_month": "2026-12",
+  "duration_sec": 229.7,
+  "districts": [
+    "center",
+    "songshan",
+    "south"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度、设备信息与本机路径；轨迹由全片逐帧语义路口打卡，经校园 OSM 真实路网（区分巢湖路西幅南行与东幅北行、珠江路环岛双侧弧段及玉泉路桥）确定性寻路与弧长插值生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -439.1,
+        236.8
+      ],
+      "t_end_sec": 9.0,
+      "label": "玉泉路桥北桥头起拍并左转调头入桥",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "北桥头面向红砖23栋起拍，绕宁荫湖西池红白警示柱左转面向南驶入玉泉路桥"
+    },
+    {
+      "t_sec": 16.3,
+      "xy": [
+        -439.9,
+        223.4
+      ]
+    },
+    {
+      "t_sec": 19.8,
+      "xy": [
+        -440.7,
+        210.0
+      ]
+    },
+    {
+      "t_sec": 23.0,
+      "xy": [
+        -441.5,
+        196.6
+      ],
+      "label": "玉泉路桥南端×华农黄河东路路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "跨过宁荫湖玉泉路桥南下平交黄河东路，直行并入华农巢湖路西幅"
+    },
+    {
+      "t_sec": 24.2,
+      "xy": [
+        -440.3,
+        190.7
+      ]
+    },
+    {
+      "t_sec": 27.0,
+      "xy": [
+        -437.9,
+        179.1
+      ],
+      "label": "华农巢湖路西幅北段斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "西侧为弧形立面红灰建筑，左侧为中央灌木乔木绿化隔离带"
+    },
+    {
+      "t_sec": 29.5,
+      "xy": [
+        -434.6,
+        163.3
+      ]
+    },
+    {
+      "t_sec": 32.8,
+      "xy": [
+        -430.7,
+        144.3
+      ]
+    },
+    {
+      "t_sec": 36.7,
+      "xy": [
+        -426.7,
+        125.3
+      ]
+    },
+    {
+      "t_sec": 40.1,
+      "xy": [
+        -422.8,
+        106.3
+      ]
+    },
+    {
+      "t_sec": 43.0,
+      "xy": [
+        -418.9,
+        87.3
+      ],
+      "label": "图书馆后座（档案楼）南侧车行口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经图书馆后座红砖立面后过右侧红白锥筒出入口，中央绿化带在此前暂止"
+    },
+    {
+      "t_sec": 45.0,
+      "xy": [
+        -416.1,
+        73.6
+      ],
+      "label": "华农巢湖路西幅中北交界路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过右侧斑马线进入图书馆总馆东侧黄色中心虚线宽沥青路段"
+    },
+    {
+      "t_sec": 46.9,
+      "xy": [
+        -413.9,
+        56.8
+      ]
+    },
+    {
+      "t_sec": 49.0,
+      "xy": [
+        -411.8,
+        39.9
+      ]
+    },
+    {
+      "t_sec": 51.4,
+      "xy": [
+        -409.6,
+        23.0
+      ]
+    },
+    {
+      "t_sec": 53.0,
+      "xy": [
+        -408.1,
+        11.3
+      ],
+      "label": "图书馆总馆东侧斑马线与隔离带起点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "中央灌木隔离带重现，右侧见黄色减速慢行牌，前方经图书馆总馆东侧阶梯门廊"
+    },
+    {
+      "t_sec": 55.9,
+      "xy": [
+        -405.9,
+        -6.4
+      ]
+    },
+    {
+      "t_sec": 58.2,
+      "xy": [
+        -403.6,
+        -24.2
+      ]
+    },
+    {
+      "t_sec": 60.8,
+      "xy": [
+        -401.4,
+        -42.0
+      ]
+    },
+    {
+      "t_sec": 63.7,
+      "xy": [
+        -399.1,
+        -59.8
+      ]
+    },
+    {
+      "t_sec": 64.2,
+      "xy": [
+        -398.8,
+        -62.6
+      ]
+    },
+    {
+      "t_sec": 65.0,
+      "xy": [
+        -398.2,
+        -67.4
+      ],
+      "label": "华农巢湖路×珠江路环岛北西入口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "前方为圆形石砌花坛环岛，右侧林下见大型景观石，左侧见绿榕园饭堂方向"
+    },
+    {
+      "t_sec": 66.0,
+      "xy": [
+        -400.1,
+        -71.8
+      ],
+      "label": "珠江路环岛西侧弧段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "顺环岛西侧弧段逆时针绕行，圆形花坛位于左侧"
+    },
+    {
+      "t_sec": 66.5,
+      "xy": [
+        -398.8,
+        -76.5
+      ]
+    },
+    {
+      "t_sec": 66.9,
+      "xy": [
+        -394.8,
+        -79.4
+      ],
+      "label": "珠江路环岛南西出口（入巢湖路西幅南段）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶出环岛过斑马线与黄黑减速带，进入笔直双排林荫西幅单向道"
+    },
+    {
+      "t_sec": 67.4,
+      "xy": [
+        -394.8,
+        -83.2
+      ]
+    },
+    {
+      "t_sec": 67.8,
+      "xy": [
+        -394.9,
+        -85.8
+      ]
+    },
+    {
+      "t_sec": 69.9,
+      "xy": [
+        -395.0,
+        -102.3
+      ]
+    },
+    {
+      "t_sec": 72.3,
+      "xy": [
+        -395.1,
+        -118.9
+      ]
+    },
+    {
+      "t_sec": 74.5,
+      "xy": [
+        -395.2,
+        -135.4
+      ]
+    },
+    {
+      "t_sec": 77.0,
+      "xy": [
+        -395.3,
+        -151.9
+      ],
+      "label": "华农巢湖路西幅南段中斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "左望浅黄色单层坡顶小建筑，右侧行道树后临近行政楼北东侧"
+    },
+    {
+      "t_sec": 78.9,
+      "xy": [
+        -395.4,
+        -165.9
+      ]
+    },
+    {
+      "t_sec": 80.8,
+      "xy": [
+        -395.5,
+        -179.9
+      ]
+    },
+    {
+      "t_sec": 82.9,
+      "xy": [
+        -395.6,
+        -195.2
+      ]
+    },
+    {
+      "t_sec": 84.9,
+      "xy": [
+        -395.7,
+        -210.6
+      ]
+    },
+    {
+      "t_sec": 87.0,
+      "xy": [
+        -395.8,
+        -225.9
+      ],
+      "label": "校行政办公大楼南侧通道口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧路缘立严管路段禁停牌及西向通道口，前方转为开阔绿地林荫段"
+    },
+    {
+      "t_sec": 89.5,
+      "xy": [
+        -395.9,
+        -241.9
+      ]
+    },
+    {
+      "t_sec": 92.0,
+      "xy": [
+        -396.0,
+        -257.8
+      ]
+    },
+    {
+      "t_sec": 94.5,
+      "xy": [
+        -396.1,
+        -273.8
+      ]
+    },
+    {
+      "t_sec": 97.0,
+      "xy": [
+        -396.2,
+        -289.7
+      ],
+      "label": "华农巢湖路西幅南端斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "中央绿化隔离带南端收口，前方即鄱阳路 T 形路口"
+    },
+    {
+      "t_sec": 99.0,
+      "xy": [
+        -396.2,
+        -302.0
+      ],
+      "t_end_sec": 103.0,
+      "label": "华农巢湖路西幅×鄱阳路 T 形路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "抵鄱阳路口斑马线并短暂停候，礼让东西向通行车辆后直过路口进入南侧临湖广场"
+    },
+    {
+      "t_sec": 107.0,
+      "xy": [
+        -394.0,
+        -312.0
+      ],
+      "t_end_sec": 117.0,
+      "label": "鄱阳路南侧临湖广场护栏处掉头",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "在临湖广场保障行人通行护栏及石砌花坛前慢速掉头转向北，116s 候车准备跨过鄱阳路"
+    },
+    {
+      "t_sec": 121.0,
+      "xy": [
+        -390.8,
+        -302.0
+      ],
+      "label": "鄱阳路×华农巢湖路东幅北行起点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "跨过鄱阳路并入华农巢湖路东幅北行，东北角见大型太湖石景石"
+    },
+    {
+      "t_sec": 123.5,
+      "xy": [
+        -390.7,
+        -289.7
+      ],
+      "label": "华农巢湖路东幅南端斑马线（太湖石旁）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "贴近东北角太湖石景石与南端斑马线，左侧为中央灌木乔木隔离带"
+    },
+    {
+      "t_sec": 125.7,
+      "xy": [
+        -390.7,
+        -273.8
+      ]
+    },
+    {
+      "t_sec": 127.4,
+      "xy": [
+        -390.6,
+        -257.8
+      ]
+    },
+    {
+      "t_sec": 128.8,
+      "xy": [
+        -390.5,
+        -241.9
+      ]
+    },
+    {
+      "t_sec": 130.4,
+      "xy": [
+        -390.5,
+        -225.9
+      ]
+    },
+    {
+      "t_sec": 131.9,
+      "xy": [
+        -390.4,
+        -210.6
+      ]
+    },
+    {
+      "t_sec": 133.5,
+      "xy": [
+        -390.3,
+        -195.3
+      ]
+    },
+    {
+      "t_sec": 135.0,
+      "xy": [
+        -390.3,
+        -179.9
+      ],
+      "label": "华农巢湖路东幅东侧支路及隔离带开口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧过浅黄色单层小铺与东向支路口，左侧中央绿化带设转弯开口"
+    },
+    {
+      "t_sec": 137.8,
+      "xy": [
+        -390.2,
+        -165.9
+      ]
+    },
+    {
+      "t_sec": 141.0,
+      "xy": [
+        -390.2,
+        -151.9
+      ],
+      "label": "绿榕园饭堂南端斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧紧邻绿榕园饭堂红白多层主楼，门前过斑马线并沿饭堂前缓行北上"
+    },
+    {
+      "t_sec": 145.0,
+      "xy": [
+        -390.1,
+        -135.4
+      ]
+    },
+    {
+      "t_sec": 149.0,
+      "xy": [
+        -390.1,
+        -118.9
+      ]
+    },
+    {
+      "t_sec": 153.9,
+      "xy": [
+        -390.0,
+        -102.4
+      ]
+    },
+    {
+      "t_sec": 158.4,
+      "xy": [
+        -389.9,
+        -85.9
+      ]
+    },
+    {
+      "t_sec": 159.0,
+      "xy": [
+        -389.9,
+        -83.3
+      ],
+      "label": "珠江路环岛南东侧斑马线与减速带",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过蓝底路口指路牌与黄黑减速带，前方即圆形花坛环岛"
+    },
+    {
+      "t_sec": 159.8,
+      "xy": [
+        -389.9,
+        -79.1
+      ]
+    },
+    {
+      "t_sec": 161.5,
+      "xy": [
+        -385.5,
+        -73.8
+      ],
+      "label": "珠江路环岛东侧弧段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿圆形花坛东侧弧段逆时针绕行，圆形石砌花坛位于左侧"
+    },
+    {
+      "t_sec": 162.6,
+      "xy": [
+        -386.0,
+        -69.2
+      ]
+    },
+    {
+      "t_sec": 163.5,
+      "xy": [
+        -389.3,
+        -65.8
+      ],
+      "label": "珠江路环岛北东出口（入巢湖路东幅中段）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶出环岛并入华农巢湖路东幅中段北行"
+    },
+    {
+      "t_sec": 165.0,
+      "xy": [
+        -389.8,
+        -61.6
+      ],
+      "label": "环岛北东侧斑马线与减速带",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过黄黑减速带与斑马线，前方为中央灌木隔离带林荫北行段"
+    },
+    {
+      "t_sec": 165.5,
+      "xy": [
+        -390.2,
+        -58.7
+      ]
+    },
+    {
+      "t_sec": 168.6,
+      "xy": [
+        -392.6,
+        -40.9
+      ]
+    },
+    {
+      "t_sec": 171.2,
+      "xy": [
+        -395.0,
+        -23.1
+      ]
+    },
+    {
+      "t_sec": 173.9,
+      "xy": [
+        -397.4,
+        -5.4
+      ]
+    },
+    {
+      "t_sec": 177.0,
+      "xy": [
+        -399.7,
+        12.4
+      ],
+      "label": "图书馆总馆对侧东幅斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "中央绿化隔离带暂止，前方转为无隔离带黄色中心虚线宽沥青路面"
+    },
+    {
+      "t_sec": 178.7,
+      "xy": [
+        -401.4,
+        24.8
+      ]
+    },
+    {
+      "t_sec": 179.4,
+      "xy": [
+        -402.2,
+        30.3
+      ]
+    },
+    {
+      "t_sec": 181.2,
+      "xy": [
+        -404.2,
+        45.3
+      ]
+    },
+    {
+      "t_sec": 183.1,
+      "xy": [
+        -406.2,
+        60.2
+      ]
+    },
+    {
+      "t_sec": 185.0,
+      "xy": [
+        -408.2,
+        75.2
+      ],
+      "label": "华农巢湖路东幅中北交界路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "右侧过嵩山支路斑马线与石砌挡土墙，左侧隔路可见图书馆侧红白锥筒"
+    },
+    {
+      "t_sec": 186.7,
+      "xy": [
+        -411.0,
+        88.9
+      ]
+    },
+    {
+      "t_sec": 189.0,
+      "xy": [
+        -414.8,
+        108.0
+      ]
+    },
+    {
+      "t_sec": 191.0,
+      "xy": [
+        -418.7,
+        127.0
+      ],
+      "label": "华农巢湖路东幅北段隔离带起点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧中央绿化带重新起头并立蓝底靠右侧道路行驶牌，右侧近灰墙两层弧角建筑"
+    },
+    {
+      "t_sec": 193.8,
+      "xy": [
+        -422.5,
+        145.9
+      ]
+    },
+    {
+      "t_sec": 196.7,
+      "xy": [
+        -426.3,
+        164.8
+      ]
+    },
+    {
+      "t_sec": 199.0,
+      "xy": [
+        -429.4,
+        180.1
+      ],
+      "label": "华农巢湖路东幅北端减速带与斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过黄黑减速带与路口注意车辆蓝牌，前方即华农黄河东路平交口"
+    },
+    {
+      "t_sec": 201.0,
+      "xy": [
+        -431.9,
+        192.4
+      ],
+      "label": "华农巢湖路东幅×华农黄河东路路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "平交华农黄河东路，礼让横向车流后斜穿前往玉泉路桥南端"
+    },
+    {
+      "t_sec": 202.1,
+      "xy": [
+        -441.5,
+        196.6
+      ],
+      "label": "玉泉路桥南端东侧人行道入口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过斑马线驶上玉泉路桥东侧红砖人行道，右侧紧邻宁荫湖东池护栏"
+    },
+    {
+      "t_sec": 208.6,
+      "xy": [
+        -440.7,
+        210.0
+      ]
+    },
+    {
+      "t_sec": 213.9,
+      "xy": [
+        -439.9,
+        223.4
+      ]
+    },
+    {
+      "t_sec": 217.0,
+      "xy": [
+        -439.1,
+        236.8
+      ],
+      "label": "玉泉路桥北桥头东侧步道出口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿东侧红砖步道北行并右眺宁荫湖东池与三角梅花带后抵达北桥头"
+    },
+    {
+      "t_sec": 221.0,
+      "xy": [
+        -437.6,
+        244.5
+      ],
+      "label": "北桥头 23 栋红砖楼前左转口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经第六小区蓝底警示牌折出至23栋红砖楼前，左转礼让横向车辆"
+    },
+    {
+      "t_sec": 227.0,
+      "xy": [
+        -439.1,
+        236.8
+      ],
+      "label": "北桥头宁荫湖西池警示柱处闭环掉头",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "回到片头同位红白警示柱旁左转面向南，完成北桥头闭环"
+    },
+    {
+      "t_sec": 229.7,
+      "xy": [
+        -439.6,
+        228.8
+      ],
+      "label": "玉泉路桥北段南行（片尾收束）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "重新驶入玉泉路桥北段南行，结束全片录制"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 23.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "玉泉路桥跨宁荫湖，桥面双向两车道配黄色中心虚线，两侧为红砖人行道、白色石栏杆及刷白大乔木；北桥头接小区道路与宁荫湖西池亲水岸线，南端与华农黄河东路平交。",
+      "observations": [
+        {
+          "t_sec": 0.0,
+          "category": "building_mass",
+          "detail": "北桥头东北侧见多层红棕色砖墙住宅楼（23栋），楼前设金属围栏与红砖人行道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 6.8,
+          "category": "greenery",
+          "detail": "宁荫湖西池水面开阔，岸边水杉冬季呈橙红色，对岸有白色石栏杆护岸。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 12.1,
+          "category": "road_surface",
+          "detail": "玉泉路桥面为灰白色硬质路面带黄色中心虚线，两侧红砖步道夹石质花瓶柱栏杆与刷白乔木。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 23.0,
+          "category": "road_surface",
+          "detail": "桥南端与华农黄河东路平交，路口施划黄色减速标线及白色直行右转箭头。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "玉泉路桥北桥头调头与南行过桥（宁荫湖段）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 23.0,
+      "t_end": 65.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "ZX-003",
+          "name": "图书馆后座（档案楼）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-001",
+          "name": "图书馆总馆",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "华农巢湖路西幅南行单向车道，北段与南中段设中央灌木乔木绿化隔离带，图书馆总馆东侧中段转为无中央隔离带的宽沥青双向标线路面；西侧依次经弧形建筑、图书馆后座及图书馆总馆东立面。",
+      "observations": [
+        {
+          "t_sec": 27.0,
+          "category": "building_mass",
+          "detail": "黄河东路口南西侧见弧形红灰立面多层建筑，道路南行方向施划白色直行箭头与斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 39.4,
+          "category": "building_mass",
+          "detail": "右侧（西侧）近距离见图书馆后座（档案楼）红砖配浅灰立柱外墙及规整方窗。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 43.0,
+          "category": "roadside_facility",
+          "detail": "图书馆后座南侧车行道开口边缘摆放红白隔离锥筒。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp"
+        },
+        {
+          "t_sec": 46.7,
+          "category": "road_surface",
+          "detail": "图书馆总馆东侧路面取消中央绿化隔离带，拓宽为带黄色中心虚线的沥青路面，右侧可见图书馆红砖与玻璃幕墙。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 53.0,
+          "category": "signage",
+          "detail": "中央灌木隔离带重新起头，西侧路缘立黄色减速慢行警示牌，其南侧 54–56s 见图书馆总馆东向台阶门廊。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "去程 · 华农巢湖路西幅北中段（黄河东路口至珠江路环岛）"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 65.0,
+      "t_end": 99.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "SS-002",
+          "name": "绿榕园饭堂",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-004",
+          "name": "校行政办公大楼",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "巢湖路与珠江路交汇处设圆形石砌花坛环岛，南行沿环岛西弧绕行后进入西幅笔直双排林荫单向车道；中央为刷白乔木与矮灌木隔离带，东侧见绿榕园饭堂，西侧临行政楼林荫绿地，南抵鄱阳路 T 形口。",
+      "observations": [
+        {
+          "t_sec": 65.0,
+          "category": "roadside_facility",
+          "detail": "巢湖路与珠江路交口设圆形石砌花坛环岛，西侧绿地置大型景观巨石，环岛各向出入口均设斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 68.5,
+          "category": "road_surface",
+          "detail": "环岛南西出口设黄黑相间减速带，随后为带黄色边线的笔直沥青单向林荫道，中央灌木带两侧栽植高大刷白乔木。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 77.0,
+          "category": "road_surface",
+          "detail": "绿榕园饭堂南侧设横跨东西双幅的白色斑马线，东侧见浅黄色坡顶单层小建筑，西侧行道树后隐约可见行政楼东向阶梯与办公区边缘。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 87.0,
+          "category": "signage",
+          "detail": "西侧路缘立蓝底红圈「严管路段 禁止停车」禁停牌，旁为通往行政楼南侧的通道开口。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "去程 · 珠江路环岛西弧与华农巢湖路西幅南段（至鄱阳路口）"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 99.0,
+      "t_end": 121.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "华农巢湖路南端与东西向鄱阳路呈 T 形平交，路口南侧为临湖步行广场，设石砌坐凳花坛、灌木及临水林荫步道，东北角草坪矗立大型太湖石景石。",
+      "observations": [
+        {
+          "t_sec": 99.0,
+          "category": "road_surface",
+          "detail": "巢湖路西幅南端与东西向鄱阳路呈 T 形交汇，路口施划白色斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 105.0,
+          "category": "roadside_facility",
+          "detail": "鄱阳路南侧临湖步行入口设蓝底白字「保障行人通行」移动隔离护栏及石砌花坛坐凳。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp"
+        },
+        {
+          "t_sec": 111.0,
+          "category": "greenery",
+          "detail": "临湖广场南侧透过高大乔木可见开阔湖面与刷白树干的临水林荫坡地。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 117.0,
+          "category": "roadside_facility",
+          "detail": "折返面向北可见巢湖路双幅林荫道全景、中央绿化带蓝底靠右侧道路行驶牌及东北角大型太湖石景石。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "南端折返 · 鄱阳路口与南侧临湖广场掉头"
+    },
+    {
+      "seg_idx": 4,
+      "t_start": 121.0,
+      "t_end": 161.5,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "SS-002",
+          "name": "绿榕园饭堂",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "返程沿华农巢湖路东幅北行，左侧为中央灌木乔木隔离带，右侧路侧划设停车区并依次经太湖石景石、浅黄单层小铺、绿榕园饭堂红白立面及蓝底指路牌，北抵珠江路环岛东侧弧段。",
+      "observations": [
+        {
+          "t_sec": 123.0,
+          "category": "roadside_facility",
+          "detail": "东幅南端入口东北角矗立大型太湖石景石，路口施划白色斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 135.0,
+          "category": "road_surface",
+          "detail": "浅黄色单层小铺旁设中央隔离带开口与东侧支路口，136s 起中央灌木带继续北延。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 141.0,
+          "category": "building_mass",
+          "detail": "右侧（东侧）近距离见绿榕园饭堂多层红砖配浅灰框架外立面及门前斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 148.4,
+          "category": "roadside_facility",
+          "detail": "绿榕园饭堂西侧人行道上集中摆设多顶粉色临时活动遮阳棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp"
+        },
+        {
+          "t_sec": 157.0,
+          "category": "signage",
+          "detail": "环岛南东侧路缘立蓝底白字多方向路口指路牌，158s 过黄黑减速带与斑马线后绕行圆形花坛环岛东弧。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "返程 · 华农巢湖路东幅南段（鄱阳路口至珠江路环岛）"
+    },
+    {
+      "seg_idx": 5,
+      "t_start": 161.5,
+      "t_end": 202.1,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "ZX-001",
+          "name": "图书馆总馆",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-054",
+          "name": "嵩山区48栋住宅",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "ZX-003",
+          "name": "图书馆后座（档案楼）",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "沿珠江路环岛东弧北出后沿巢湖路东幅北行，经图书馆总馆对侧林荫段与无中央隔离宽路面段，过蓝底靠右行驶牌重入双幅隔离北段，东侧经嵩山石砌挡土墙住宅与两层灰墙弧角建筑，北抵华农黄河东路平交口。",
+      "observations": [
+        {
+          "t_sec": 165.0,
+          "category": "road_surface",
+          "detail": "环岛北东出口设斑马线与黄黑减速带，随后沿东幅林荫道北行，左侧隔绿化带见图书馆总馆红砖立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 177.0,
+          "category": "road_surface",
+          "detail": "斑马线北侧中央绿化带暂止，178–188s 转为黄色中心虚线宽沥青路面，右侧 180–184s 见石砌挡土墙与支路斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 191.0,
+          "category": "signage",
+          "detail": "左侧中央绿化隔离带重新起头并立蓝底「靠右侧道路行驶」牌，192–194s 右侧贴近两层浅灰弧角建筑及橙黄雨棚店面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 199.0,
+          "category": "signage",
+          "detail": "北端路口前设黄黑减速带及蓝底「路口注意车辆」提示牌，200–202s 横过华农黄河东路驶向玉泉路桥南端。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "返程 · 华农巢湖路东幅中北段（珠江路环岛至黄河东路口）"
+    },
+    {
+      "seg_idx": 6,
+      "t_start": 202.1,
+      "t_end": 229.7,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "沿玉泉路桥东侧红砖人行道及白色石栏杆北行，右望宁荫湖东池水面与北岸三角梅花带；抵达北桥头 23 栋红砖住宅楼前左转，绕过宁荫湖西池红白警示柱完成全片闭环并重新南行入桥。",
+      "observations": [
+        {
+          "t_sec": 207.6,
+          "category": "material",
+          "detail": "玉泉路桥东侧为红砖铺装人行道配白色石质栏杆，右侧紧邻宁荫湖东池。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 210.1,
+          "category": "greenery",
+          "detail": "宁荫湖东池北岸坡堤密植盛开的紫红色三角梅，后方为多层浅色住宅建筑。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 219.0,
+          "category": "signage",
+          "detail": "北桥头东侧小路旁立蓝底「警示：第六小区车辆禁止随意停放」告示牌，220s 前方见带「23」蓝底门牌的红砖住宅楼与绿底路名牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        },
+        {
+          "t_sec": 225.0,
+          "category": "roadside_facility",
+          "detail": "回到北桥头宁荫湖西池岸边红白防撞警示柱处（与片头 2–6s 同位），226–228s 左转重入玉泉路桥北段收束全片。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent"
+        }
+      ],
+      "review_status": "unverified",
+      "label": "返程收束 · 玉泉路桥东侧步道北行与北桥头闭环调头"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

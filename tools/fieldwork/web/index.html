@@ -1,0 +1,266 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>五山实拍地图 · 校园道路街景</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 36 36" width="32" height="32">
+        <rect width="36" height="36" rx="10" fill="#106956"/>
+        <path d="M6 25 13 11 20 25 M16 25 23 11 30 25" fill="none" stroke="#edfff3" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="18" cy="25" r="3.5" fill="#ffd29a"/>
+      </svg>五山实拍地图
+    </h1>
+    <div id="time-mode" class="seg-group" role="group" aria-label="实拍时段切换">
+      <button type="button" data-time="day" aria-pressed="true" title="仅展示白天实拍路线与盲区">☀️ 白天 <b id="count-day">0</b></button>
+      <button type="button" data-time="night" aria-pressed="false" title="切换暗夜主题，仅展示夜晚实拍">🌙 夜晚 <b id="count-night">0</b></button>
+      <button type="button" data-time="all" aria-pressed="false" title="合并展示白天与夜晚实拍">🌗 全部 <b id="count-all">0</b></button>
+    </div>
+    <div id="map-view-mode" class="seg-group" role="group" aria-label="地图视图切换">
+      <button type="button" data-map-view="video" aria-pressed="true" title="显示全部实拍视频轨迹与异常断跳">🎬 视频路线</button>
+      <button type="button" data-map-view="coverage" aria-pressed="false" title="按道路各段实拍覆盖质量着色">🛣️ 道路覆盖</button>
+    </div>
+    <div id="video-switcher" role="group" aria-label="实拍视频快速切换">
+      <select id="video-picker" aria-label="快速切换实拍视频"><option value="">🎬 全部视频 (0)</option></select>
+      <button type="button" id="video-solo" aria-pressed="false" hidden title="隐藏其他路线，仅在地图显示当前选中视频">仅看当前</button>
+    </div>
+    <div id="editor-toolbar" hidden><button type="button" id="edit-route-toolbar" hidden>✏️ 拉线纠偏</button></div>
+    <div id="search-box">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7">
+        <circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 5 5"/>
+      </svg>
+      <input id="search" type="search" placeholder="搜视频、路名、楼名或编号" aria-label="搜索视频标题、视频 ID、道路、楼栋编号或 OSM ID" aria-controls="results" autocomplete="off">
+      <div id="results" class="float" hidden></div>
+    </div>
+    <div id="more-menu">
+      <button type="button" id="more-toggle" aria-expanded="false" aria-controls="more-panel" title="筛选、统计与更多工具">
+        ⚙️ 更多<i id="more-dot" hidden aria-hidden="true"></i>
+      </button>
+      <div id="more-panel" class="float" role="region" aria-label="更多筛选与工具" hidden>
+        <div class="more-section">
+          <div class="more-title">覆盖进度</div>
+          <div class="coverage">
+            <span id="stats">读取覆盖统计…</span>
+            <div class="bar" aria-hidden="true">
+              <i id="bar-excellent"></i><i id="bar-good"></i><i id="bar-fair"></i><i id="bar-poor"></i>
+            </div>
+          </div>
+        </div>
+        <div class="more-section">
+          <label class="more-title" for="district">片区筛选</label>
+          <select id="district" aria-label="按片区筛选"><option value="">全校十区</option></select>
+        </div>
+        <div class="more-section">
+          <div class="more-title">显示与筛查</div>
+          <div class="more-grid">
+            <button type="button" id="primary-roads" aria-pressed="false" title="聚焦全校 208 条主要道路骨架，弱化次要与步行小路">🛣️ 主要道路</button>
+            <button type="button" id="priority" aria-pressed="false" title="突出无独立外模且缺优质实拍的楼栋和邻近待拍道路">🔥 优先盲区</button>
+          </div>
+          <div id="view-mode" class="seg-group more-seg" role="group" aria-label="道路趟次显示方式">
+            <button type="button" data-view="passes" aria-pressed="true" title="每趟一条线，箭头表示行进方向">
+              <svg aria-hidden="true" viewBox="0 0 18 16"><path d="M2 5h14l-3-3M16 11H2l3 3"/></svg>多线轨迹
+            </button>
+            <button type="button" data-view="summary" aria-pressed="false" title="每处只显示最优画质">
+              <svg aria-hidden="true" viewBox="0 0 18 16"><path d="M2 12h4l6-8h4"/></svg>单线总览
+            </button>
+          </div>
+        </div>
+        <div class="more-section">
+          <div class="more-title">素材与工具</div>
+          <div class="more-stack">
+            <button type="button" id="mount" title="仅在本机读取你选择的素材目录">📂 挂载<span>本地素材</span></button>
+            <button type="button" id="unmount" hidden>卸载<span>本地素材</span></button>
+            <button type="button" id="streetview-toggle" aria-controls="streetview-dock" aria-pressed="false" title="打开道路街景对比">🧭 道路街景</button>
+            <button type="button" id="compare-toggle" aria-pressed="false" title="只对比已做过 3D 同机位渲染的路段">3D 同机位对比</button>
+            <button type="button" id="inspector-toggle" aria-controls="inspector" aria-expanded="false" title="展开或收起详细档案栏">📋 展开详细档案栏</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <input id="directory" type="file" webkitdirectory multiple hidden>
+    <input id="baseline-directory" type="file" webkitdirectory multiple hidden>
+  </header>
+  <main>
+    <nav id="districts" aria-label="片区快捷导航">
+      <h2>片区导航</h2>
+      <p id="districts-sub" class="sub">白天已拍 / 登记道路</p>
+    </nav>
+    <section id="workspace" aria-label="实拍路线地图">
+      <section id="compare-dock" aria-label="3D 同机位对比" hidden></section>
+      <section id="streetview-dock" aria-label="道路街景对比" hidden>
+        <div class="sv-bar">
+          <div class="sv-road-head">
+            <strong id="sv-location"></strong>
+            <span id="sv-kind-badge" class="sv-kind-badge" hidden></span>
+            <div id="sv-dirs" class="seg-group" role="group" aria-label="行进方向" hidden></div>
+            <div id="sv-passes" role="group" aria-label="实拍趟次" hidden></div>
+          </div>
+          <div class="sv-tools">
+            <button type="button" id="sv-render" class="sv-shot-btn" title="用本机 3080 给当前位置拍一张照片级对比图">📸 3080 拍此处</button>
+            <button type="button" id="sv-free" class="sv-free-btn" hidden title="主动释放本机 3080 显存与内存">🧹 释放 3080 显存</button>
+            <button type="button" id="sv-pack" hidden>🎞️ 精修对比包</button>
+            <button type="button" id="sv-follow" aria-pressed="true" title="沿路走或拖动进度条时，右侧 3D 校园同步跟随">🔗 3D 跟着走</button>
+            <button type="button" id="sv-fullscreen" class="sv-icon-btn" aria-pressed="false" aria-label="全屏" title="全屏或恢复分屏">⛶</button>
+            <button type="button" id="sv-close" class="sv-exit-btn" aria-label="返回全校" title="退出街景并返回全校视角">✕ 返回全校</button>
+          </div>
+        </div>
+        <div id="sv-stage">
+          <div id="sv-layers" data-mode="side">
+            <div id="sv-real" class="sv-pane">
+              <img id="sv-thumb" alt="当前位置实拍画面" hidden>
+              <div id="sv-real-empty" class="sv-message">
+                <span id="sv-real-status" role="status"></span>
+                <button type="button" id="sv-mount" class="primary" hidden>挂载本地素材</button>
+              </div>
+            </div>
+            <div id="sv-model" class="sv-pane">
+              <iframe id="sv-engine" title="实时 3D 校园，可拖动环视" hidden></iframe>
+              <img id="sv-image" alt="当前位置的照片级对比图" hidden>
+              <div id="sv-progress-card" class="sv-progress-card" role="status" aria-live="polite" hidden>
+                <strong class="sv-progress-title">正在用本机 3080 拍此处</strong>
+                <div class="sv-progress-row">
+                  <div class="sv-progress-track" aria-hidden="true"><i id="sv-progress-fill"></i></div>
+                  <span id="sv-progress-pct">0%</span>
+                </div>
+                <p id="sv-progress-stage" class="sv-progress-stage">正在连接本机 3080 服务…</p>
+                <p id="sv-progress-time" class="sv-progress-time">已用 0 秒 · 正在准备…</p>
+                <button type="button" id="sv-render-cancel" class="sv-cancel-btn">取消，回到实时 3D</button>
+              </div>
+              <div id="sv-model-status" class="sv-message" role="status"></div>
+            </div>
+            <input id="sv-wipe" type="range" min="0" max="100" value="50" step="0.1" aria-label="拖动实拍与照片级对比分界线" hidden>
+            <div class="cmp-handle" aria-hidden="true"><span class="cmp-grip">⇄</span></div>
+          </div>
+          <span id="sv-real-label" class="cmp-corner left">实拍路况</span>
+          <span id="sv-model-label" class="cmp-corner right">实时 3D 校园</span>
+          <span id="sv-metrics" class="cmp-corner right" hidden></span>
+        </div>
+        <div class="sv-road-bar">
+          <button type="button" id="sv-walk" class="sv-walk-btn" aria-pressed="false" title="沿当前道路前进或暂停">▶ 沿路走</button>
+          <div class="sv-scrub-wrap">
+            <div id="sv-junctions" class="sv-junctions" role="group" aria-label="关键岔路口" hidden></div>
+            <div id="sv-junc-tip" class="sv-junc-tip" role="tooltip" hidden></div>
+            <div id="sv-junc-menu" class="sv-junc-menu" role="menu" aria-label="选择要拐入的道路" hidden></div>
+            <input id="sv-scrub" type="range" min="0" max="100" value="0" step="0.1" aria-label="当前道路进度">
+            <div class="sv-endpoints">
+              <span id="sv-start-label">道路起点</span>
+              <span id="sv-end-label">道路终点</span>
+            </div>
+          </div>
+          <span id="sv-hud" class="sv-dist">0 m / 0 m</span>
+          <div id="sv-modes" class="seg-group" role="group" aria-label="照片级对比方式" hidden>
+            <button type="button" data-sv-mode="side" aria-pressed="true">左右并排</button>
+            <button type="button" data-sv-mode="wipe" aria-pressed="false">卷帘叠图</button>
+            <button type="button" data-sv-mode="diff" aria-pressed="false">差值叠图</button>
+          </div>
+        </div>
+      </section>
+      <div id="viewport">
+        <canvas id="map" tabindex="0" aria-label="校园覆盖地图，方向键平移，加减号缩放。可通过搜索定位道路和楼栋。"></canvas>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div id="map-guide" class="float" role="note">点击地图查看 15 m 内实拍视频与地点档案</div>
+        <div id="map-message" class="float" role="status">正在载入五山底图…</div>
+        <div id="tooltip" class="float" hidden></div>
+        <div id="north" aria-label="地图上方为北">N</div>
+        <div id="scale"></div>
+        <div id="zoom" class="float">
+          <button type="button" id="plus" aria-label="放大" title="放大">+</button>
+          <button type="button" id="minus" aria-label="缩小" title="缩小">−</button>
+          <button type="button" id="reset" aria-label="重置全校视角" title="重置全校视角">⌖</button>
+        </div>
+        <details id="legend" class="float">
+          <summary>图例</summary>
+          <div>
+            <i class="line excellent"></i>很好（直建）<i class="block independent"></i>独立外模
+            <i class="line good"></i>好（主参考）<i class="block common"></i>通用楼体
+            <i class="line fair"></i>中（待补细）<i class="block pending"></i>待对号
+            <i class="line poor"></i>差（须重拍）<i class="block missing"></i>未匹配
+            <i class="line uncovered"></i>未拍<i class="line primary-tier"></i>主要道路
+            <i class="line gap"></i>优先盲区<span></span><span></span>
+            <span id="pass-legend">
+              <b aria-hidden="true">⇄</b>每趟靠右，箭头指示方向
+              <b class="more-passes">+N</b>单侧超过 4 趟，点开看全部
+            </span>
+            <span id="video-legend"><i class="line video-route"></i>实拍视频路线<i class="line broken-route"></i>断跳 / 断轨</span>
+            <span id="coverage-legend"><i class="line coverage-good"></i>清晰覆盖<i class="line coverage-reshoot"></i>需补拍<i class="line coverage-empty"></i>未覆盖</span>
+          </div>
+        </details>
+      </div>
+      <section id="timeline" aria-label="路线回放" hidden>
+        <div class="row">
+          <button type="button" id="now" title="查看路线分段"></button>
+          <button type="button" id="open-streetview-route" title="用街景分屏查看当前实拍视频与 3D 校园">🧭 进街景</button>
+          <button type="button" id="close-route" aria-label="关闭路线回放">×</button>
+        </div>
+        <input id="scrub" type="range" aria-label="路线进度" min="0" value="0" step="0.01">
+        <div class="row">
+          <button type="button" id="previous" aria-label="上一段" title="上一段">⏮</button>
+          <button type="button" id="play">播放</button>
+          <button type="button" id="next" aria-label="下一段" title="下一段">⏭</button>
+          <output id="clock" for="scrub"></output>
+          <select id="speed" aria-label="播放倍速">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </div>
+      </section>
+    </section>
+    <aside id="inspector" aria-label="实拍档案">
+      <div id="tabs">
+        <button type="button" data-tab="detail" aria-pressed="true">详情</button>
+        <button type="button" data-tab="routes" aria-pressed="false">路线</button>
+        <button type="button" data-tab="unmapped" aria-pressed="false">未定位 <span id="unmapped-count"></span></button>
+        <button type="button" data-tab="gaps" aria-pressed="false">出拍清单</button>
+        <button type="button" id="drawer" aria-label="展开或收起检查器" aria-controls="panel" aria-expanded="false">⌃</button>
+        <button type="button" id="inspector-close" class="cmp-close" aria-label="收起详细档案栏" title="收起详细档案栏">×</button>
+      </div>
+      <section id="local" hidden aria-label="本地素材预览"></section>
+      <section id="panel" tabindex="-1" aria-label="检查器内容"></section>
+    </aside>
+    <aside id="compare-gaps" aria-label="画面差异与施工项" hidden></aside>
+  </main>
+  <footer>地图数据 © OpenStreetMap 贡献者（ODbL 1.0）｜补充轮廓参考 East Asian Buildings（CC BY 4.0，doi:10.5281/zenodo.8174931）｜路书文本 CC BY 4.0</footer>
+  <div id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <div class="lightbox-info">
+          <strong id="lightbox-title"></strong>
+          <span id="lightbox-meta" class="sub"></span>
+        </div>
+        <button type="button" id="lightbox-close" aria-label="关闭大图">×</button>
+      </div>
+      <div class="lightbox-stage">
+        <button type="button" id="lightbox-prev" aria-label="上一帧" title="上一帧 (←)">‹</button>
+        <img id="lightbox-img" alt="">
+        <button type="button" id="lightbox-next" aria-label="下一帧" title="下一帧 (→)">›</button>
+      </div>
+      <div class="lightbox-foot">
+        <span class="sub">支持键盘 ← / → 切帧，Esc 关闭</span>
+        <button type="button" id="lightbox-play" class="primary">▶ 从此处播放原视频</button>
+      </div>
+    </div>
+  </div>
+  <div id="sv-boot-overlay" class="sv-boot-overlay" role="dialog" aria-modal="false" aria-labelledby="sv-boot-title" aria-live="polite" hidden>
+    <div class="sv-boot-card">
+      <strong id="sv-boot-title" class="sv-boot-title">首次启动实时 3D 校园</strong>
+      <p class="sv-boot-desc">首次载入需约 5–15 秒，期间整个画面会短暂定格无法操作，属正常现象；完成后全校切路均为 0.1 秒秒开。</p>
+      <div class="sv-progress-row sv-boot-row">
+        <div class="sv-progress-track" aria-hidden="true"><i id="sv-boot-fill"></i></div>
+        <span id="sv-boot-pct">0%</span>
+      </div>
+      <p id="sv-boot-text" class="sv-boot-stage">正在启动 3D 校园引擎…</p>
+      <button type="button" id="sv-boot-dismiss" class="sv-boot-dismiss">先收起提示，逛左侧实拍</button>
+    </div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

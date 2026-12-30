@@ -21,7 +21,7 @@ export function postcard(fragment:string){
   return {x,z,yaw:wave(-Number(m[3])*Math.PI/180),season:seasons[+m[4]],hour:minutes/60}
 }
 
-export function enterWorld(w:World,fragment:string){
+export function enterWorld(w:World,fragment:string,{streetview=false}={}){
   const campus=w.def.id==='campus'
   if(campus&&fragment==='stairs'&&w.society.stories.scenes.has('story.downstairs')){
     w.run({type:'action',id:'story.downstairs'})
@@ -41,10 +41,16 @@ export function enterWorld(w:World,fragment:string){
   const p=w.physics,data=p.stream?.data
   if(card&&data){
     const {x,z,yaw,season,hour}=card
-    // The retired map stored virtual east/north in decimetres and clockwise
-    // degrees. Recover height from today's signed ground, checking outward
-    // from the point in case a new wall or parked object now occupies it.
-    const origin:Vec=[x,data.height(x,z),z]
+    // Only streetview follows surveyed bridges and the Zijing viaduct.
+    // Ordinary paving can also be surveyed, but isn't a separate layer.
+    const roads=streetview?data.roads:undefined
+    const deckAt=(u:number,v:number)=>{
+      const survey=roads?.survey?.(u,v)
+      if(survey?.isBridge===false)return
+      return survey?.y??roads?.upper(u,v)
+    }
+    const deck=deckAt(x,z)
+    const origin:Vec=[x,deck??data.height(x,z),z]
     if(w.containsPin(origin)){
       w.request({type:'season',value:season})
       w.request({type:'time',hour})
@@ -54,9 +60,12 @@ export function enterWorld(w:World,fragment:string){
         for(let i=0;i<count;i++){
           const angle=2*Math.PI*i/count,u=x+Math.cos(angle)*radius,v=z+Math.sin(angle)*radius
           if(!data.inBounds(u,v,.54))continue
-          const foot:Vec=[u,data.height(u,v),v]
+          const y=deck===undefined?data.height(u,v):deckAt(u,v)
+          if(y===undefined)continue
+          const foot:Vec=[u,y,v]
           p.ensure(foot)
-          const floor=p.support(foot,1.25,1.25)
+          // Probe close to the deck profile to exclude raised planter tops.
+          const floor=deck===undefined?p.support(foot,1.25,1.25):p.support(foot,.14,.2)
           if(!floor)continue
           foot[1]=floor.y+.016
           if(!p.canStand(foot))continue

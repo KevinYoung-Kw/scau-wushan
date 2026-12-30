@@ -1,0 +1,2162 @@
+{
+  "schema_version": 2,
+  "edit_version": 2,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-zhujiang-rt-01",
+  "title": "2026-12-26 · 嵩山→中心区→历史建筑区 · 华农珠江路自东始往返",
+  "captured_month": "2026-12",
+  "duration_sec": 492.3,
+  "districts": [
+    "songshan",
+    "center",
+    "history",
+    "huashan"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "轨迹由高清联系表视觉路口打卡经 OSM 路网吸附生成，不含原始经纬度。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -135.8,
+        -124.3
+      ],
+      "label": "华农珠江路与岳洲路东口斑马线起点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "岳洲路西侧斑马线与四根粉红防撞柱前起点，右侧为毛石挡墙与行道树，左侧见原校医院行政楼浅色立面。"
+    },
+    {
+      "t_sec": 7.0,
+      "xy": [
+        -142.0,
+        -124.7
+      ],
+      "label": "过东口斑马线与粉红柱驶入珠江路",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "穿越斑马线与粉红圆柱防撞柱西入珠江路，右侧为红砖人行道、高大行道树与毛石挡墙，左侧临无障碍坡道栏杆。"
+    },
+    {
+      "t_sec": 8.2,
+      "xy": [
+        -148.9,
+        -125.3
+      ]
+    },
+    {
+      "t_sec": 9.7,
+      "xy": [
+        -157.6,
+        -126.0
+      ]
+    },
+    {
+      "t_sec": 12.0,
+      "xy": [
+        -170.4,
+        -126.7
+      ]
+    },
+    {
+      "t_sec": 14.7,
+      "xy": [
+        -183.2,
+        -127.4
+      ]
+    },
+    {
+      "t_sec": 18.0,
+      "xy": [
+        -202.2,
+        -128.0
+      ]
+    },
+    {
+      "t_sec": 21.0,
+      "xy": [
+        -221.2,
+        -128.5
+      ],
+      "label": "珠江路北侧上山石阶与绿坡口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧高毛石挡墙止于石台阶并转为绿地树坡，左侧经原校医院诊疗楼前深色棚架，道路向西北平缓转折。"
+    },
+    {
+      "t_sec": 21.6,
+      "xy": [
+        -225.5,
+        -128.0
+      ]
+    },
+    {
+      "t_sec": 23.3,
+      "xy": [
+        -239.1,
+        -126.2
+      ]
+    },
+    {
+      "t_sec": 24.9,
+      "xy": [
+        -251.9,
+        -123.1
+      ]
+    },
+    {
+      "t_sec": 26.5,
+      "xy": [
+        -264.8,
+        -120.1
+      ]
+    },
+    {
+      "t_sec": 28.5,
+      "xy": [
+        -279.2,
+        -116.6
+      ]
+    },
+    {
+      "t_sec": 30.7,
+      "xy": [
+        -293.6,
+        -113.1
+      ]
+    },
+    {
+      "t_sec": 33.9,
+      "xy": [
+        -313.6,
+        -106.9
+      ]
+    },
+    {
+      "t_sec": 35.0,
+      "xy": [
+        -322.1,
+        -104.5
+      ],
+      "label": "三角市与绿榕园东侧支路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经第二组红白防撞柱并避让对向货车，右侧展开三角市综合楼商铺与抬升露台，左侧支路口后紧接绿榕园饭堂。"
+    },
+    {
+      "t_sec": 38.0,
+      "xy": [
+        -340.5,
+        -97.2
+      ]
+    },
+    {
+      "t_sec": 40.6,
+      "xy": [
+        -354.5,
+        -89.9
+      ]
+    },
+    {
+      "t_sec": 43.6,
+      "xy": [
+        -368.4,
+        -82.7
+      ]
+    },
+    {
+      "t_sec": 46.2,
+      "xy": [
+        -382.3,
+        -75.5
+      ]
+    },
+    {
+      "t_sec": 47.0,
+      "xy": [
+        -385.5,
+        -73.8
+      ],
+      "label": "珠江路与巢湖路转盘东口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶过石球挡车柱及右侧成排共享单车抵达巢湖路交叉转盘东口，路右设蓝底禁行标牌，礼让环岛来车。"
+    },
+    {
+      "t_sec": 49.4,
+      "xy": [
+        -386.0,
+        -69.2
+      ]
+    },
+    {
+      "t_sec": 51.0,
+      "xy": [
+        -389.3,
+        -65.8
+      ],
+      "label": "巢湖路转盘圆形花坛北侧绕行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿中心圆形石砌绿植花坛北侧逆时针绕行，左侧近见环形花坛路缘，随前方轿车向西驶离环岛。"
+    },
+    {
+      "t_sec": 51.9,
+      "xy": [
+        -394.0,
+        -65.1
+      ]
+    },
+    {
+      "t_sec": 53.3,
+      "xy": [
+        -398.2,
+        -67.4
+      ]
+    },
+    {
+      "t_sec": 55.0,
+      "xy": [
+        -400.1,
+        -71.8
+      ],
+      "label": "转盘西口斑马线切入珠江路中心段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "跨转盘西出口斑马线西入中心区珠江路，左侧毛石挡墙后见浅黄色两层旧楼，右侧为树荫机动车泊位带。"
+    },
+    {
+      "t_sec": 56.6,
+      "xy": [
+        -408.4,
+        -70.7
+      ]
+    },
+    {
+      "t_sec": 59.4,
+      "xy": [
+        -426.3,
+        -69.3
+      ]
+    },
+    {
+      "t_sec": 62.7,
+      "xy": [
+        -444.1,
+        -68.0
+      ]
+    },
+    {
+      "t_sec": 67.6,
+      "xy": [
+        -461.9,
+        -66.6
+      ]
+    },
+    {
+      "t_sec": 71.5,
+      "xy": [
+        -479.8,
+        -65.3
+      ]
+    },
+    {
+      "t_sec": 73.0,
+      "xy": [
+        -486.5,
+        -65.2
+      ],
+      "label": "图书馆南广场东侧路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "随前车缓行驶出停车林荫段，右侧由小车泊位转为图书馆南广场非机动车停放坪，红白相间图书馆立面显现。"
+    },
+    {
+      "t_sec": 79.0,
+      "xy": [
+        -492.2,
+        -65.1
+      ],
+      "label": "图书馆总馆南入口大台阶前",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "减速右摇镜头，右侧依次清晰展现图书馆南广场大台阶、图书馆总馆主立面及「筚路蓝缕 以启山林」刻字景石。"
+    },
+    {
+      "t_sec": 82.1,
+      "xy": [
+        -502.9,
+        -65.8
+      ]
+    },
+    {
+      "t_sec": 87.0,
+      "xy": [
+        -520.0,
+        -67.5
+      ],
+      "label": "图书馆信息楼南侧斑马线西行段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "镜头回正西行过斑马线，双侧施划黄色路缘禁停线并满停共享电动车，右侧信息楼旁见绿化草坡与短梯。"
+    },
+    {
+      "t_sec": 90.6,
+      "xy": [
+        -535.5,
+        -69.1
+      ]
+    },
+    {
+      "t_sec": 94.3,
+      "xy": [
+        -551.0,
+        -70.7
+      ]
+    },
+    {
+      "t_sec": 97.7,
+      "xy": [
+        -566.5,
+        -72.3
+      ]
+    },
+    {
+      "t_sec": 101.0,
+      "xy": [
+        -582.0,
+        -73.8
+      ],
+      "label": "粤汉路口东侧斑马线前候行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过右侧黄色十字路口减速慢行警示牌后在粤汉路东口斑马线前随轿车停车礼让横穿校巴，正前方现红砖十四号楼。"
+    },
+    {
+      "t_sec": 107.0,
+      "xy": [
+        -590.5,
+        -74.7
+      ],
+      "label": "横穿粤汉路驶入历史建筑区珠江路",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "通过粤汉路交叉口直行进入历史建筑区珠江路，随即过西口斑马线与黄黑减速带，左侧紧邻红砖十四号楼与高树。"
+    },
+    {
+      "t_sec": 111.0,
+      "xy": [
+        -603.7,
+        -74.3
+      ]
+    },
+    {
+      "t_sec": 114.5,
+      "xy": [
+        -620.8,
+        -73.8
+      ]
+    },
+    {
+      "t_sec": 118.4,
+      "xy": [
+        -637.8,
+        -73.3
+      ]
+    },
+    {
+      "t_sec": 123.0,
+      "xy": [
+        -654.9,
+        -72.8
+      ],
+      "label": "十四号楼西端与红满堂草坪东口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶出十四号楼（左）与十七号楼停车带（右），路两侧立折角棕色导览牌，左前方视野开阔见大草坪与十五号楼。"
+    },
+    {
+      "t_sec": 129.0,
+      "xy": [
+        -675.0,
+        -72.2
+      ],
+      "t_end_sec": 143.0,
+      "label": "华南农业博物馆与红满堂前驻足环视",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "在神农氏像台阶东侧驻停，右望华南农业博物馆（十六号楼）对称红砖正立面，左望大草坪南侧红满堂穹壳建筑。"
+    },
+    {
+      "t_sec": 148.5,
+      "xy": [
+        -691.0,
+        -71.8
+      ]
+    },
+    {
+      "t_sec": 154.0,
+      "xy": [
+        -707.0,
+        -71.3
+      ],
+      "label": "农博馆西侧绿岛与十五号楼东端",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "缓慢绕过神农氏像基座西行至农博馆与十八号楼间弧形绿岛停车坪，左侧紧贴红砖十五号楼北立面及白干行道树。"
+    },
+    {
+      "t_sec": 157.0,
+      "xy": [
+        -722.6,
+        -70.8
+      ]
+    },
+    {
+      "t_sec": 160.0,
+      "xy": [
+        -738.2,
+        -70.4
+      ]
+    },
+    {
+      "t_sec": 163.0,
+      "xy": [
+        -753.8,
+        -69.9
+      ],
+      "label": "华农珠江路十五号楼西端西行段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿华农珠江路西行，左侧见白漆高大树干与林荫，右侧为毛石挡土墙及坡上绿树，前方可见华农洪泽路口斑马线与大巴。"
+    },
+    {
+      "t_sec": 168.0,
+      "xy": [
+        -772.6,
+        -69.4
+      ],
+      "label": "华农珠江路与华农洪泽路十字路口西行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过黄色震荡减速标线及摆设白色锥桶的斑马线，右侧展开竹铭草海草坪、绿色指示牌与景石，左侧可见红砖边线支路，前方直行路段停靠旅游大巴。"
+    },
+    {
+      "t_sec": 172.7,
+      "xy": [
+        -790.0,
+        -69.2
+      ]
+    },
+    {
+      "t_sec": 176.0,
+      "xy": [
+        -807.3,
+        -68.9
+      ],
+      "label": "竹铭草海南缘支路大巴错车段西行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿竹铭草海南缘沥青支路西行，右侧依次紧贴两辆停靠的白色大型客车缓行通过，左侧为草地与高大乔木。"
+    },
+    {
+      "t_sec": 179.0,
+      "xy": [
+        -810.0,
+        -68.9
+      ],
+      "label": "洪泽路西延段南侧支路口（p1末段拼接锚点）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿无名林荫沥青道贴左缓行连续错让两辆对向旅游大巴，行至左侧南向支路口处，作为本切片末段拼接锚点。"
+    },
+    {
+      "t_sec": 181.7,
+      "xy": [
+        -826.1,
+        -68.7
+      ]
+    },
+    {
+      "t_sec": 184.7,
+      "xy": [
+        -842.2,
+        -68.5
+      ],
+      "label": "竹铭草海西南角灰白三层楼右转北向石球口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶抵三层灰白外墙楼体及前侧台地草坡黄蓝户外健身器材处，绕单个圆形石球向北偏西右转，驶入竹铭草海西侧林荫直道。"
+    },
+    {
+      "t_sec": 187.6,
+      "xy": [
+        -844.0,
+        -53.4
+      ]
+    },
+    {
+      "t_sec": 190.3,
+      "xy": [
+        -845.8,
+        -38.2
+      ]
+    },
+    {
+      "t_sec": 192.5,
+      "xy": [
+        -847.6,
+        -23.1
+      ]
+    },
+    {
+      "t_sec": 195.0,
+      "xy": [
+        -849.4,
+        -8.0
+      ],
+      "label": "竹铭草海西侧直道景石段北行",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿高大笔直乔木夹道的窄沥青直道北偏西行进，左侧红砖挡墙草坡立有黄褐色景石与小台阶，右侧为开阔竹铭草海草坪。"
+    },
+    {
+      "t_sec": 197.9,
+      "xy": [
+        -851.4,
+        8.9
+      ]
+    },
+    {
+      "t_sec": 200.6,
+      "xy": [
+        -853.4,
+        25.8
+      ]
+    },
+    {
+      "t_sec": 203.4,
+      "xy": [
+        -855.4,
+        42.8
+      ]
+    },
+    {
+      "t_sec": 206.1,
+      "xy": [
+        -857.4,
+        59.7
+      ]
+    },
+    {
+      "t_sec": 209.0,
+      "xy": [
+        -859.4,
+        76.6
+      ],
+      "label": "5-12号楼与六号楼间草坡台阶口北行",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "过左侧草坡上三层红砖5-12号楼与盛开紫荆树，抵达西侧白色混凝土上坡台阶口，右侧草坪边缘出现低矮绿篱。"
+    },
+    {
+      "t_sec": 211.6,
+      "xy": [
+        -861.1,
+        91.6
+      ]
+    },
+    {
+      "t_sec": 214.4,
+      "xy": [
+        -862.9,
+        106.7
+      ]
+    },
+    {
+      "t_sec": 217.0,
+      "xy": [
+        -864.7,
+        121.7
+      ],
+      "label": "六号楼北侧翠竹岔口北行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经过左侧带入口台阶与白饰柱的红砖六号楼，右侧翠竹丛旁分出通往草坪的斜向步道，前方渐近三颗石球出口。"
+    },
+    {
+      "t_sec": 223.0,
+      "xy": [
+        -866.8,
+        139.5
+      ],
+      "label": "竹铭草海西北三石球口接华农黄河西路",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "穿过三颗灰色圆形石球与左侧白色配电箱驶出斑马线，接入华农黄河西路，正北路对面即第一教学大楼浅米色格窗立面。"
+    },
+    {
+      "t_sec": 228.0,
+      "xy": [
+        -862.0,
+        138.7
+      ],
+      "label": "第一教学大楼南侧华农黄河西路折返点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "在第一教学大楼南侧华农黄河西路斑马线东缘绕至北侧人行道白漆大树旁完成180度掉头折返。"
+    },
+    {
+      "t_sec": 233.0,
+      "xy": [
+        -866.8,
+        139.5
+      ],
+      "label": "华农黄河西路返程重入三石球口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "横穿华农黄河西路斑马线，经黄色减速慢行标志牌与三颗圆形石球南偏东重入竹铭草海西侧直道开启返程。"
+    },
+    {
+      "t_sec": 237.0,
+      "xy": [
+        -864.7,
+        121.7
+      ],
+      "label": "六号楼北侧翠竹岔口南行返程",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "返程南偏东经过左侧翠竹丛与斜岔口，右侧紧邻六号楼北侧空地与红砖墙体。"
+    },
+    {
+      "t_sec": 242.8,
+      "xy": [
+        -862.9,
+        106.7
+      ]
+    },
+    {
+      "t_sec": 249.2,
+      "xy": [
+        -861.1,
+        91.6
+      ]
+    },
+    {
+      "t_sec": 255.0,
+      "xy": [
+        -859.4,
+        76.6
+      ],
+      "label": "竹铭草海西侧砖径岔口南行（侧拍草海）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "242至256秒缓速南行并向左横摇拍摄竹铭草海开阔草坪与休憩人群，东侧远望可见第三教学楼红白外立面，254秒经过伸入草坪的灰砖步道岔口。"
+    },
+    {
+      "t_sec": 258.1,
+      "xy": [
+        -857.4,
+        59.7
+      ]
+    },
+    {
+      "t_sec": 261.0,
+      "xy": [
+        -855.4,
+        42.8
+      ]
+    },
+    {
+      "t_sec": 264.3,
+      "xy": [
+        -853.4,
+        25.8
+      ]
+    },
+    {
+      "t_sec": 266.5,
+      "xy": [
+        -851.4,
+        8.9
+      ]
+    },
+    {
+      "t_sec": 269.0,
+      "xy": [
+        -849.4,
+        -8.0
+      ],
+      "label": "竹铭草海西侧直道景石段南行返程",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "镜头回正沿右侧带连续金属排水格栅的直道南行，右侧红砖挡墙草坡经过黄褐色景石，前方渐见三层灰白建筑。"
+    },
+    {
+      "t_sec": 273.3,
+      "xy": [
+        -847.6,
+        -23.1
+      ]
+    },
+    {
+      "t_sec": 277.2,
+      "xy": [
+        -845.8,
+        -38.2
+      ]
+    },
+    {
+      "t_sec": 281.1,
+      "xy": [
+        -844.0,
+        -53.4
+      ]
+    },
+    {
+      "t_sec": 285.0,
+      "xy": [
+        -842.2,
+        -68.5
+      ],
+      "label": "竹铭草海西南角单石球口左转东行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经右侧三层灰白楼及黄黑减速带，282秒过单个圆形石球，284秒向左拐入竹铭草海南缘沥青路东行。"
+    },
+    {
+      "t_sec": 287.8,
+      "xy": [
+        -826.1,
+        -68.7
+      ]
+    },
+    {
+      "t_sec": 289.9,
+      "xy": [
+        -810.0,
+        -68.9
+      ]
+    },
+    {
+      "t_sec": 290.3,
+      "xy": [
+        -807.3,
+        -68.9
+      ]
+    },
+    {
+      "t_sec": 293.0,
+      "xy": [
+        -790.0,
+        -69.2
+      ]
+    },
+    {
+      "t_sec": 297.0,
+      "xy": [
+        -772.6,
+        -69.4
+      ],
+      "label": "华农洪泽路与华农珠江路口东行（十五号楼西端）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧绕过两辆停靠白色旅游大巴后抵达双白锥桶斑马线路口，右侧红砖灰底十五号楼外墙清晰可见蓝色15号楼牌。"
+    },
+    {
+      "t_sec": 299.9,
+      "xy": [
+        -753.8,
+        -69.9
+      ]
+    },
+    {
+      "t_sec": 302.5,
+      "xy": [
+        -738.2,
+        -70.4
+      ]
+    },
+    {
+      "t_sec": 305.0,
+      "xy": [
+        -722.6,
+        -70.8
+      ]
+    },
+    {
+      "t_sec": 308.0,
+      "xy": [
+        -707.0,
+        -71.3
+      ],
+      "label": "华农珠江路十五号楼东端入中心草坪广场",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿高大白漆树干直道缓坡上行，右侧紧邻十五号楼红砖长立面，左侧为坡上停车带，驶出后进入农博馆与红满堂间的开阔广场。"
+    },
+    {
+      "t_sec": 310.3,
+      "xy": [
+        -689.6,
+        -71.8
+      ]
+    },
+    {
+      "t_sec": 312.8,
+      "xy": [
+        -672.2,
+        -72.3
+      ]
+    },
+    {
+      "t_sec": 316.5,
+      "xy": [
+        -654.9,
+        -72.8
+      ],
+      "label": "红满堂与十四号楼西侧路口东行",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过广场段，左侧见华南农业博物馆红赭立面及石阶白色雕像，314秒右摇清晰拍得草坪南侧红满堂连续筒壳屋顶，随后右侧紧接挂蓝色14号楼牌的十四号楼。"
+    },
+    {
+      "t_sec": 321.5,
+      "xy": [
+        -636.4,
+        -73.4
+      ]
+    },
+    {
+      "t_sec": 325.0,
+      "xy": [
+        -618.0,
+        -73.9
+      ],
+      "label": "华农珠江路十四号楼东端东行切片起点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "华农珠江路东行，右侧紧邻十四号楼红砖立面及高大行道树干，前方可见减速警示牌与粤汉路十字路口斑马线。"
+    },
+    {
+      "t_sec": 328.1,
+      "xy": [
+        -603.7,
+        -74.3
+      ]
+    },
+    {
+      "t_sec": 331.0,
+      "xy": [
+        -590.5,
+        -74.7
+      ],
+      "label": "华农珠江路与粤汉路十字路口东行",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿十四号楼（右）与十七号楼前停车区（左）东行，经黄色减速慢行标志与震荡标线穿过斑马线十字路口，四角停放大量共享电动车。"
+    },
+    {
+      "t_sec": 332.0,
+      "xy": [
+        -584.3,
+        -74.1
+      ]
+    },
+    {
+      "t_sec": 334.2,
+      "xy": [
+        -567.1,
+        -72.3
+      ]
+    },
+    {
+      "t_sec": 337.5,
+      "xy": [
+        -549.9,
+        -70.6
+      ]
+    },
+    {
+      "t_sec": 341.0,
+      "xy": [
+        -532.8,
+        -68.8
+      ],
+      "label": "华农珠江路图书馆信息楼南侧林荫直道东行",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "东出粤汉路口沿中央黄虚线与两侧黄实线林荫主路直行，两侧高大乔木成荫并停放共享电动车，左侧可见通向图书馆信息楼的台阶与林间红墙。"
+    },
+    {
+      "t_sec": 342.5,
+      "xy": [
+        -517.8,
+        -67.3
+      ]
+    },
+    {
+      "t_sec": 344.1,
+      "xy": [
+        -502.9,
+        -65.8
+      ]
+    },
+    {
+      "t_sec": 345.5,
+      "xy": [
+        -492.2,
+        -65.1
+      ],
+      "label": "图书馆南广场与行政楼北向支路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经景石后抵达斑马线，左侧展开图书馆信息楼与图书馆总馆红砖立面及成排挡车石球，南侧衔接通往行政楼方向支路。"
+    },
+    {
+      "t_sec": 346.7,
+      "xy": [
+        -486.5,
+        -65.2
+      ]
+    },
+    {
+      "t_sec": 347.9,
+      "xy": [
+        -479.8,
+        -65.3
+      ]
+    },
+    {
+      "t_sec": 351.2,
+      "xy": [
+        -461.9,
+        -66.6
+      ]
+    },
+    {
+      "t_sec": 353.7,
+      "xy": [
+        -444.1,
+        -68.0
+      ]
+    },
+    {
+      "t_sec": 356.5,
+      "xy": [
+        -426.3,
+        -69.3
+      ]
+    },
+    {
+      "t_sec": 359.5,
+      "xy": [
+        -408.4,
+        -70.7
+      ]
+    },
+    {
+      "t_sec": 362.3,
+      "xy": [
+        -400.1,
+        -71.8
+      ],
+      "label": "华农珠江路与巢湖路小环岛西口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经左侧斜列停车带与右侧毛石挡墙抵小环岛西口斑马线，正前可见环岛圆形花坛及三角市综合楼商铺立面。"
+    },
+    {
+      "t_sec": 368.6,
+      "xy": [
+        -410.5,
+        -57.1
+      ]
+    },
+    {
+      "t_sec": 373.7,
+      "xy": [
+        -421.0,
+        -42.5
+      ],
+      "label": "图书馆总馆东南翼中国工商银行东端门前",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "自小环岛西口左切驶入北侧停车场，越过非机动车停放区抵达图书馆总馆东南翼首层中国工商银行24小时自助银行东端。"
+    },
+    {
+      "t_sec": 379.6,
+      "xy": [
+        -438.5,
+        -46.2
+      ]
+    },
+    {
+      "t_sec": 385.9,
+      "xy": [
+        -456.0,
+        -50.0
+      ],
+      "label": "紫荆e站综合服务大厅门前步道",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿图书馆总馆东南翼首层外廊西行，依次清晰经过中国工商银行、24小时自助服务区与紫荆e站综合服务大厅玻璃门面。"
+    },
+    {
+      "t_sec": 389.0,
+      "xy": [
+        -448.0,
+        -58.5
+      ],
+      "label": "紫荆e站前非机动车停放区折返点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "在紫荆e站门前红木花箱长椅与密集共享电动车停放区南侧左转掉头，经内部停车通道东返出口。"
+    },
+    {
+      "t_sec": 393.7,
+      "xy": [
+        -431.4,
+        -61.5
+      ]
+    },
+    {
+      "t_sec": 397.3,
+      "xy": [
+        -414.8,
+        -64.4
+      ]
+    },
+    {
+      "t_sec": 401.0,
+      "xy": [
+        -398.2,
+        -67.4
+      ],
+      "label": "驶出图书馆东侧停车场回小环岛西北口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "穿过停车通道回到华农巢湖路与珠江路小环岛西北口，东南前方清晰可见绿榕园饭堂弧形转角立面。"
+    },
+    {
+      "t_sec": 402.9,
+      "xy": [
+        -400.1,
+        -71.8
+      ]
+    },
+    {
+      "t_sec": 404.6,
+      "xy": [
+        -398.8,
+        -76.5
+      ]
+    },
+    {
+      "t_sec": 406.0,
+      "xy": [
+        -394.8,
+        -79.4
+      ],
+      "label": "小环岛西南弧段（巢湖路南口）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "逆时针绕行小环岛南侧，右侧为弧形石砌绿地边墙及禁停标志，左前方为绿榕园饭堂西侧粉色遮阳棚带。"
+    },
+    {
+      "t_sec": 408.3,
+      "xy": [
+        -389.9,
+        -79.1
+      ]
+    },
+    {
+      "t_sec": 411.0,
+      "xy": [
+        -385.5,
+        -73.8
+      ],
+      "label": "小环岛东出口（绿榕园西北角）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "绕出小环岛转入嵩山段华农珠江路东行，右侧紧邻绿榕园红砖拱窗转角、门廊石柱及首层华农大校园超市奇康店。"
+    },
+    {
+      "t_sec": 412.1,
+      "xy": [
+        -382.3,
+        -75.5
+      ]
+    },
+    {
+      "t_sec": 415.7,
+      "xy": [
+        -368.4,
+        -82.7
+      ]
+    },
+    {
+      "t_sec": 420.6,
+      "xy": [
+        -354.5,
+        -89.9
+      ]
+    },
+    {
+      "t_sec": 425.0,
+      "xy": [
+        -340.5,
+        -97.2
+      ],
+      "label": "三角市综合楼与绿榕园奇康店夹街段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿华农珠江路缓行，左侧为三角市综合楼白色弧形上部与首层库迪咖啡、好想来零食乐园，右侧为绿榕园奇康店入口台阶。"
+    },
+    {
+      "t_sec": 433.0,
+      "xy": [
+        -322.1,
+        -104.5
+      ],
+      "label": "绿榕园东侧支路口（左转入三角市广场前）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶过绿榕园东北立面抵东侧支路口，前方路左可见三角市南侧沿街商业带橙色檐口与砖砌广场。"
+    },
+    {
+      "t_sec": 437.0,
+      "xy": [
+        -318.0,
+        -91.5
+      ],
+      "label": "三角市南侧商业广场好想来门前",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左切驶上三角市综合楼南侧灰砖步行广场，近观二层弧形带窗与首层好想来零食乐园、汉堡铺橙色门头。"
+    },
+    {
+      "t_sec": 441.6,
+      "xy": [
+        -303.0,
+        -91.5
+      ]
+    },
+    {
+      "t_sec": 445.0,
+      "xy": [
+        -288.0,
+        -91.5
+      ],
+      "label": "三角市南侧商业街东端茶饮铺角",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿三角市南侧砖铺商业廊东行，依次经过眼镜店、图文广告店与茶饮店，前方直对橙褐色木墙便民服务站。"
+    },
+    {
+      "t_sec": 451.0,
+      "xy": [
+        -278.0,
+        -98.0
+      ],
+      "label": "三角市东端便民服务站门前",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "绕过橙褐色木饰面蓝招牌便民服务站及遮阳伞下维修摊点，准备自砖砌广场右转坡口下回沥青主路。"
+    },
+    {
+      "t_sec": 454.7,
+      "xy": [
+        -276.0,
+        -117.4
+      ],
+      "label": "汇回华农珠江路（原校医院门诊楼对面）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经红色警示柱间坡口重新汇入华农珠江路东行，右侧为原校医院门诊楼米黄二层外墙、绿框窗、坡道与宣传栏。"
+    },
+    {
+      "t_sec": 458.6,
+      "xy": [
+        -264.8,
+        -120.1
+      ]
+    },
+    {
+      "t_sec": 462.3,
+      "xy": [
+        -251.9,
+        -123.1
+      ]
+    },
+    {
+      "t_sec": 465.1,
+      "xy": [
+        -239.1,
+        -126.2
+      ]
+    },
+    {
+      "t_sec": 468.2,
+      "xy": [
+        -225.5,
+        -128.0
+      ]
+    },
+    {
+      "t_sec": 469.0,
+      "xy": [
+        -221.2,
+        -128.5
+      ],
+      "label": "原校医院诊疗楼与嵩山住宅区阶梯口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧依次经带金属栏杆人行道与深色顶棚车棚，左侧衔接通往嵩山区住宅的石砌挡墙与阶梯口。"
+    },
+    {
+      "t_sec": 471.9,
+      "xy": [
+        -202.2,
+        -128.0
+      ]
+    },
+    {
+      "t_sec": 475.0,
+      "xy": [
+        -183.2,
+        -127.4
+      ]
+    },
+    {
+      "t_sec": 477.5,
+      "xy": [
+        -170.4,
+        -126.7
+      ]
+    },
+    {
+      "t_sec": 480.3,
+      "xy": [
+        -157.6,
+        -126.0
+      ]
+    },
+    {
+      "t_sec": 481.8,
+      "xy": [
+        -148.9,
+        -125.3
+      ]
+    },
+    {
+      "t_sec": 483.0,
+      "xy": [
+        -142.0,
+        -124.7
+      ],
+      "label": "华农珠江路东口红白警示柱斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经右侧白瓷砖二层楼（原校医院行政楼）与东侧草坪栏杆段后，抵达华农珠江路东端四根红白警示柱与斑马线。"
+    },
+    {
+      "t_sec": 485.0,
+      "xy": [
+        -135.8,
+        -124.3
+      ],
+      "label": "华农珠江路与岳洲路东端丁字口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶出华农珠江路东口进入岳洲路交叉口，左前方可见爬满绿藤的白色单层小房、凸面交通镜及后方嵩山区14栋住宅。"
+    },
+    {
+      "t_sec": 489.8,
+      "xy": [
+        -127.5,
+        -123.0
+      ]
+    },
+    {
+      "t_sec": 492.3,
+      "xy": [
+        -124.2,
+        -122.5
+      ],
+      "label": "岳洲路北侧斑马线口路缘终点停稳",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "于486–488秒横穿岳洲路北幅斑马线抵白色绿藤小房前，490秒起在红砖人行道及金属护栏边完全停稳收尾，闭合珠江路东端起点。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 47.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "SS-007",
+          "name": "原校医院行政楼（旧址）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-005",
+          "name": "原校医院诊疗楼（旧址）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-006",
+          "name": "原校医院敬师疗养楼（旧址）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-004",
+          "name": "原校医院门诊楼（旧址）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-001",
+          "name": "三角市综合楼（校本部53号楼）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-002",
+          "name": "绿榕园饭堂",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自岳洲路口西入嵩山片区华农珠江路，东段右贴毛石挡墙与上山石阶、左沿原校医院旧址低层楼群，过两处红白警示柱后右经三角市商铺露台、左经绿榕园饭堂，经石球挡车柱抵巢湖路转盘东口。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "岳洲路东口斑马线后设四根粉红圆柱防撞柱，右侧沿红砖人行道砌筑高大毛石挡墙并加装金属护栏，至20秒处转为上山石台阶与绿坡。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 7.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "道路左侧6秒至28秒连续分布原校医院旧址浅色低层建筑，临路配金属栏杆坡道与深色雨棚；32秒至36秒左侧转为红褐面砖立面的绿榕园饭堂。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 36.8
+        },
+        {
+          "category": "building_mass",
+          "detail": "道路右侧28秒至36秒可见三角市综合楼临街橙黄色招牌商铺及高起石砌露台与遮阳伞休息区。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 30.7
+        },
+        {
+          "category": "road_surface",
+          "detail": "双向两车道沥青路面平顺，28秒至30秒设第二组红白防撞柱，40秒至42秒转盘前设石球挡车柱及斑马线，中央施划黄色虚线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 40.6
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧密植树干刷白的高大常绿行道树，树冠在路面上方合拢形成连续林荫隧道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 13.2
+        }
+      ],
+      "review_status": "unverified",
+      "label": "嵩山片区华农珠江路东段西行（岳洲路口至巢湖路转盘）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 47.0,
+      "t_end": 107.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "ZX-001",
+          "name": "图书馆总馆",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-002",
+          "name": "图书馆信息楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-012",
+          "name": "十四号楼",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-017",
+          "name": "十七号楼（公共管理学院）",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "绕巢湖路转盘圆形石砌花坛北侧西出，进入中心区华农珠江路；先经左侧毛石挡墙旧楼与右侧树荫停车带，中段右览图书馆总馆南广场大台阶、信息楼及刻字景石，西段经黄线共享单车廊直抵粤汉路交叉口。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "巢湖路交汇处设圆形浅色石砌低矮花坛环岛，外围施划多向斑马线与白色导向箭头。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 51.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "54秒至72秒右侧林荫带划设垂直/斜列机动车泊位，左侧贴毛石挡墙（其上56秒至58秒见浅黄两层旧楼）；86秒至98秒双侧施划黄色路缘线并满停共享电动车。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 87.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "74秒至84秒右侧开阔展开图书馆南广场，正面见大台阶通往图书馆总馆浅色高大体量立面，两侧及西翼衔接红白立面与玻璃幕墙的图书馆信息楼。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 81.0
+        },
+        {
+          "category": "entrance",
+          "detail": "图书馆南广场西侧草坪安放巨型刻字景石，红字镌「筚路蓝缕 以启山林」，石前广场以石球护柱隔离非机动车。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 85.0
+        },
+        {
+          "category": "signage",
+          "detail": "98秒右侧树旁立黄色「十字路口 慢 减速慢行」警示牌，100秒至104秒抵达粤汉路斑马线，正前方跨路口可见十四号楼红砖立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 99.1
+        }
+      ],
+      "review_status": "unverified",
+      "label": "巢湖路转盘与中心区华农珠江路西行（图书馆至粤汉路口）"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 107.0,
+      "t_end": 167.5,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-012",
+          "name": "十四号楼",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-017",
+          "name": "十七号楼（公共管理学院）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-016",
+          "name": "十六号楼（华南农业博物馆，原教职员宿舍）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-028",
+          "name": "红满堂（二十八号楼）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-013",
+          "name": "十五号楼",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-018",
+          "name": "十八号楼",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "跨粤汉路西入历史建筑区华农珠江路，东段夹十四号楼（左）与十七号楼停车带（右），中段驻足览十六号楼华南农业博物馆、神农氏像（右）及草坪对岸红满堂（左），西段经十五号楼与十八号楼绿岛缓坡下抵洪泽路口。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "106秒至120秒左侧为四层红砖白格窗十四号楼，临路列植成排笔直高大的白干行道树；右侧为十七号楼前垂直小车泊位带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 116.8
+        },
+        {
+          "category": "building_mass",
+          "detail": "126秒至150秒右侧为十六号楼华南农业博物馆对称红砖三层主立面，设中央台阶门厅、二层阳台栏杆及墙面金色字牌，台阶前立白色石雕「神农氏像」。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 131.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "136秒至140秒左侧隔开阔平缓大草坪清晰可见红满堂圆形连续筒壳穹顶与弧形高窗立面，门前台阶临时悬挂红色横幅。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 139.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "152秒至158秒左侧紧贴红砖三层十五号楼北立面，右侧经弧形绿岛停车坪望见红砖十八号楼。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 155.0
+        },
+        {
+          "category": "elevation",
+          "detail": "158秒至166秒过十五号楼西端后路面平缓下坡，右侧立黄色警示牌并沿毛石矮墙草坡植松柏，至洪泽路口见黄黑减速带与斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 163.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "华农珠江路与华农洪泽路交汇处设白色斑马线及黄色震荡减速标线，东段北侧配毛石砌筑挡土墙，西延段为双向窄沥青路。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 167.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "历史建筑区华农珠江路西行（粤汉路口经农博馆与红满堂至洪泽路口）"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 167.5,
+      "t_end": 184.7,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-003",
+          "name": "五号楼（校史馆，原理学院生物地质地理教室）",
+          "side": "front",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "自华农洪泽路交叉口摆设锥桶的斑马线直行西出，左侧岔出红砖步道伴行的洪泽路南支，右侧为带绿色导览牌与褐色景石的树荫草坪；沿较窄双车道沥青路缓行错让两辆旅游大巴，抵南向支路口。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "洪泽路口斑马线中临设两只白色锥桶分流，西延路段北侧临时停靠两辆白色旅游大巴，压缩西行通道宽度。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 173.5
+        },
+        {
+          "category": "greenery",
+          "detail": "洪泽路口西北角展开竹铭草海开阔绿地，路缘立绿色导视牌与天然景石，南缘支路两侧乔木成荫。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 169.2
+        },
+        {
+          "category": "building_mass",
+          "detail": "竹铭草海西南角转弯正前方可见一栋三层灰白外墙平顶楼体，其前侧红砖挡墙台地草坡置黄蓝色户外健身器材，西后方林间隐现红砖建筑体量。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 182.7
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "西南角右转进入竹铭草海西侧直道口处设置单颗灰色圆形石球挡车柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 182.7
+        },
+        {
+          "category": "road_surface",
+          "detail": "166秒洪泽路口施划白色斑马线并临时摆放防撞锥桶，直行西出转为较窄的无中线沥青车行道，左侧伴行红砖铺装弧形人行道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 169.2
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "168秒至170秒路口西北角草坪设绿色竖立导览牌、凸面镜及褐色直立景石，沿路两侧为规整混凝土路缘石与乔木草坪。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 169.2
+        },
+        {
+          "category": "road_surface",
+          "detail": "176秒至178秒错让两辆对向旅游大巴后，道路左侧出现南向沥青支路口，前方林荫道继续向西延伸。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 177.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农珠江路西端经洪泽路口西行至竹铭草海西南角"
+    },
+    {
+      "seg_idx": 4,
+      "t_start": 184.7,
+      "t_end": 233.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-007",
+          "name": "5-12号楼（职工宿舍）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-008",
+          "name": "六号楼",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-031",
+          "name": "第一教学大楼（八号楼）",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "沿竹铭草海西侧约209米笔直窄沥青路北偏西直行，左侧依红砖挡墙草坡依次经景石、三层红砖5-12号楼、混凝土台阶与红砖六号楼，右侧全程临竹铭草海草坪与绿篱，出三颗石球至华农黄河西路第一教学大楼南侧完成180度折返。",
+      "observations": [
+        {
+          "category": "greenery",
+          "detail": "直道南段两侧密植高大笔直乔木，树干下部刷白；右侧为广阔平坦的竹铭草海草坪，北段路缘增设低矮绿篱及翠竹丛。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 189.2
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "直道左侧草坡以低矮红砖挡土墙收边，中南段坡顶设黄褐色天然景石与小石阶，路边配不锈钢双桶垃圾箱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 195.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "左侧坡上5-12号楼实见为三层红砖外墙矩形窗楼体，前侧坡面植粉紫色盛花紫荆；北侧隔混凝土上坡台阶紧接更高的红砖六号楼，配白饰柱与宽入口台阶。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 204.9
+        },
+        {
+          "category": "entrance",
+          "detail": "直道北端接入华农黄河西路处并列设置三颗灰色圆形石球挡车柱，左侧立白色配电箱，出口正对斑马线并立黄色三角形「慢 减速慢行」警示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 221.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "华农黄河西路北侧正对第一教学大楼（八号楼），为多层浅米色大格窗现代教学楼立面，前坪停放成排电动自行车，沿路人行道植白漆粗干大榕树。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 225.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "竹铭草海西侧直道北行至华农黄河西路教一南侧折返"
+    },
+    {
+      "seg_idx": 5,
+      "t_start": 233.0,
+      "t_end": 297.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-008",
+          "name": "六号楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-026",
+          "name": "第三教学楼（二十号楼）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-007",
+          "name": "5-12号楼（职工宿舍）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "LS-013",
+          "name": "十五号楼",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "由三石球口南偏东原路返回竹铭草海西侧直道，中段放缓车速向左横摇全景拍摄竹铭草海草坪与东侧远景第三教学楼，过金属排水格栅段、黄黑减速带与单石球后左转东行，重抵华农洪泽路斑马线与十五号楼西端。",
+      "observations": [
+        {
+          "category": "greenery",
+          "detail": "返程242至256秒侧拍竹铭草海全貌，草坪开阔平整且有多组师生席地休憩，254秒可见一条灰砖铺砌园路向东伸入草坪，远景东侧露出第三教学楼红白多层立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 255.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "竹铭草海西侧直道西缘（返程右侧）连续铺设暗灰色金属条状排水沟格栅，南端临三层灰白楼前施设黄黑相间橡胶减速带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 263.8
+        },
+        {
+          "category": "building_mass",
+          "detail": "返程270至280秒正面近观三层灰白外墙建筑及侧后方红砖楼体，292至296秒东行逼近洪泽路口时右侧完整展现十五号楼红砖灰基座立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 278.3
+        },
+        {
+          "category": "signage",
+          "detail": "十五号楼西端红砖墙面高处悬挂蓝底白字「15」楼栋编号牌，墙角下方绿篱旁见白色单向指示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 297.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "竹铭草海西侧直道南行返程经西南角东行至洪泽路口"
+    },
+    {
+      "seg_idx": 6,
+      "t_start": 297.0,
+      "t_end": 342.8,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-013",
+          "name": "十五号楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-018",
+          "name": "十八号楼",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-016",
+          "name": "十六号楼（华南农业博物馆，原教职员宿舍）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-028",
+          "name": "红满堂（二十八号楼）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-004",
+          "name": "校行政办公大楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-012",
+          "name": "十四号楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "LS-017",
+          "name": "十七号楼（公共管理学院）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-002",
+          "name": "图书馆信息楼",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "沿华农珠江路东行上坡，先后经十五号楼与十八号楼、华南农业博物馆雕像广场与南侧草坪红满堂、十四号楼与十七号楼，穿越粤汉路斑马线十字路口后继续沿双黄边线林荫主路向东行至图书馆信息楼南侧。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "十五号楼（右）与十四号楼（右）均为三层红砖配浅灰首层基座的对称式老教学实验楼，十四号楼西山墙可见蓝底白字「14」门牌及突出平顶雨篷门厅；楼侧路缘均栽成排白漆高大直干乔木。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 317.1
+        },
+        {
+          "category": "elevation",
+          "detail": "过洪泽路口黄黑减速带后，十五号楼段呈平缓东向上坡，北侧（左）为毛石挡墙抬升的机动车斜列停车平台及十八号楼红砖侧翼。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 300.7
+        },
+        {
+          "category": "building_mass",
+          "detail": "306至314秒经过中心草坪广场，北侧（左）为华南农业博物馆（十六号楼）红赭外立面及石阶白色全身雕像；南侧（右）隔平整草坪清晰可见红满堂（二十八号楼）连续拱形筒壳屋顶与高耸立石，东偏南林冠上方远见校行政办公大楼绿瓦大屋顶。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 314.5
+        },
+        {
+          "category": "signage",
+          "detail": "十四号楼对侧路北草坪立暗红色斜面板简介牌，临近粤汉路口右侧立黄色「+ 慢 减速慢行」警示牌，路口西角立绿色双牌校园路标。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 327.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "华农珠江路与粤汉路十字路口四向施划白色斑马线与黄色震荡减速标线；东出粤汉路后沥青路面施划中央黄色虚线与两侧黄色实线，两侧林荫人行道缘密布蓝黄色共享电动车泊位。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 334.1
+        },
+        {
+          "category": "road_surface",
+          "detail": "粤汉路十字路口设多道黄色减速带与白色斑马线，其东侧华农珠江路为沥青双车道，施划黄色虚中线与黄色路缘实线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 331.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧密植树干刷白的高大乔木形成连续林荫冠层，路缘树穴间集中停放共享电动车。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 336.4
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农珠江路东行返程（十五号楼、红满堂广场、十四号楼至粤汉路东段）"
+    },
+    {
+      "seg_idx": 7,
+      "t_start": 342.8,
+      "t_end": 362.3,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "LS-012",
+          "name": "十四号楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-002",
+          "name": "图书馆信息楼",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "ZX-001",
+          "name": "图书馆总馆",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "华农珠江路自历史建筑区十四号楼东端东行，经黄色减速带与斑马线横穿粤汉路进入中心区双车道林荫道，北侧依次经图书馆信息楼景石、图书馆总馆红砖立面及石球广场入口与斜列停车带，南侧衔接毛石挡墙至华农巢湖路小环岛西口。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "路口西侧路右见十四号楼红砖立面，中段路左依次出现图书馆信息楼前大型景观石与图书馆总馆红砖主体立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 344.9
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "图书馆南广场沿路设成排浅色石球挡车柱，东段北侧划设斜列机动车泊位，南侧沿红砖人行道砌筑毛石挡土墙并立宣传栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 353.2
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农珠江路东行（十四号楼经粤汉路与图书馆南门至巢湖路小环岛西口）"
+    },
+    {
+      "seg_idx": 8,
+      "t_start": 362.3,
+      "t_end": 401.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "ZX-001",
+          "name": "图书馆总馆",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自巢湖路小环岛西口左转进入图书馆总馆东南翼前广场停车场，沿首层外廊西行依次经过中国工商银行、24小时自助服务区与紫荆e站综合服务大厅，再绕过非机动车停放区与红木花箱长椅折返东出回到小环岛西北口。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "图书馆总馆东南翼首层北面依次设中国工商银行24小时自助银行（红灰门头与无障碍不锈钢坡道）、营业厅及紫荆e站综合服务大厅玻璃门面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 377.6
+        },
+        {
+          "category": "signage",
+          "detail": "停车场入口立蓝色「P 自行车临时停放点」牌，服务大厅上方悬「紫荆e站综合服务大厅」立体字及橱窗标语。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 383.8
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "大厅前广场设置红木纹方形花箱树池座椅、密集共享电动车停放区与红白警示桩分隔的机动车斜列泊位。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 389.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "图书馆总馆东南翼前广场折返（中国工商银行与紫荆e站综合服务大厅）"
+    },
+    {
+      "seg_idx": 9,
+      "t_start": 401.0,
+      "t_end": 454.7,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "SS-002",
+          "name": "绿榕园饭堂",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-001",
+          "name": "三角市综合楼（校本部53号楼）",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-004",
+          "name": "原校医院门诊楼（旧址）",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "逆时针绕行华农巢湖路与珠江路小环岛南侧后东入嵩山段华农珠江路，右侧紧邻绿榕园饭堂红砖拱窗转角与首层奇康店，左侧为三角市综合楼白色弧形上层及首层商铺；过绿榕园后左切驶上三角市南侧砖铺商业步行广场，经沿街商铺与东端橙褐色便民服务站后下坡汇回珠江路。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "绿榕园饭堂西北转角为红砖外墙配大面积蓝色弧顶玻璃窗与石球门廊，首层东北侧设台阶入口与「华农大校园超市｜奇康店」招牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 409.1
+        },
+        {
+          "category": "building_mass",
+          "detail": "三角市综合楼为弧形白色上层体量配绿框带窗与顶部「华南农业大学后勤服务集团」立体字，首层通长橙色门头分布咖啡、零食超市、眼镜、图文广告及茶饮铺。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 416.5
+        },
+        {
+          "category": "road_surface",
+          "detail": "三角市南侧商业广场为浅灰色方砖铺装步行面，与南侧沥青车行道间以矮缘石及坡口衔接，路缘设红白警示柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 441.6
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "三角市商业广场东端独立建有橙褐色木饰面单层小屋，蓝底白字悬「便民服务站」招牌，外挂遮阳伞并设维修摊位。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 449.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "小环岛绕行与三角市—绿榕园商业街段（含三角市南侧步行广场与便民服务站）"
+    },
+    {
+      "seg_idx": 10,
+      "t_start": 454.7,
+      "t_end": 492.3,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "SS-004",
+          "name": "原校医院门诊楼（旧址）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-006",
+          "name": "原校医院敬师疗养楼（旧址）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-005",
+          "name": "原校医院诊疗楼（旧址）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "SS-007",
+          "name": "原校医院行政楼（旧址）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-009",
+          "name": "嵩山区1栋住宅",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-010",
+          "name": "嵩山区2栋住宅",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "SS-022",
+          "name": "嵩山区14栋住宅",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自原校医院门诊楼对面沿林荫双车道华农珠江路东行，南侧依次经过原校医院门诊楼及附楼、深色金属顶棚车棚、白色贴砖二层原校医院行政楼与东端草坪栏杆，北侧为石砌高挡墙、铁艺围栏与嵩山区多层住宅；越过东口红白警示柱与斑马线横穿岳洲路北幅，于白墙绿藤小房前红砖人行道缘停稳收尾。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "道路南侧先为米黄色二层原校医院门诊楼及附楼（绿框方窗、坡道与宣传栏），中段衔接深灰棚顶非机动车棚，东段为两层白瓷砖外墙带防盗窗网的原校医院行政楼。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 457.8
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "南侧全程设高于车行道的砖铺人行道与银灰色金属护栏，北侧为高石砌挡墙配金属栅栏以分隔高台上的嵩山区多层住宅。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 472.5
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "华农珠江路东端与岳洲路丁字口设四根红白防撞警示柱与白色斑马线，路口东北角立凸面交通镜及攀附绿藤的白色单层小房，东侧人行道铺红砖并配金属护栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 486.6
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农珠江路东段东行至岳洲路丁字口停稳（原校医院旧址与嵩山住宅区）"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

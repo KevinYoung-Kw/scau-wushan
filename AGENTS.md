@@ -23,6 +23,7 @@
 - 标题建议用「片区 · 地点 · 改动」，如「泰山 · 7 栋 · 调整西入口台阶」。整校或跨区用「五山」。复用现有能力可以直接提 PR，无需认领 Issue。
 - 先查[十区地图](docs/progress/districts/README.md)和[楼栋清单](docs/progress/districts/buildings.csv)，用楼名、轮廓号和朝向核对。沿用现有目录、站点 ID 和生成脚本。楼栋编号、地图轮廓号与站点 ID 各有用途。
 - 分区改动遵循[接口约定](src/districts/CONTRACT.md)。不要凭空补牌匾、层数和尺寸。把实拍、地图依据、估算和待核项分开记录。局部试装不自动计入[整校进度](REFERENCE.md#建模进度)。
+- 整理校园实拍视频与脱敏路书时，先读[实拍采证 Skill](.agents/skills/wushan-fieldwork/SKILL.md) 和[实拍路书说明](docs/progress/fieldwork/README.md)，原片、`.gpx` 与本机预览素材留在未入库目录。
 
 ## 地形拼接、共享美术与道路通行
 

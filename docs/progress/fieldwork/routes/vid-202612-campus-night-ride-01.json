@@ -1,0 +1,455 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-campus-night-ride-01",
+  "title": "华山 · 二十四号楼经华山路西行至华山宿舍10–11幢夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 70.7,
+  "districts": [
+    "history",
+    "huashan"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；通过与同晚华山路东行实拍反向逐景比对（二十四号楼圆角立面、食品学院北侧凸面镜、高干行道树与北侧护坡挡土墙、第一教学大楼、华山路西段Y形岔口及华山宿舍8–11幢弧形阳台外侧右弯）确认具体路段为华农华山路西行至华山宿舍段，由校园底图路网确定性寻路生成。起止点精确米数及6s/16s处骑行侧望晃动段待网页拉线人工复核。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -628.4,
+        210.8
+      ],
+      "label": "华农华山路东段起点（二十四号楼南侧）",
+      "certainty": "estimated",
+      "rating": "fair",
+      "scenery_note": "自华农华山路东段向西骑行，两侧设铺装人行道与低矮绿篱，路灯照明偏暗。"
+    },
+    {
+      "t_sec": 4.0,
+      "xy": [
+        -652.5,
+        216.3
+      ],
+      "label": "二十四号楼西角侧口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "右侧出现通往北侧院落的支路弧形路缘，随后可见二十四号楼浅色圆弧角部建筑体量。"
+    },
+    {
+      "t_sec": 7.3,
+      "xy": [
+        -672.4,
+        216.9
+      ]
+    },
+    {
+      "t_sec": 10.7,
+      "xy": [
+        -692.2,
+        217.6
+      ]
+    },
+    {
+      "t_sec": 14.0,
+      "xy": [
+        -712.1,
+        218.3
+      ],
+      "label": "食品学院北侧与挡土墙口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "经斑马线与左侧凸面镜后抵达支路口，右侧坡脚起建护坡挡土墙，前方进入高干行道树林荫直段。"
+    },
+    {
+      "t_sec": 17.0,
+      "xy": [
+        -730.9,
+        219.1
+      ]
+    },
+    {
+      "t_sec": 20.0,
+      "xy": [
+        -749.7,
+        220.0
+      ]
+    },
+    {
+      "t_sec": 21.0,
+      "xy": [
+        -755.7,
+        220.2
+      ]
+    },
+    {
+      "t_sec": 22.0,
+      "xy": [
+        -762.2,
+        220.5
+      ],
+      "label": "华山路高干行道树中段（十一号楼南侧）",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "双向硬化直道，两侧列植刷白高干行道树，右侧连续护坡挡土墙，左侧设临空护栏与暗部教学楼轮廓。"
+    },
+    {
+      "t_sec": 24.1,
+      "xy": [
+        -776.9,
+        221.1
+      ]
+    },
+    {
+      "t_sec": 26.2,
+      "xy": [
+        -791.5,
+        221.8
+      ]
+    },
+    {
+      "t_sec": 29.3,
+      "xy": [
+        -811.4,
+        229.8
+      ]
+    },
+    {
+      "t_sec": 32.0,
+      "xy": [
+        -828.2,
+        238.8
+      ],
+      "label": "第一教学大楼北侧缓弯",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧经过第一教学大楼体量与路边护栏，道路先向右缓弯再顺势左弯向西延伸。"
+    },
+    {
+      "t_sec": 34.3,
+      "xy": [
+        -844.3,
+        247.7
+      ]
+    },
+    {
+      "t_sec": 36.6,
+      "xy": [
+        -861.7,
+        248.2
+      ]
+    },
+    {
+      "t_sec": 38.8,
+      "xy": [
+        -879.1,
+        248.6
+      ]
+    },
+    {
+      "t_sec": 41.0,
+      "xy": [
+        -896.5,
+        249.1
+      ],
+      "label": "华山路西行接近华山岔口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "高干行道树段结束，右侧出现开阔绿地与路侧提示牌，正前方已见华山宿舍多层建筑灯光。"
+    },
+    {
+      "t_sec": 44.0,
+      "xy": [
+        -912.9,
+        259.8
+      ],
+      "label": "华山路Y形岔口（右前转入宿舍段）",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧设铺装三角导流岛与南向支路，直右沿华农华山路西北行进入华山宿舍片区。"
+    },
+    {
+      "t_sec": 47.9,
+      "xy": [
+        -919.6,
+        273.0
+      ]
+    },
+    {
+      "t_sec": 51.7,
+      "xy": [
+        -929.7,
+        284.0
+      ]
+    },
+    {
+      "t_sec": 57.0,
+      "xy": [
+        -946.9,
+        294.7
+      ],
+      "label": "华山宿舍8–9幢北侧斑马线与减速带",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧经过华山宿舍8–9幢体量，过斑马线与减速带后继续西北行，前方左侧已见10–11幢宿舍灯光。"
+    },
+    {
+      "t_sec": 64.5,
+      "xy": [
+        -966.6,
+        309.7
+      ],
+      "label": "华山宿舍10–11幢东南侧右弯入口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "道路开始向右弧形弯曲，左前方可见华山宿舍10–11幢多层半圆形阳台立面及两轮车停放区，右侧临绿化坡地。"
+    },
+    {
+      "t_sec": 68.0,
+      "xy": [
+        -974.3,
+        318.4
+      ],
+      "label": "华山宿舍10–11幢弧形门厅东弧前右弯",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "顺右弯行至10–11幢东侧弧形门厅前，左前方清晰可见半圆形阳台立面与明亮底层门厅，右侧为绿化土坡与宽人行道。"
+    },
+    {
+      "t_sec": 69.3,
+      "xy": [
+        -977.2,
+        321.7
+      ]
+    },
+    {
+      "t_sec": 70.7,
+      "xy": [
+        -979.6,
+        325.8
+      ],
+      "label": "华山宿舍10–11幢弧形门厅东侧收尾点",
+      "certainty": "estimated",
+      "rating": "fair",
+      "scenery_note": "平齐10–11幢东侧半圆形阳台段继续顺右弯向北偏西行驶，左侧前方见带绿光的停放棚，视频于弯道处结束。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 14.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "LS-027",
+          "name": "二十四号楼（陈瑞球林满珍伉俪大楼，艺术学院）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-036",
+          "name": "亚太地区蚕桑培训中心（24-1号楼）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-037",
+          "name": "食品学院楼",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "华农华山路东段双向两车道西行，两侧为铺装人行道、绿篱与路灯，北侧暗部见圆角建筑轮廓（推测为二十四号楼），过斑马线与路口凸面镜后接北侧护坡挡土墙起点。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "夜间运动模糊且画面偏暗缺乏楼牌直接证据，北侧（右）可见带圆弧角部与横向白光带的多层建筑轮廓，结合位置推测为二十四号楼。",
+          "certainty": "estimated",
+          "basis": "visual_estimate",
+          "permanence": "permanent",
+          "t_sec": 6.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "南侧人行道旁装有路口凸面镜，西行至支路口北侧起建护坡挡土墙。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 14.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "两车道硬化路面划黄色中心虚线与边线，中段设斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农华山路东段西行（二十四号楼至食品学院北侧）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 14.0,
+      "t_end": 44.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-032",
+          "name": "十一号楼（艺术学院音乐楼）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-031",
+          "name": "第一教学大楼（八号楼）",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-044",
+          "name": "华山学生活动中心（36号楼）",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "华山路标志性高干行道树林荫直段与缓弯段，北侧连续护坡挡土墙，南侧设临坡护栏并经第一教学大楼外侧，西端林荫收束并接华山Y形岔口三角岛。",
+      "observations": [
+        {
+          "category": "greenery",
+          "detail": "道路两侧成排种植高干行道树，树干下段刷白，夜间形成明显纵深廊道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 20.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "北侧坡脚设连续护坡挡土墙，南侧沿路缘布设连续临坡护栏，西端岔口左侧为铺装三角导流岛。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 24.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "夜间林荫偏暗缺乏楼牌直接视觉证据，结合地图位置推测南侧经过第一教学大楼多层开窗体量，西端岔口西南侧远处亮窗建筑推测为华山学生活动中心。",
+          "certainty": "estimated",
+          "basis": "map",
+          "permanence": "permanent",
+          "t_sec": 26.0
+        },
+        {
+          "category": "signage",
+          "detail": "西端岔口前右侧白底警示牌文字在夜间运动模糊下不可辨，待日间核对。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "permanent",
+          "t_sec": 42.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农华山路高干行道树段西行（十一号楼至华山岔口）"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 44.0,
+      "t_end": 70.7,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "good",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-008",
+          "name": "华山区学生宿舍8幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-077",
+          "name": "45号楼",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "自华山Y形岔口转入华山宿舍段，过斑马线与减速带后进入明显右向弧形弯道，外侧依次紧邻华山宿舍8–9幢与带多层半圆形阳台的10–11幢，内侧为绿化坡地与宽人行道。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "弯道外侧（左）清晰可见华山宿舍10–11幢多层半圆形外挑阳台主楼体量及明亮底层门厅。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 68.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "宿舍区段为两车道平整硬化路面，设斑马线、减速带及黄色中心标线，弧形右弯半径明显。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 58.0
+        },
+        {
+          "category": "elevation",
+          "detail": "右弯内侧（东侧）地势明显抬升为绿化草坡，与宽阔抬高人行道相邻。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 66.0
+        },
+        {
+          "category": "lighting",
+          "detail": "宿舍底层门厅、阳台走廊灯与道路双臂路灯照明充足，弯道末端左侧见带绿光的停放充停棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 70.0
+        },
+        {
+          "category": "material",
+          "detail": "宿舍外墙饰面材质与栏杆细部在夜间灯光下存在偏色，待日间实拍复核。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "permanent",
+          "t_sec": 68.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华山岔口转入华山宿舍8–11幢弯道段"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

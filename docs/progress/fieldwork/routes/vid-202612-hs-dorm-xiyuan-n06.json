@@ -1,0 +1,264 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-dorm-xiyuan-n06",
+  "title": "华山 · 12-13栋经华农华山路至西园饭堂东广场夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 68.9,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由12至13栋分类亭、华农华山路北翼沿线、西湖支路T字斑马线路口及西园饭堂东入口广场结合校园 OSM 路网确定性生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1024.0,
+        398.0
+      ],
+      "label": "12-13栋东广场北侧分类亭旁",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧为亮灯绿色生活垃圾分类亭，右侧为密集单车停放区与带棚车棚，向北步出广场。"
+    },
+    {
+      "t_sec": 8.0,
+      "xy": [
+        -1027.1,
+        408.7
+      ],
+      "label": "华农华山路12-13栋北口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "步上华农华山路西南侧带盲道人行道并左转西北行，路对面可见14至16栋多层宿舍立面。"
+    },
+    {
+      "t_sec": 16.0,
+      "xy": [
+        -1038.1,
+        415.9
+      ]
+    },
+    {
+      "t_sec": 26.0,
+      "xy": [
+        -1053.5,
+        421.6
+      ],
+      "label": "华农华山路12-13栋北翼段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿西南侧人行道直行，左侧临护栏与13栋（北翼），右侧隔车行道正对14至16栋架空首层与立面。"
+    },
+    {
+      "t_sec": 36.0,
+      "xy": [
+        -1069.2,
+        427.4
+      ]
+    },
+    {
+      "t_sec": 46.0,
+      "xy": [
+        -1084.9,
+        433.3
+      ],
+      "label": "华农华山路与西湖支路T字路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经带圆柱阻车墩弯道抵达T字斑马线路口，右侧隔路见14至16栋拐角通透窗立面与花箱岛。"
+    },
+    {
+      "t_sec": 52.0,
+      "xy": [
+        -1094.2,
+        441.6
+      ]
+    },
+    {
+      "t_sec": 58.0,
+      "xy": [
+        -1103.5,
+        450.0
+      ],
+      "label": "西园饭堂东侧斑马线口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "穿过路口斑马线续行至西园东侧入口斑马线处，前方现西园饭堂大面积通明灯火。"
+    },
+    {
+      "t_sec": 68.9,
+      "xy": [
+        -1117.5,
+        451.5
+      ],
+      "label": "西园饭堂东侧入口广场",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "步入铺装前广场，绕过弧形草坪树岛与黄黑防撞柱，直行逼近西园饭堂亮灯通透门面。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 46.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "good",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-014",
+          "name": "华山区学生宿舍14幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-015",
+          "name": "华山区学生宿舍15幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-016",
+          "name": "华山区学生宿舍16幢",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "由12至13栋东广场北侧垃圾分类亭与单车区步入华农华山路西南侧带盲道人行道，沿双车道硬化路西北行至西湖支路T字路口；左侧临13栋（北翼）挡土墙护栏，右侧全程对望14至16栋宿舍群。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "华农华山路为深灰双车道硬化路面，施划黄色中线、边线及减速横线，西南侧设带条状盲道的宽阔人行道并隔段立圆柱防撞墩。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 32.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "道路东北侧14至16栋呈错位排布的多层宿舍体量，首层见架空非机动车停车门洞与亮灯服务底商，西南侧13栋（北翼）位于下方挡土墙内。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 24.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "起点处为绿色生活垃圾分类亭与密集车棚，沿路人行道外缘设临边护栏、圆柱阻车墩及雨水箅子。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 14.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧成排行道乔木树干涂白并配低矮绿化带，局部路段树冠高大遮盖夜间天空。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 16.0
+        },
+        {
+          "category": "lighting",
+          "detail": "双侧高杆暖光路灯照明均匀，配合路口底商与宿舍楼外廊灯光，夜间行人与车流轮廓清晰。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 20.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "12-13栋广场北口沿华农华山路至T字路口"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 46.0,
+      "t_end": 68.9,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-015",
+          "name": "华山区学生宿舍15幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-016",
+          "name": "华山区学生宿舍16幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-052",
+          "name": "西园饭堂",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "通过华农华山路与西湖支路T字斑马线路口，随后步入西园饭堂东侧铺装入口广场，经弧形绿岛与警示立柱直抵西园饭堂通明入口前。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "T字路口施划多向白色斑马线与黄色减速标线，进入西园前广场转为灰红格纹铺装并设弧形路缘绿岛。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 58.0
+        },
+        {
+          "category": "entrance",
+          "detail": "西园饭堂东侧前广场开阔平缓，入口通明落地窗立面与上方亮灯门头夜间辨识度极高。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 68.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "路口对角设灰色矩形花箱、圆柱阻车墩与监控立杆，西园前广场布设黄黑警示立柱与信息宣传栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 62.0
+        },
+        {
+          "category": "signage",
+          "detail": "西园饭堂东入口上方红色发光招牌文字在夜间过曝模糊，具体字样待日间核对。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "temp",
+          "t_sec": 68.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "经T字斑马线路口步入西园饭堂东侧广场"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

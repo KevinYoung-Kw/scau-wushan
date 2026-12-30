@@ -1,0 +1,1286 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-xihu-01",
+  "title": "2026-12 · 华山 · 华山路经西园通道环西湖与宿舍内圈",
+  "captured_month": "2026-12",
+  "duration_sec": 221.7,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由实拍联系表识别路口与楼栋编号后，经校园 OSM 真实路网确定性寻路与弧长插值生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -999.8,
+        386.6
+      ],
+      "label": "华农华山路石砌挡墙阶梯口起点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "起点位于华农华山路东北侧人行道与石砌挡墙白色护栏阶梯旁，随即汇入沥青车行道向西北骑行。"
+    },
+    {
+      "t_sec": 6.0,
+      "xy": [
+        -1012.1,
+        406.0
+      ],
+      "label": "华农华山路挡墙弯道口（华山14栋东端）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沥青路面左弯平顺，右侧见宿舍楼体与单车棚，两侧行道树浓密。"
+    },
+    {
+      "t_sec": 9.7,
+      "xy": [
+        -1032.1,
+        419.4
+      ]
+    },
+    {
+      "t_sec": 12.0,
+      "xy": [
+        -1046.0,
+        424.5
+      ],
+      "label": "华农华山路华山14/15栋前直行段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "双车道沥青路面划黄线，右侧为宿舍楼与花岗岩侧石人行道，行道树成排。"
+    },
+    {
+      "t_sec": 15.0,
+      "xy": [
+        -1063.9,
+        431.2
+      ]
+    },
+    {
+      "t_sec": 18.0,
+      "xy": [
+        -1081.7,
+        437.8
+      ],
+      "label": "华农华山路花箱斑马线路口（西湖支路口）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "路口设减速带、斑马线与灰框中央花箱，直行进入16至18栋段。"
+    },
+    {
+      "t_sec": 20.0,
+      "xy": [
+        -1093.3,
+        448.2
+      ]
+    },
+    {
+      "t_sec": 22.0,
+      "xy": [
+        -1104.9,
+        458.7
+      ]
+    },
+    {
+      "t_sec": 24.0,
+      "xy": [
+        -1116.5,
+        469.2
+      ],
+      "label": "华农华山路华山16栋校园超市华山店前",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧16栋蓝色楼牌及底层校园超市华山店清晰可见，左侧为绿化带与西园方向。"
+    },
+    {
+      "t_sec": 26.7,
+      "xy": [
+        -1131.3,
+        482.5
+      ]
+    },
+    {
+      "t_sec": 29.3,
+      "xy": [
+        -1146.1,
+        495.9
+      ]
+    },
+    {
+      "t_sec": 32.0,
+      "xy": [
+        -1160.9,
+        509.2
+      ],
+      "label": "华农华山路华山17/18栋前路段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧高大乔木与宿舍楼群错落，前方渐现红砖站房与中央花箱。"
+    },
+    {
+      "t_sec": 34.8,
+      "xy": [
+        -1172.3,
+        519.4
+      ]
+    },
+    {
+      "t_sec": 37.5,
+      "xy": [
+        -1183.8,
+        529.6
+      ]
+    },
+    {
+      "t_sec": 38.0,
+      "xy": [
+        -1185.8,
+        531.4
+      ],
+      "label": "华农华山路西北端红砖站房路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "前方花箱分隔直行通道，左侧见红砖站房，由此左转绕行西园饭堂北侧。"
+    },
+    {
+      "t_sec": 40.4,
+      "xy": [
+        -1187.5,
+        525.4
+      ]
+    },
+    {
+      "t_sec": 48.0,
+      "xy": [
+        -1203.5,
+        514.5
+      ],
+      "label": "西园饭堂西北角通道入口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "绕过红砖站房与饭堂后场外梯，左转进入铁栅挡墙旁的西侧水泥斜坡通道。"
+    },
+    {
+      "t_sec": 50.8,
+      "xy": [
+        -1202.7,
+        496.6
+      ]
+    },
+    {
+      "t_sec": 53.7,
+      "xy": [
+        -1201.8,
+        478.6
+      ]
+    },
+    {
+      "t_sec": 56.0,
+      "xy": [
+        -1201.0,
+        464.0
+      ],
+      "label": "西园饭堂西侧斜坡通道中段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "水泥窄坡道下行，左侧为西园饭堂白粉贴砖立面与黄色管线及金属护栏，右侧为高石砌挡墙与铁栅。"
+    },
+    {
+      "t_sec": 59.0,
+      "xy": [
+        -1199.9,
+        445.0
+      ]
+    },
+    {
+      "t_sec": 62.0,
+      "xy": [
+        -1198.8,
+        426.0
+      ]
+    },
+    {
+      "t_sec": 65.0,
+      "xy": [
+        -1197.7,
+        406.9
+      ]
+    },
+    {
+      "t_sec": 68.0,
+      "xy": [
+        -1196.6,
+        387.9
+      ],
+      "label": "西园通道南出口汇入西湖北岸路",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "过减速带与排水箅子驶出通道直面西湖水面，右转沿北岸西行。"
+    },
+    {
+      "t_sec": 71.0,
+      "xy": [
+        -1212.6,
+        381.4
+      ]
+    },
+    {
+      "t_sec": 74.0,
+      "xy": [
+        -1228.5,
+        374.8
+      ],
+      "label": "西湖北岸西湖拱桥北口旁",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "宽阔水泥临湖路，左侧见花卉绿化带与西湖水面，右侧为石砌挡墙与行道树。"
+    },
+    {
+      "t_sec": 76.4,
+      "xy": [
+        -1242.6,
+        368.4
+      ]
+    },
+    {
+      "t_sec": 78.9,
+      "xy": [
+        -1256.8,
+        362.0
+      ]
+    },
+    {
+      "t_sec": 80.0,
+      "xy": [
+        -1264.0,
+        360.7
+      ],
+      "label": "西湖北岸华山19栋南侧弯道",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "临湖水泥路缓弯，左侧红花带与湖面开阔，远景可见华山运动场高杆灯。"
+    },
+    {
+      "t_sec": 82.7,
+      "xy": [
+        -1283.6,
+        356.9
+      ]
+    },
+    {
+      "t_sec": 85.3,
+      "xy": [
+        -1303.2,
+        353.2
+      ]
+    },
+    {
+      "t_sec": 88.0,
+      "xy": [
+        -1322.8,
+        349.5
+      ],
+      "label": "西湖西北角华山运动场阶梯铁门口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "正对华山运动场围墙铁门与阶梯，左转沿运动场东侧向南骑行。"
+    },
+    {
+      "t_sec": 90.7,
+      "xy": [
+        -1323.5,
+        335.3
+      ]
+    },
+    {
+      "t_sec": 93.3,
+      "xy": [
+        -1324.2,
+        321.2
+      ]
+    },
+    {
+      "t_sec": 96.0,
+      "xy": [
+        -1324.9,
+        307.0
+      ],
+      "label": "华山运动场东侧临湖路中段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧为运动场草坡护栏与刷白行道树，左侧临西湖，前方见弧形阳台宿舍楼。"
+    },
+    {
+      "t_sec": 99.4,
+      "xy": [
+        -1326.0,
+        284.6
+      ]
+    },
+    {
+      "t_sec": 102.0,
+      "xy": [
+        -1323.4,
+        267.4
+      ],
+      "label": "华山1栋竹铭书屋前西南角路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "华山1栋蓝色楼牌及底层竹铭书屋清晰可见，左转驶入西湖南岸林荫主道。"
+    },
+    {
+      "t_sec": 104.0,
+      "xy": [
+        -1309.5,
+        277.6
+      ]
+    },
+    {
+      "t_sec": 105.9,
+      "xy": [
+        -1295.5,
+        287.8
+      ]
+    },
+    {
+      "t_sec": 107.9,
+      "xy": [
+        -1281.6,
+        298.1
+      ]
+    },
+    {
+      "t_sec": 109.0,
+      "xy": [
+        -1273.0,
+        303.2
+      ],
+      "label": "西湖南岸华山1栋至2栋林荫段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "水泥路带黄色中线，左侧连排刷白乔木临西湖，右侧为宿舍楼与绿带。"
+    },
+    {
+      "t_sec": 111.2,
+      "xy": [
+        -1258.6,
+        311.8
+      ]
+    },
+    {
+      "t_sec": 113.3,
+      "xy": [
+        -1244.1,
+        320.4
+      ]
+    },
+    {
+      "t_sec": 115.2,
+      "xy": [
+        -1230.9,
+        325.5
+      ]
+    },
+    {
+      "t_sec": 117.0,
+      "xy": [
+        -1217.6,
+        330.6
+      ],
+      "label": "西湖南岸华山2栋与拱桥南口处",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧经过华山2栋底层商业与拱形阳台立面，左侧树荫下紧邻西湖。"
+    },
+    {
+      "t_sec": 119.3,
+      "xy": [
+        -1201.8,
+        332.8
+      ]
+    },
+    {
+      "t_sec": 121.6,
+      "xy": [
+        -1186.0,
+        335.1
+      ]
+    },
+    {
+      "t_sec": 123.9,
+      "xy": [
+        -1170.2,
+        337.3
+      ]
+    },
+    {
+      "t_sec": 126.0,
+      "xy": [
+        -1156.0,
+        336.8
+      ],
+      "label": "西湖南岸华山2栋至3栋弯道段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "水泥路右缓弯绕过楼间草坪，两侧铺装砖砌人行道与乔木葱郁。"
+    },
+    {
+      "t_sec": 128.9,
+      "xy": [
+        -1135.8,
+        336.2
+      ]
+    },
+    {
+      "t_sec": 131.7,
+      "xy": [
+        -1117.0,
+        332.7
+      ]
+    },
+    {
+      "t_sec": 134.0,
+      "xy": [
+        -1102.5,
+        326.0
+      ],
+      "label": "西湖南岸华山3栋商铺前路段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "右侧经过华山3栋底层红底商铺，左侧为西湖东岸绿化与树荫。"
+    },
+    {
+      "t_sec": 135.9,
+      "xy": [
+        -1089.5,
+        318.0
+      ]
+    },
+    {
+      "t_sec": 138.0,
+      "xy": [
+        -1076.9,
+        307.4
+      ]
+    },
+    {
+      "t_sec": 140.5,
+      "xy": [
+        -1064.8,
+        291.5
+      ]
+    },
+    {
+      "t_sec": 142.0,
+      "xy": [
+        -1058.4,
+        281.2
+      ],
+      "label": "西湖东南角华山9栋西侧路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "正前方见华山9栋蓝色楼牌，由此左转驶上宿舍楼间方砖广场。"
+    },
+    {
+      "t_sec": 145.7,
+      "xy": [
+        -1049.6,
+        287.8
+      ]
+    },
+    {
+      "t_sec": 148.0,
+      "xy": [
+        -1044.6,
+        292.3
+      ],
+      "label": "华山8/9栋与10/11栋间白砖广场西口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "跨低路缘进入白色方格砖广场，左右两侧分别为10/11栋与8/9栋。"
+    },
+    {
+      "t_sec": 151.0,
+      "xy": [
+        -1029.1,
+        292.4
+      ]
+    },
+    {
+      "t_sec": 154.0,
+      "xy": [
+        -1013.6,
+        292.5
+      ]
+    },
+    {
+      "t_sec": 157.0,
+      "xy": [
+        -998.2,
+        292.6
+      ]
+    },
+    {
+      "t_sec": 160.0,
+      "xy": [
+        -982.7,
+        292.8
+      ],
+      "label": "华山8/9栋与10/11栋间广场东口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶离白砖广场衔接沥青弧形支路，右侧经8/9栋底层服务点，左侧见草坪缓坡。"
+    },
+    {
+      "t_sec": 161.5,
+      "xy": [
+        -980.1,
+        296.0
+      ]
+    },
+    {
+      "t_sec": 166.0,
+      "xy": [
+        -972.2,
+        305.9
+      ],
+      "t_end_sec": 168.0,
+      "label": "华农华山路南段斑马线丁字口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "抵达华农华山路斑马线处短暂减速礼让过往非机动车，随后左转西北行。"
+    },
+    {
+      "t_sec": 170.0,
+      "xy": [
+        -966.6,
+        309.7
+      ],
+      "label": "汇入华农华山路东北侧车道（11栋东南口）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "左转进入华农华山路沥青弯道，左侧见华山11栋绿色门廊与11号楼牌。"
+    },
+    {
+      "t_sec": 172.3,
+      "xy": [
+        -977.2,
+        321.7
+      ]
+    },
+    {
+      "t_sec": 175.0,
+      "xy": [
+        -986.4,
+        337.5
+      ]
+    },
+    {
+      "t_sec": 176.0,
+      "xy": [
+        -988.8,
+        344.3
+      ],
+      "label": "华农华山路华山11栋东侧路段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沥青双车道微弯直行，两侧高大乔木成荫，右侧渐近石砌挡墙。"
+    },
+    {
+      "t_sec": 177.8,
+      "xy": [
+        -993.1,
+        356.9
+      ]
+    },
+    {
+      "t_sec": 179.9,
+      "xy": [
+        -996.5,
+        371.8
+      ]
+    },
+    {
+      "t_sec": 182.0,
+      "xy": [
+        -999.8,
+        386.6
+      ],
+      "label": "重返华农华山路石砌挡墙阶梯口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "与起点一致的右侧石砌挡墙、白色护栏阶梯与弯道，由此闭环返回14栋前路段。"
+    },
+    {
+      "t_sec": 186.0,
+      "xy": [
+        -1012.1,
+        406.0
+      ],
+      "label": "二次经过华山14栋东端弯道口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "再次通过单车棚与华山14/15栋前沥青主街，视野通透。"
+    },
+    {
+      "t_sec": 189.1,
+      "xy": [
+        -1032.1,
+        419.4
+      ]
+    },
+    {
+      "t_sec": 191.4,
+      "xy": [
+        -1048.7,
+        425.5
+      ]
+    },
+    {
+      "t_sec": 193.7,
+      "xy": [
+        -1065.2,
+        431.6
+      ]
+    },
+    {
+      "t_sec": 196.0,
+      "xy": [
+        -1081.7,
+        437.8
+      ],
+      "label": "二次抵达华农华山路花箱斑马线路口（左转支路）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "在花箱斑马线处左转驶入树荫支路，直通西湖东北岸。"
+    },
+    {
+      "t_sec": 197.1,
+      "xy": [
+        -1084.9,
+        433.3
+      ]
+    },
+    {
+      "t_sec": 200.0,
+      "xy": [
+        -1097.6,
+        424.1
+      ]
+    },
+    {
+      "t_sec": 203.0,
+      "xy": [
+        -1110.3,
+        415.0
+      ]
+    },
+    {
+      "t_sec": 206.0,
+      "xy": [
+        -1123.0,
+        405.9
+      ]
+    },
+    {
+      "t_sec": 208.0,
+      "xy": [
+        -1131.5,
+        399.8
+      ],
+      "label": "西湖东北岸丁字口（远眺西湖拱桥）",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "直抵西湖湖岸金属护栏丁字口，对岸可见西湖拱桥，右转沿北岸西行。"
+    },
+    {
+      "t_sec": 210.2,
+      "xy": [
+        -1141.5,
+        405.6
+      ]
+    },
+    {
+      "t_sec": 213.2,
+      "xy": [
+        -1156.8,
+        406.6
+      ]
+    },
+    {
+      "t_sec": 215.6,
+      "xy": [
+        -1169.3,
+        404.4
+      ]
+    },
+    {
+      "t_sec": 218.3,
+      "xy": [
+        -1181.7,
+        397.1
+      ]
+    },
+    {
+      "t_sec": 221.7,
+      "xy": [
+        -1196.6,
+        387.9
+      ],
+      "label": "西湖北岸西园通道口终点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经西园饭堂南侧临湖广场抵达石砌挡墙通道口终点，与返程起点精确衔接。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 38.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-035",
+          "name": "兽医学院办公楼（旧）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-077",
+          "name": "45号楼",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-014",
+          "name": "华山区学生宿舍14幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-015",
+          "name": "华山区学生宿舍15幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-016",
+          "name": "华山区学生宿舍16幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-017",
+          "name": "华山区学生宿舍17幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-018",
+          "name": "华山区学生宿舍18幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-052",
+          "name": "西园饭堂",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "华农华山路双车道黑色沥青路面配黄标线、花岗岩侧石与砖铺人行道；东侧起点见石砌挡墙与白护栏阶梯，沿线经14至18栋连排学生宿舍，16栋底层设商铺廊道，西北端设中央花箱与红砖站房。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "道路东北侧设石砌挡墙、排水管、白色金属护栏及上行混凝土阶梯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 2.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "双车道黑色沥青路面平整，划黄色中心线与边线，中段路口设斑马线、减速带与灰框花箱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 18.0
+        },
+        {
+          "category": "signage",
+          "detail": "右侧宿舍楼外墙挂蓝色16号圆形楼牌，底层商铺见“校园超市华山店”招牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 22.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧种植成排高大行道树与低矮灌木绿化带，宿舍前有阶梯花池。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "华农华山路西北端左侧见红砖外墙低矮站房，前方路面设移动花箱分隔车行。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 38.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农华山路北段西北行（14至18栋段）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 38.0,
+      "t_end": 68.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-052",
+          "name": "西园饭堂",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "绕过红砖站房后进入西园饭堂西侧水泥下行斜坡通道；左侧为白粉贴砖饭堂立面、外挂黄色管线与不锈钢护栏，右侧为连续高大毛石砌挡墙与顶部黑色铁栅栏，南端设减速带与排水箅子直抵西湖北岸。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "绕行西园饭堂北侧后场为沥青与水泥衔接路面，随后转入宽约3至4米的现浇水泥窄通道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 44.0
+        },
+        {
+          "category": "elevation",
+          "detail": "西园饭堂西侧通道整体自北向南连续下坡，入口与出口处设横向金属排水沟盖板及橡胶减速带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 50.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "左侧西园饭堂为多层白粉条纹贴砖建筑，外墙附带室外钢梯与黄色管道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 52.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "通道右侧全程为毛石砌高挡墙配黑色铁艺围栏，左侧沿楼边缘设金属栏杆。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 56.0
+        },
+        {
+          "category": "greenery",
+          "detail": "挡墙上方及南端出口旁生长密集乔木与阔叶灌木，局部枝叶探出墙外。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 64.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "西园饭堂西侧斜坡通道南行"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 68.0,
+      "t_end": 102.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-019",
+          "name": "华山区学生宿舍19幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-001",
+          "name": "华山区学生宿舍1幢",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "宽阔现浇水泥临湖路沿西湖北岸向西延展，左侧设花卉绿化带紧贴湖岸，右侧经石砌挡墙与19栋，至西北角华山运动场阶梯铁门处左转南行，沿运动场铁栅绿坡直抵1栋竹铭书屋前路口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "西湖北岸及西岸为宽阔现浇水泥路面，伸缩缝规整，局部外侧配砖铺人行道与侧石。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 78.0
+        },
+        {
+          "category": "greenery",
+          "detail": "临湖一侧建有窄条花卉绿化带，另一侧为草坡与刷白行道树群。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 78.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "西湖西北角可见华山运动场砖柱铁艺围栏、宽阶梯铁门及远景高杆照明灯柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 88.0
+        },
+        {
+          "category": "signage",
+          "detail": "华山1栋外墙悬蓝色1号圆形楼牌，底层柱廊内见“竹铭书屋”门头文字。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 100.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "西湖北岸西段与运动场东侧逆时针环湖"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 102.0,
+      "t_end": 142.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-001",
+          "name": "华山区学生宿舍1幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-002",
+          "name": "华山区学生宿舍2幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-003",
+          "name": "华山区学生宿舍3幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "西湖南岸水泥林荫主道带浅黄色中线与砖铺人行道；左侧为连续高大刷白乔木林带与湖岸，右侧依次经1栋、2栋、3栋弧形阳台高层宿舍及底层商铺，东端至9栋西侧路口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "宽阔现浇水泥路面设黄色中线与路缘砖砌人行道，中段随湖岸弧度向右缓弯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 106.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路北侧整排刷白高大乔木连冠成荫，楼宇间嵌草坪绿地与灌木花坛。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 108.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "南侧1至3栋宿舍呈连续白粉条纹弧形转角阳台体量，底层架空或设商业门面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 116.0
+        },
+        {
+          "category": "signage",
+          "detail": "南岸东端路口前方宿舍楼外墙清晰可见蓝色9号圆形楼牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 142.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "西湖南岸东行（1栋至3栋与9栋口）"
+    },
+    {
+      "seg_idx": 4,
+      "t_start": 142.0,
+      "t_end": 168.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-008",
+          "name": "华山区学生宿舍8幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "由西湖东南角转入宿舍楼间大面积白色方格砖广场，经8/9栋底层服务门面与10/11栋之间庭院绿树，东端衔接弧形沥青支路缓坡上行，至华农华山路斑马线丁字口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "广场铺设规整白色方形地砖配局部水泥井盖段，东端接新铺黑色沥青黄边线支路。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 150.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "广场南北两侧宿舍楼间距开阔，南侧底层设快递及生活服务门面，北侧为多层住宅立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 156.0
+        },
+        {
+          "category": "greenery",
+          "detail": "庭院内设圆形树池乔木，东端支路两侧为修剪草坪与绿坡树木。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 154.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "支路出口与华农华山路交汇处施划白色斑马线，路缘设低矮路肩石与照明灯杆。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 168.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华山8/9栋与10/11栋间白砖广场东行"
+    },
+    {
+      "seg_idx": 5,
+      "t_start": 168.0,
+      "t_end": 196.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-077",
+          "name": "45号楼",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-035",
+          "name": "兽医学院办公楼（旧）",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-014",
+          "name": "华山区学生宿舍14幢",
+          "side": "right",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-015",
+          "name": "华山区学生宿舍15幢",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "华农华山路双车道黑色沥青曲线主干道，左侧经11栋绿顶门廊与12/13栋，右侧重现起点处的石砌挡墙、白护栏阶梯及14/15栋单车棚立面，直抵花箱斑马线路口左转。",
+      "observations": [
+        {
+          "category": "signage",
+          "detail": "左侧棕白立面宿舍山墙挂蓝色11号圆形楼牌，底层配绿色门头雨棚。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 172.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "华农华山路为双向黑色沥青路面，黄色实线与边线清晰，至挡墙处向左缓弯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 176.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "右侧再次经过起点处同一石砌挡墙、白色护栏阶梯及排水管。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 182.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路两侧浓荫乔木覆盖，右侧挡墙上方及左侧楼前均为成片绿化。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 188.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华农华山路南中段西北行（重返起点至斑马线口）"
+    },
+    {
+      "seg_idx": 6,
+      "t_start": 196.0,
+      "t_end": 221.7,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-052",
+          "name": "西园饭堂",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "estimated"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "由华农华山路花箱口左转驶入树荫水泥支路直抵西湖东北岸，丁字口可见沿湖金属护栏与远景西湖拱桥；右转西行经西园饭堂南侧广场，终抵毛石挡墙与西侧通道口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "支路为带黄色标线的树荫水泥路，末端经横沟排水箅子汇入临湖水泥主道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 204.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "西湖东北岸设银色金属临湖护栏，隔湖正前方可见石砌西湖拱桥轮廓。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 208.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "北岸东段右侧可见西园饭堂临湖侧柱廊立面及门前砖铺广场。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 212.0
+        },
+        {
+          "category": "greenery",
+          "detail": "湖岸两侧树冠交错成廊，终点右侧毛石挡墙上方可见浓密绿化带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 218.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "华山路支路切入西湖北岸东段至西园通道口"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

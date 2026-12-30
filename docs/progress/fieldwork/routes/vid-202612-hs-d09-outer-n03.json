@@ -1,0 +1,141 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-d09-outer-n03",
+  "title": "华山 · 10-11栋西侧外缘至9栋外侧通道夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 14.9,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由宿舍双翼庭院、转角通道及前方华山9栋北侧强光立面结合校园 OSM 路网生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1038.5,
+        310.0
+      ],
+      "label": "10-11栋西侧庭院外停车区",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "面东可见两翼间铺装庭院与成对弧形楼梯间塔楼，前景为低矮灌木池及停放车辆。"
+    },
+    {
+      "t_sec": 8.0,
+      "xy": [
+        -1036.8,
+        297.0
+      ],
+      "label": "10-11栋西南翼外转角",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "绕过左侧带弧形阳台的宿舍西南转角与低矮浅色花池，步出铺装停车坪。"
+    },
+    {
+      "t_sec": 10.0,
+      "xy": [
+        -1035.5,
+        292.4
+      ],
+      "label": "8-9栋北侧通道西段",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "踏上带路缘与草坪边带的硬化通道，正前方可见华山9栋多层主体与首层蓝白强光快递区。"
+    },
+    {
+      "t_sec": 14.9,
+      "xy": [
+        -1024.0,
+        292.5
+      ],
+      "label": "华山9栋北侧广场西口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "沿通道东行逼近9栋北侧蓝白照明首层立面，右侧隐现8至9栋双翼间缝隙与高大乔木。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 14.9,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-008",
+          "name": "华山区学生宿舍8幢",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "由10至11栋西侧庭院外坪绕西南弧形阳台转角步入硬化通道，前方为华山8至9栋多层双翼宿舍主体，首层北侧快递区夜间呈连片蓝白强光照明。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "起点东望见双翼宿舍及对称弧形转角塔楼，出转角后正对8至9栋多层立面与首层架空商服快递带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 2.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "楼旁停车坪为规则铺装地面，衔接处转为硬化通道并配路缘与窄条绿地。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 12.0
+        },
+        {
+          "category": "lighting",
+          "detail": "宿舍各层外廊白色照明连续，前方9栋首层蓝白灯箱区域成为夜间主要地标光源。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 14.0
+        },
+        {
+          "category": "greenery",
+          "detail": "通道两侧种有高大常绿乔木与低矮灌木绿篱，树冠遮蔽部分高层立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 10.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "绕行宿舍外转角步入9栋北侧通道"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

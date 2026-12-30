@@ -1,0 +1,938 @@
+{
+  "schema_version": 2,
+  "edit_version": 2,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-zj-heishan-01",
+  "title": "2026-12-22 · 泰山→南区 · 紫荆桥泰山上至大圆环与黑山宿舍区背面",
+  "captured_month": "2026-12",
+  "duration_sec": 162.9,
+  "districts": [
+    "taishan",
+    "south"
+  ],
+  "capture_mode": "bike",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "轨迹由高清联系表视觉路口打卡经 OSM 路网吸附生成，不含原始经纬度。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        762.0,
+        -477.3
+      ],
+      "label": "华农紫荆路芷园南侧起点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "华农紫荆路北幅西行起点，右侧紧邻芷园白色立面与不锈钢坡道栏杆，左侧为东区实验楼浅蓝白外墙，路中摆设白色临时隔离护栏。"
+    },
+    {
+      "t_sec": 5.0,
+      "xy": [
+        741.7,
+        -477.4
+      ],
+      "label": "芷园西侧斑马线与北向支路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "通过芷园西端斑马线与黄色慢行警示牌，右侧经过北向支路口后衔接泰山游泳场深灰底座加高黑色金属网围栏。"
+    },
+    {
+      "t_sec": 9.6,
+      "xy": [
+        726.2,
+        -477.5
+      ]
+    },
+    {
+      "t_sec": 14.5,
+      "xy": [
+        710.7,
+        -477.6
+      ]
+    },
+    {
+      "t_sec": 17.6,
+      "xy": [
+        697.8,
+        -477.6
+      ]
+    },
+    {
+      "t_sec": 21.0,
+      "xy": [
+        684.9,
+        -477.7
+      ],
+      "label": "泰山游泳场西端斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶出施工围挡慢行段，经斑马线，右侧游泳场黑色高网结束，路角立蓝色机动车禁止右转标志。"
+    },
+    {
+      "t_sec": 23.0,
+      "xy": [
+        677.2,
+        -477.7
+      ],
+      "label": "泰山区运动场东侧北向路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "通过北向支路口，右侧转为毛石挡墙配红砖柱与金属栏杆围墙，左侧为毛石挡墙与行道树。"
+    },
+    {
+      "t_sec": 26.0,
+      "xy": [
+        657.9,
+        -477.8
+      ]
+    },
+    {
+      "t_sec": 29.2,
+      "xy": [
+        638.5,
+        -477.8
+      ]
+    },
+    {
+      "t_sec": 33.0,
+      "xy": [
+        619.1,
+        -477.9
+      ],
+      "label": "东区实验楼西侧南向路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "通过斑马线及南向支路口，左侧路角停放成排共享电动车，右侧延续泰山区运动场红砖柱围墙，前方开始明显上坡。"
+    },
+    {
+      "t_sec": 35.6,
+      "xy": [
+        603.2,
+        -478.0
+      ]
+    },
+    {
+      "t_sec": 38.1,
+      "xy": [
+        587.3,
+        -478.1
+      ]
+    },
+    {
+      "t_sec": 40.5,
+      "xy": [
+        571.4,
+        -478.1
+      ]
+    },
+    {
+      "t_sec": 43.0,
+      "xy": [
+        555.6,
+        -478.2
+      ],
+      "label": "紫荆桥东引道测速龙门架与桥头起点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "通过限速30龙门架与测速识别路面标字，右侧红砖围墙终止并衔接金属桥护栏，步入紫荆桥东引道上坡段。"
+    },
+    {
+      "t_sec": 45.5,
+      "xy": [
+        538.7,
+        -478.4
+      ]
+    },
+    {
+      "t_sec": 48.4,
+      "xy": [
+        521.9,
+        -478.5
+      ]
+    },
+    {
+      "t_sec": 51.0,
+      "xy": [
+        505.0,
+        -478.7
+      ],
+      "label": "紫荆桥东端绿柱棚廊入口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶入紫荆桥两侧绿色钢管立柱与水泥墩座棚廊，上方悬蓝色非机动车道分流牌，桥面双黄实线清晰并继续爬坡。"
+    },
+    {
+      "t_sec": 53.3,
+      "xy": [
+        487.7,
+        -478.8
+      ]
+    },
+    {
+      "t_sec": 56.5,
+      "xy": [
+        470.3,
+        -479.0
+      ]
+    },
+    {
+      "t_sec": 59.0,
+      "xy": [
+        453.0,
+        -479.2
+      ],
+      "label": "紫荆桥桥面纵坡顶点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "抵达紫荆桥跨华南快速主跨最高点，两侧棚廊顶覆稀疏木质藤蔓，前方视野豁然开朗并转为下坡西行。"
+    },
+    {
+      "t_sec": 61.0,
+      "xy": [
+        435.2,
+        -479.3
+      ]
+    },
+    {
+      "t_sec": 63.1,
+      "xy": [
+        417.5,
+        -479.5
+      ]
+    },
+    {
+      "t_sec": 65.3,
+      "xy": [
+        399.8,
+        -479.7
+      ]
+    },
+    {
+      "t_sec": 68.0,
+      "xy": [
+        382.0,
+        -479.8
+      ],
+      "label": "紫荆桥西半幅下坡中段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿紫荆桥西段棚廊平稳下坡，左前方棚廊外已清晰浮现综合体育馆训练馆浅米色高大体量立面。"
+    },
+    {
+      "t_sec": 70.0,
+      "xy": [
+        364.2,
+        -480.0
+      ]
+    },
+    {
+      "t_sec": 72.7,
+      "xy": [
+        346.5,
+        -480.2
+      ]
+    },
+    {
+      "t_sec": 75.1,
+      "xy": [
+        328.7,
+        -480.3
+      ]
+    },
+    {
+      "t_sec": 77.0,
+      "xy": [
+        310.9,
+        -480.5
+      ],
+      "label": "紫荆桥西端下桥口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "驶出紫荆桥西端，两侧绿色棚廊终止并接入南区华农紫荆路，左侧紧接综合体育馆训练馆，右侧为绿化树坡。"
+    },
+    {
+      "t_sec": 79.3,
+      "xy": [
+        293.4,
+        -480.3
+      ]
+    },
+    {
+      "t_sec": 81.6,
+      "xy": [
+        275.4,
+        -480.1
+      ]
+    },
+    {
+      "t_sec": 84.2,
+      "xy": [
+        257.3,
+        -479.9
+      ]
+    },
+    {
+      "t_sec": 86.6,
+      "xy": [
+        239.3,
+        -479.8
+      ]
+    },
+    {
+      "t_sec": 89.0,
+      "xy": [
+        221.2,
+        -479.6
+      ],
+      "label": "综合体育馆训练馆西端门牌段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经华农紫荆路直行，左侧清晰可见综合体育馆训练馆折线立面及入口标识，右侧草坡紫荆花盛开，路缘列置红木纹花箱。"
+    },
+    {
+      "t_sec": 90.1,
+      "xy": [
+        213.2,
+        -479.5
+      ]
+    },
+    {
+      "t_sec": 92.4,
+      "xy": [
+        194.7,
+        -479.3
+      ]
+    },
+    {
+      "t_sec": 94.6,
+      "xy": [
+        176.1,
+        -479.1
+      ]
+    },
+    {
+      "t_sec": 97.0,
+      "xy": [
+        157.6,
+        -478.9
+      ],
+      "label": "综合体育馆竞赛馆伞柱广场段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "左侧展开综合体育馆竞赛馆前白色伞形立柱广场与主馆立面，右侧高坡后方已露出经济管理学院大楼红白立面轮廓。"
+    },
+    {
+      "t_sec": 99.2,
+      "xy": [
+        140.7,
+        -478.7
+      ]
+    },
+    {
+      "t_sec": 101.2,
+      "xy": [
+        123.9,
+        -478.6
+      ]
+    },
+    {
+      "t_sec": 102.7,
+      "xy": [
+        111.3,
+        -478.4
+      ]
+    },
+    {
+      "t_sec": 104.3,
+      "xy": [
+        98.7,
+        -478.3
+      ]
+    },
+    {
+      "t_sec": 105.0,
+      "xy": [
+        93.9,
+        -478.3
+      ],
+      "label": "竞赛馆西侧礼让行人斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "通过施划黄色礼让行人标字的斑马线，左侧为综合体育馆中段入口广场，前方右转支路渐近。"
+    },
+    {
+      "t_sec": 106.1,
+      "xy": [
+        87.3,
+        -478.2
+      ]
+    },
+    {
+      "t_sec": 107.2,
+      "xy": [
+        80.3,
+        -478.1
+      ]
+    },
+    {
+      "t_sec": 108.2,
+      "xy": [
+        73.6,
+        -478.0
+      ]
+    },
+    {
+      "t_sec": 109.0,
+      "xy": [
+        67.3,
+        -478.0
+      ],
+      "label": "经管学院东侧北向支路口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过右侧北向支路口与斑马线，右侧坡上近观经济管理学院红砖白柱建筑，左侧衔接体育馆西翼。"
+    },
+    {
+      "t_sec": 111.0,
+      "xy": [
+        50.7,
+        -477.8
+      ],
+      "label": "经管学院东前广场石球斑马线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "通过经管学院东侧台阶及成排石球挡车柱前斑马线，右侧高柱廊立面清晰可读致知明德字样。"
+    },
+    {
+      "t_sec": 113.6,
+      "xy": [
+        31.7,
+        -477.6
+      ]
+    },
+    {
+      "t_sec": 116.1,
+      "xy": [
+        12.6,
+        -477.4
+      ]
+    },
+    {
+      "t_sec": 119.0,
+      "xy": [
+        -10.0,
+        -477.2
+      ],
+      "label": "经管与游泳馆间陡坡慢行段",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿明显西向下陡坡行进，右侧立黄色雨天路滑陡坡慢行警示牌，左侧为综合体育馆游泳馆北侧外廊。"
+    },
+    {
+      "t_sec": 121.3,
+      "xy": [
+        -27.7,
+        -477.0
+      ]
+    },
+    {
+      "t_sec": 123.7,
+      "xy": [
+        -45.4,
+        -476.8
+      ]
+    },
+    {
+      "t_sec": 126.0,
+      "xy": [
+        -63.1,
+        -476.6
+      ],
+      "label": "经管西侧北向支路口与斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "通过右侧北向支路口及蓝色慢注意停车标志，前方路面现减速提示与大圆环东口红白水马。"
+    },
+    {
+      "t_sec": 127.4,
+      "xy": [
+        -76.7,
+        -476.5
+      ]
+    },
+    {
+      "t_sec": 128.6,
+      "xy": [
+        -90.2,
+        -476.4
+      ]
+    },
+    {
+      "t_sec": 129.9,
+      "xy": [
+        -103.0,
+        -476.2
+      ]
+    },
+    {
+      "t_sec": 131.5,
+      "xy": [
+        -115.8,
+        -476.1
+      ]
+    },
+    {
+      "t_sec": 133.0,
+      "xy": [
+        -126.9,
+        -476.0
+      ],
+      "label": "南区大圆环东口斑马线",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "通过岳洲路与华农紫荆路交汇大圆环东口斑马线，右侧摆设红白注水围挡与绿色遮阳棚，正前偏左可见圆形花坛。"
+    },
+    {
+      "t_sec": 133.5,
+      "xy": [
+        -129.6,
+        -476.9
+      ]
+    },
+    {
+      "t_sec": 134.1,
+      "xy": [
+        -132.9,
+        -478.0
+      ]
+    },
+    {
+      "t_sec": 135.0,
+      "xy": [
+        -138.0,
+        -479.8
+      ],
+      "label": "大圆环北侧绕行西出口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "贴圆环花坛北缘平稳西出接入丁颖南路非正式段，右前方高处远见第六教学楼橙红立面及楼顶GDIC标识。"
+    },
+    {
+      "t_sec": 136.9,
+      "xy": [
+        -149.2,
+        -480.0
+      ]
+    },
+    {
+      "t_sec": 139.0,
+      "xy": [
+        -161.9,
+        -480.5
+      ]
+    },
+    {
+      "t_sec": 140.7,
+      "xy": [
+        -174.6,
+        -481.0
+      ]
+    },
+    {
+      "t_sec": 142.5,
+      "xy": [
+        -185.6,
+        -479.4
+      ],
+      "label": "丁颖南路停车直道西端弯道口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "驶过两侧停满轿车的林荫直道，路面自此处向右前方弧弯转入西北走向，前方可见黑山宿舍区楼影与彩色CDC标识。"
+    },
+    {
+      "t_sec": 144.8,
+      "xy": [
+        -199.0,
+        -468.1
+      ]
+    },
+    {
+      "t_sec": 147.5,
+      "xy": [
+        -211.5,
+        -451.3
+      ],
+      "label": "黑山宿舍区东侧左切水泥坪路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "在彩色CDC立牌南侧向左离开沥青主路，绕过红白警示柱进入水泥硬化场地，前方可见绿色岗亭与大面积电动车停放区。"
+    },
+    {
+      "t_sec": 148.9,
+      "xy": [
+        -218.1,
+        -456.3
+      ]
+    },
+    {
+      "t_sec": 149.8,
+      "xy": [
+        -222.4,
+        -459.7
+      ]
+    },
+    {
+      "t_sec": 151.5,
+      "xy": [
+        -222.4,
+        -450.6
+      ],
+      "label": "黑山区11幢东南角石球绿棚入口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "从圆形石球与绿色小屋间转正西行，切入紧贴黑山区学生宿舍11幢背面的窄水泥步骑道。"
+    },
+    {
+      "t_sec": 154.2,
+      "xy": [
+        -234.3,
+        -450.7
+      ]
+    },
+    {
+      "t_sec": 157.5,
+      "xy": [
+        -249.4,
+        -450.8
+      ]
+    },
+    {
+      "t_sec": 159.7,
+      "xy": [
+        -264.5,
+        -450.9
+      ]
+    },
+    {
+      "t_sec": 162.9,
+      "xy": [
+        -279.6,
+        -451.0
+      ],
+      "label": "黑山区11幢背面窄水泥路西端",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿11幢红褐面砖背面直行至西端大树拐角处，右侧见蓝色外挂水管与空调外机，左侧绿篱外为成排共享电动车停放区。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 43.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "TS-007",
+          "name": "芷园饭堂",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "TS-006",
+          "name": "东区实验楼（公共基础课实验教学中心）",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "泰山片区华农紫荆路北幅双向四车道沥青主干道西行，依次经芷园（右）、东区实验楼（左）、泰山游泳场高网围栏及泰山区运动场红砖柱毛石挡墙围墙，西段明显上坡接入紫荆桥东引道并设限速30测速龙门架。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "右侧起端为芷园浅白外立面及不锈钢坡道栏杆，左侧长段为东区实验楼多层浅蓝白外墙配黄色窗间饰板。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 2.5
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "泰山游泳场临路侧为深灰砖石底座加高黑色金属网围栏；西侧泰山区运动场临路侧为毛石挡墙配红砖立柱与金属栅栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 23.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "泰山游泳场至运动场东口段右侧非机动车道临设白色隔离护栏及蓝色「道路封闭 敬请绕行」施工牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 15.6
+        },
+        {
+          "category": "road_surface",
+          "detail": "沥青路面施划白色斑马线与多组黄色震荡减速标线，非机动车道与机动车道以实虚标线及花箱分隔。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 17.3
+        },
+        {
+          "category": "elevation",
+          "detail": "过东区实验楼西侧路口后路面呈明显连续上坡，两侧以毛石砌筑挡土墙收边，抬升衔接紫荆桥东端。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 37.1
+        },
+        {
+          "category": "signage",
+          "detail": "紫荆桥东引道跨路设限速30龙门架及绿字LED测速屏，机动车道施划黄色「测速识别」路面标字。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 43.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "泰山华农紫荆路西行（芷园至紫荆桥东引道）"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 43.0,
+      "t_end": 77.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "NQ-018",
+          "name": "综合体育馆·训练馆",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "紫荆桥西行全跨，东引道外缘为金属桥护栏，主桥两侧设连续绿色钢管立柱配水泥墩座的遮阳棚廊，双黄实线分隔机动车道，桥面呈先升后降拱形纵坡，下桥口西望即见综合体育馆训练馆。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "主桥50秒至76秒两侧设连续绿色钢管立柱、水泥基墩与横向防护管构成的棚廊，外侧配浅色石栏板与人行道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 52.7
+        },
+        {
+          "category": "signage",
+          "detail": "东侧棚廊入口上方悬挂蓝色「非机动车道↓」及「人行道↓」分流指示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 51.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "桥面沥青平整，中央施划双黄实线分隔双向两机动车道，外侧独立设置非机动车道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 57.1
+        },
+        {
+          "category": "elevation",
+          "detail": "桥面纵坡先升后降，约58秒到达桥跨最高点，随后连续下坡西行接入南区主干道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 59.0
+        },
+        {
+          "category": "greenery",
+          "detail": "棚廊两侧及顶架攀附成排木质藤蔓（12月叶稀），桥外南区侧见高大常绿乔木冠层。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 62.6
+        }
+      ],
+      "review_status": "unverified",
+      "label": "紫荆桥西行跨华南快速（东引道至南区下桥口）"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 77.0,
+      "t_end": 133.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "NQ-018",
+          "name": "综合体育馆·训练馆",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "NQ-017",
+          "name": "综合体育馆·竞赛馆",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "NQ-016",
+          "name": "综合体育馆·游泳馆",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "NQ-010",
+          "name": "经济管理学院大楼",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "南区华农紫荆路宽阔沥青直道西行，南侧（左）依次沿综合体育馆训练馆、伞柱广场、竞赛馆与游泳馆，北侧（右）先为紫荆花草坡后现经济管理学院红砖白柱大楼，过经管门前呈连续下陡坡直抵大圆环东口。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "综合体育馆训练馆与竞赛馆（左）为浅米色几何折线大面板立面，中段衔接白色伞形立柱广场，外墙可见「训练馆」标识。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 89.0
+        },
+        {
+          "category": "greenery",
+          "detail": "道路北侧为绿化草坡并密植盛开粉紫色花朵的紫荆乔木，机非分界线沿途列置红木纹花箱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 85.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "双向四车道沥青路面平顺，白实线划出独立非机动车道，配「礼让行人」黄色路面标字、减速带与斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 105.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "经济管理学院大楼（右）为红砖外墙配高大白色柱廊，立面镌「致知 明德」字样，前广场沿路设台阶与成排石球挡车柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 111.0
+        },
+        {
+          "category": "elevation",
+          "detail": "经管学院门前至大圆环段呈明显西向下陡坡，路右立黄色「雨天路滑 陡坡慢行」警示牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 119.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "大圆环东口前方立柱悬绿色LED「减速慢行」屏，路口临时码放红白注水围挡导流非机动车。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "temp",
+          "t_sec": 128.6
+        }
+      ],
+      "review_status": "unverified",
+      "label": "南区华农紫荆路西行（综合体育馆与经管学院至大圆环东口）"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 133.0,
+      "t_end": 162.9,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "NQ-008",
+          "name": "第六教学楼（含丁颖礼堂）",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "NQ-006",
+          "name": "黑山区学生宿舍11幢",
+          "side": "right",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "绕行南区大圆环花坛北侧西出，经两侧停满机动车的丁颖南路林荫道并向右弧弯，在彩色CDC立牌前左切经水泥坪、绿色小屋与石球，驶入紧贴黑山区学生宿舍11幢背面的窄水泥步骑道直至西端大树拐角。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "南区大圆环中央设浅色雕花石缘圆形花坛，外围为多向沥青环道与斑马线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 135.0
+        },
+        {
+          "category": "signage",
+          "detail": "西出大圆环右前方远景高处清晰可见第六教学楼橙红建筑体量与楼顶「GDIC」标识。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 137.2
+        },
+        {
+          "category": "road_surface",
+          "detail": "丁颖南路西行段为沥青车行道，两侧划设垂直/斜列机动车泊位，西端向西北平缓弧弯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 141.0
+        },
+        {
+          "category": "entrance",
+          "detail": "弯道右前方草坪立彩色「CDC」标识，左转水泥坪经绿色小屋与圆形石球即可切入黑山宿舍区背面通道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 148.9
+        },
+        {
+          "category": "building_mass",
+          "detail": "黑山区学生宿舍11幢（右）为6层红褐面砖配灰白窗框建筑，背面外墙可见蓝色外挂排水管、底层铁艺窗网与空调外机。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 155.1
+        },
+        {
+          "category": "road_surface",
+          "detail": "宿舍11幢背面为约2.5米宽平整水泥步骑道，紧贴右侧低矮灌木带与楼墙，左侧绿篱外为成片林荫电动车停放区。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 157.1
+        }
+      ],
+      "review_status": "unverified",
+      "label": "大圆环西出经丁颖南路至黑山区11幢背面窄路"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

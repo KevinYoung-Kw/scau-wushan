@@ -1,0 +1,724 @@
+{
+  "schema_version": 2,
+  "edit_version": 2,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-qln-sportfield-01",
+  "title": "2026-12-26 · 启林南 · 启林南运动场一圈",
+  "captured_month": "2026-12",
+  "duration_sec": 348.0,
+  "districts": [
+    "qilin_south"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度与本机路径；场内步行轨迹对照底图启林南运动场跑道、篮球场及周边楼栋平面米制几何与画面地标逐点标定。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        1018.5,
+        224.5
+      ],
+      "label": "启林南运动场西北门外",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "站立于启林南路东侧运动场西北铁艺大门与闸机通道外，隔栏可见蓝色塑胶跑道与场内绿树。"
+    },
+    {
+      "t_sec": 12.7,
+      "xy": [
+        1023.0,
+        221.0
+      ],
+      "label": "西北门入场口与跑道北端",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "步入西北门踏上蓝色塑胶跑道，地面印有1至8道号，东望红色北半圆区蓝色铁皮棚与球门。"
+    },
+    {
+      "t_sec": 18.0,
+      "xy": [
+        1025.5,
+        211.0
+      ],
+      "label": "西看台北段与围栏展板",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "南行经西侧三级蓝色阶梯看台北端，围栏上挂黄绿色运动宣传展板，网外可见36栋轮廓。"
+    },
+    {
+      "t_sec": 30.0,
+      "xy": [
+        1025.5,
+        196.0
+      ],
+      "label": "西直道北照明灯柱处",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经西直道北侧白色高杆照明灯柱，西侧围网外可见35栋宿舍与行道树，蓝色跑道见起跑线。"
+    },
+    {
+      "t_sec": 46.0,
+      "xy": [
+        1025.5,
+        176.0
+      ],
+      "label": "西直道中北段看台前",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿蓝色外道南行，右侧为连续三级蓝色看台，左侧开阔可见绿色人造草坪足球场与球门。"
+    },
+    {
+      "t_sec": 62.0,
+      "xy": [
+        1025.5,
+        156.5
+      ],
+      "label": "西看台中央紫红色主席台",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "行至西看台正中抬高式紫红色主席台前，顶设不锈钢护栏，立面镶金色“修德 博学 求实 创新”校训与校徽。"
+    },
+    {
+      "t_sec": 74.0,
+      "xy": [
+        1025.5,
+        137.0
+      ],
+      "label": "西直道中南段看台前",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "走过主席台南侧蓝色台阶继续南行，右侧为低矮蓝色看台及浓密绿树，前方渐近南弯道。"
+    },
+    {
+      "t_sec": 83.9,
+      "xy": [
+        1026.0,
+        123.5
+      ]
+    },
+    {
+      "t_sec": 90.0,
+      "xy": [
+        1026.5,
+        110.0
+      ],
+      "label": "西直道南端灯柱与弯道起点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过西直道南端白色高杆照明灯柱与白色台阶缺口，地面现8道号标字，跑道开始向左转弯。"
+    },
+    {
+      "t_sec": 98.0,
+      "xy": [
+        1030.0,
+        96.0
+      ],
+      "label": "西南看台末端与榕树林缘",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "行过蓝色看台最南端与西南角小铁门，弯道外侧转为成排高大榕树与白色立式标牌。"
+    },
+    {
+      "t_sec": 107.7,
+      "xy": [
+        1041.0,
+        78.0
+      ],
+      "label": "南弯道西南段（望南半圆区）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿西南外道绕弯，左望红色南半圆区、内嵌草坪斑块与圆形投掷圈及南足球门，远背景见高压铁塔。"
+    },
+    {
+      "t_sec": 116.0,
+      "xy": [
+        1053.0,
+        72.8
+      ]
+    },
+    {
+      "t_sec": 122.0,
+      "xy": [
+        1065.0,
+        67.5
+      ],
+      "label": "南弯道正南顶点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "绕行至跑道最南端弧顶，外侧榕树成荫，右前方隐约可见东南角白色平房与绿网球场围栏。"
+    },
+    {
+      "t_sec": 129.2,
+      "xy": [
+        1077.8,
+        70.5
+      ]
+    },
+    {
+      "t_sec": 134.0,
+      "xy": [
+        1090.5,
+        73.5
+      ],
+      "label": "南弯道东南段（侧望南侧白房）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿东南弯道折向东北，右侧可见单层白色器材管理平房及红白雨棚、绿网围蔽球场与高压铁塔。"
+    },
+    {
+      "t_sec": 146.0,
+      "xy": [
+        1106.0,
+        87.0
+      ],
+      "label": "东南弯道转东直道入口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "出东南弯道转入东直道向北行进，左侧为红色南半圆区，右前方出现铁丝网围护的粉蓝排球场。"
+    },
+    {
+      "t_sec": 162.0,
+      "xy": [
+        1114.5,
+        108.0
+      ],
+      "label": "东直道南段与排球场西侧",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿东直道外侧混凝土地坪北行，右侧经过红色消火栓与铁丝网内粉蓝配色室外排球场。"
+    },
+    {
+      "t_sec": 176.8,
+      "xy": [
+        1116.5,
+        124.0
+      ],
+      "label": "东直道东南灯柱与跳远沙坑",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过东侧黄灰地砖上的白色高杆照明灯柱，左侧贴邻红色助跑道与跳远沙坑，右侧为排球场北缘。"
+    },
+    {
+      "t_sec": 190.0,
+      "xy": [
+        1125.0,
+        129.5
+      ],
+      "label": "豪群基金公益球场南侧标牌口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "东转步入排球场与篮球场之间的通道，篮球场南侧铁丝网上挂棕色“豪群基金公益球场”铭牌。"
+    },
+    {
+      "t_sec": 198.0,
+      "xy": [
+        1127.0,
+        136.0
+      ],
+      "label": "东侧篮球场西南入口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "进入东侧六片连排蓝粉配色室外篮球场，沿西侧黑色铁丝网内缘红色边线向北行进。"
+    },
+    {
+      "t_sec": 210.0,
+      "xy": [
+        1126.5,
+        158.0
+      ],
+      "label": "篮球场西边线大屏背侧与休息棚",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "经过西围网外黑色电子记分大屏背面与网内深红色弧顶休息棚，右侧可见多片淡紫篮架球场。"
+    },
+    {
+      "t_sec": 222.0,
+      "xy": [
+        1126.5,
+        178.5
+      ],
+      "label": "篮球场中片西边线",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "北行经中片蓝粉篮球场，右侧可见中圈白色标识、成排淡紫色篮球架及东列球场与围网绿林。"
+    },
+    {
+      "t_sec": 234.0,
+      "xy": [
+        1127.0,
+        198.0
+      ],
+      "label": "篮球场中北交界篮架处",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "行经中片与北片篮球场交界处，近景展示淡紫色折臂钢管篮球架与透明篮板，远背景为高压铁塔。"
+    },
+    {
+      "t_sec": 242.8,
+      "xy": [
+        1127.2,
+        213.2
+      ]
+    },
+    {
+      "t_sec": 250.0,
+      "xy": [
+        1127.5,
+        228.5
+      ],
+      "label": "篮球场西北角出口",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿北片西侧篮球场边线抵西北角出口，左侧黑色围网尽头露出绿色单杠，正前方为白色公共卫生间。"
+    },
+    {
+      "t_sec": 262.0,
+      "xy": [
+        1133.5,
+        239.5
+      ],
+      "t_end_sec": 278.0,
+      "label": "东北角公共卫生间",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "步入篮球场正北白墙灰砖平顶公厕西门，室内为白色大理石纹墙砖、双位洗手台镜面、白隔间与感应小便斗。"
+    },
+    {
+      "t_sec": 286.0,
+      "xy": [
+        1121.0,
+        240.5
+      ],
+      "label": "北侧单双杠健身区东端",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "出公厕经大榕树西行踏上蓝色塑胶健身区东端，绿柱单杠成排，西望见36栋、35栋，南望篮球场外窄道。"
+    },
+    {
+      "t_sec": 302.0,
+      "xy": [
+        1104.0,
+        239.5
+      ],
+      "label": "北侧健身区肋木架与单双杠中段",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿蓝色塑胶健身区向西行进，依次经过绿色垂直肋木架、双杠与高单杠阵列，北侧紧贴榕树荫与围网。"
+    },
+    {
+      "t_sec": 314.0,
+      "xy": [
+        1088.0,
+        237.5
+      ],
+      "label": "北侧健身区西端转入北弯道",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "行至蓝色塑胶健身区西端尽头，左侧紧邻跑道东北弯道蓝色外道，踏上跑道向西继续绕行。"
+    },
+    {
+      "t_sec": 326.0,
+      "xy": [
+        1066.0,
+        241.0
+      ],
+      "label": "北弯道正北顶点",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "沿北弯道外道西行，右侧为连续高大榕树林带，回望右后方可见完整蓝色单双杠区与白色公厕。"
+    },
+    {
+      "t_sec": 332.1,
+      "xy": [
+        1054.0,
+        236.8
+      ]
+    },
+    {
+      "t_sec": 338.0,
+      "xy": [
+        1042.0,
+        232.5
+      ],
+      "label": "北弯道西北段（望西侧宿舍群）",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "绕行至西北弯道转向西南，视野开阔，左侧红北半圆区与西侧整排浅灰白宿舍楼（36栋、35栋、33栋等）清晰可见。"
+    },
+    {
+      "t_sec": 346.0,
+      "xy": [
+        1027.0,
+        224.0
+      ],
+      "label": "西北门内混凝土地坪",
+      "certainty": "observed",
+      "rating": "excellent",
+      "scenery_note": "步上西北门内三角形混凝土地坪，正前方为黑色铁艺推拉门、闸机亭与西看台北端，36栋立于门外西侧。"
+    },
+    {
+      "t_sec": 348.0,
+      "xy": [
+        1022.5,
+        222.5
+      ],
+      "label": "启林南运动场西北门收尾",
+      "certainty": "estimated",
+      "rating": "good",
+      "scenery_note": "步行抵达西北铁艺大门内侧门线处结束录像，完成启林南运动场含东侧球场与北侧健身区的逆时针闭环。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 98.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-012",
+          "name": "启林南学生宿舍36栋",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-011",
+          "name": "启林南学生宿舍35栋",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-009",
+          "name": "启林南学生宿舍33栋",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-008",
+          "name": "启林南学生宿舍32栋",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "自西北黑色铁艺大门与绿网顶闸机通道入场，沿蓝色八道塑胶跑道西直道南行；西侧为三级蓝色阶梯看台、两座白色高杆照明灯柱及中央紫红色校训主席台，东侧为绿茵足球场。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "西北入口设黑色铁艺推拉门与砖砌门柱，旁接绿色铁丝网顶棚闸机通道及非机动车停放标线。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 6.3
+        },
+        {
+          "category": "road_surface",
+          "detail": "田径场为蓝色八道塑胶跑道，西直道北端地面印有1至8道号白字，内侧为红色北半圆区与人造草坪足球场。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 12.7
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "西直道外侧建连续三级蓝色混凝土阶梯看台，贴靠绿色铁丝围网，北段围网挂运动主题展板。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 18.0
+        },
+        {
+          "category": "signage",
+          "detail": "西看台正中为抬高式紫红色混凝土主席台，顶装不锈钢护栏，立面镶金色“修德 博学 求实 创新”及校徽。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 62.0
+        },
+        {
+          "category": "lighting",
+          "detail": "西直道北南两端均立白色圆柱高杆球场照明灯，南端灯柱嵌于白色台阶缺口并邻8道号标字。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 90.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "启林南运动场西北门入场与西侧看台直道"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 98.0,
+      "t_end": 146.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "绕蓝色跑道南弯道由西南折向东南，内侧红色南半圆区含草坪斑块与圆形投掷圈，外侧无看台而为连续高大榕树林带与铁艺围栏，东南外侧见单层白色平房与绿网球场。",
+      "observations": [
+        {
+          "category": "greenery",
+          "detail": "西南看台末端往南不再设看台，沿南弯道外缘种植成排高大榕树，辅以黑色铁艺围栏与白色立牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 101.2
+        },
+        {
+          "category": "road_surface",
+          "detail": "南半圆区为红色塑胶面层，内嵌绿色草坪斑块及深灰色圆形投掷圈，正对南侧足球球门。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 107.7
+        },
+        {
+          "category": "building_mass",
+          "detail": "东南弯道外侧可见白色单层平顶器材管理平房及红白雨棚，旁邻绿网围蔽球场，远背景为高压输电铁塔。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 138.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "运动场南弯道与南半圆区"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 146.0,
+      "t_end": 194.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "自东南弯道转入东直道南段北行，西侧为蓝跑道、红色助跑道与跳远沙坑，东侧为铁丝网围护的粉蓝室外排球场，经排球场北缘通道与“豪群基金公益球场”标牌步入篮球场区。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "东直道南段外侧设铁丝网全围护粉蓝硬地室外排球场，场外混凝土地坪旁设红色地上消火栓。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 165.7
+        },
+        {
+          "category": "road_surface",
+          "detail": "东直道紧贴蓝色跑道外侧设红色助跑道与方形跳远沙坑，北侧中部立黑色电子记分大屏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 181.2
+        },
+        {
+          "category": "signage",
+          "detail": "排球场与篮球场交界通道处铁丝网外立面悬挂棕色“豪群基金公益球场”说明铭牌。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 190.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "东直道南段、排球场与跳远沙坑"
+    },
+    {
+      "seg_idx": 3,
+      "t_start": 194.0,
+      "t_end": 254.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "沿东侧六片南北向蓝粉配色室外篮球场西边线由南向北贯穿，配淡紫色折臂篮球架、白色高杆灯与深红弧顶休息棚，西围网外背贴电子大屏，抵西北角出口。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "篮球场区为两列三排共六片南北向室外标准场，采用蓝底粉红边线丙烯酸面层，中圈印白色公益标志。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 198.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "篮球场西侧黑色铁丝网内沿边设深红色弧顶休息棚，网外紧邻黑色电子大屏背面与空调外机。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 210.0
+        },
+        {
+          "category": "material",
+          "detail": "球场配置淡紫色折臂钢管篮球架与透明篮板，场周布设白色双头高杆照明灯柱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 234.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "东侧豪群基金公益篮球场区"
+    },
+    {
+      "seg_idx": 4,
+      "t_start": 254.0,
+      "t_end": 282.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [],
+      "permanent_summary": "由篮球场西北出口步向正北侧单层平顶公共卫生间，外墙上白下灰瓷砖裙墙并贴邻大榕树，短暂进入男厕察看室内装修与洁具后原门退出。",
+      "observations": [
+        {
+          "category": "building_mass",
+          "detail": "篮球场北侧独立单层平顶公厕，外墙为白色涂料配灰色小方砖裙墙，西向设内凹门洞，西北角紧贴大榕树。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 258.0
+        },
+        {
+          "category": "material",
+          "detail": "男厕室内铺灰色地砖与白色仿大理石纹墙砖，配双位洗手台、大镜面、白色隔断及感应小便斗。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 266.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "东北角公共卫生间内外过渡"
+    },
+    {
+      "seg_idx": 5,
+      "t_start": 282.0,
+      "t_end": 314.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-012",
+          "name": "启林南学生宿舍36栋",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-011",
+          "name": "启林南学生宿舍35栋",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自公厕西行穿过东北角长条形蓝色塑胶健身区，依次布设成排绿色立柱单杠、双杠及垂直肋木架，北依榕树林与围网，东端南接篮球场与跑道间砖砌小道，西端直抵北弯道。",
+      "observations": [
+        {
+          "category": "roadside_facility",
+          "detail": "公厕西侧为蓝色塑胶地面室外健身区，成排布置绿色立柱白横杆单杠、双杠及垂直肋木架。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 286.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "健身区东端南向延伸窄条压花水泥砖步道，夹于篮球场西围网与跑道东绿带之间，旁设橙色配电箱。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 294.0
+        },
+        {
+          "category": "greenery",
+          "detail": "健身区北侧至场界铁丝网间为连续榕树林荫，西端塑胶垫紧邻田径场东北弯道蓝色外道。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 306.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "北侧单双杠健身区"
+    },
+    {
+      "seg_idx": 6,
+      "t_start": 314.0,
+      "t_end": 348.0,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "excellent",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "QN-012",
+          "name": "启林南学生宿舍36栋",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-011",
+          "name": "启林南学生宿舍35栋",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-009",
+          "name": "启林南学生宿舍33栋",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "QN-008",
+          "name": "启林南学生宿舍32栋",
+          "side": "left",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "由健身区西端踏上蓝色跑道北弯道向西折返，北侧为榕树林带，南侧为红色北半圆区，正前方隔启林南路可见整排多层学生宿舍，最终步上西北门内混凝土地坪闭合全程。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "北弯道为蓝色八道塑胶跑道，内侧红色北半圆区设蓝色铁皮棚，外侧紧邻连续榕树林荫。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 330.1
+        },
+        {
+          "category": "building_mass",
+          "detail": "由西北弯道西望，启林南路西侧成排浅灰白多层学生宿舍（36栋、35栋、33栋等）立面连贯清晰。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 338.0
+        },
+        {
+          "category": "entrance",
+          "detail": "北弯道西端衔接三角形混凝土地坪，直通西北黑色铁艺推拉大门与闸机亭，闭环返回起点。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 346.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "运动场北弯道返程至西北门"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山 · 实拍采证与路书"
+  short_description: "校园实拍视频两级采证、脱敏 L1 路书编录、按需 L2 精抽与覆盖地图校验"
+  default_prompt: "使用 $wushan-fieldwork 将校园实拍素材整理为脱敏 Schema v2 路书并校验，或在建模开工前按时间窗精抽高清参考帧，原片与本机映射绝不入库。"

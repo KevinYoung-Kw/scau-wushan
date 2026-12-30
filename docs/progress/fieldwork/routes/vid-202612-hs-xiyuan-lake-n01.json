@@ -1,0 +1,210 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-xiyuan-lake-n01",
+  "title": "华山 · 西园饭堂南出口至西湖东岸夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 51.5,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由夜间可辨西园出口、西湖水面及12至13栋西侧庭院结构结合校园 OSM 路网确定性生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1152.0,
+        418.0
+      ],
+      "label": "西园饭堂南侧檐廊入口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "经过西园饭堂大面积通透落地窗与门廊护栏，圆柱绕彩灯并见红光招牌，准备下台阶。"
+    },
+    {
+      "t_sec": 18.0,
+      "xy": [
+        -1144.0,
+        408.0
+      ],
+      "label": "西园南侧台阶底端广场",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "步下宽阔室外台阶至广场边缘，前方见停放车辆、共享单车及树后湖岸亮灯楼影。"
+    },
+    {
+      "t_sec": 22.0,
+      "xy": [
+        -1141.5,
+        405.6
+      ],
+      "label": "西湖北岸通道入口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "由广场踏上西湖北岸硬化路面，短暂西望可见西湖岸边护栏、水面反光与路灯。"
+    },
+    {
+      "t_sec": 28.0,
+      "xy": [
+        -1131.5,
+        399.8
+      ],
+      "label": "西湖东北角三岔路口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "经路口右转沿西湖东岸通道东南行，右侧为临湖绿化与路灯，左侧出现12至13栋宿舍轮廓。"
+    },
+    {
+      "t_sec": 36.0,
+      "xy": [
+        -1120.0,
+        389.9
+      ]
+    },
+    {
+      "t_sec": 44.0,
+      "xy": [
+        -1108.5,
+        380.1
+      ],
+      "label": "12-13栋西侧庭院口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "左侧可直视12至13栋南北两翼间铺装庭院、花坛台阶及尽端弧形连廊亮灯体量。"
+    },
+    {
+      "t_sec": 51.5,
+      "xy": [
+        -1097.5,
+        368.3
+      ],
+      "label": "12-13栋南翼西端湖岸步道",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "继续沿西湖东岸步道东南行，左侧为12至13栋南翼立面及带涂白树干的行道树。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 22.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-052",
+          "name": "西园饭堂",
+          "side": "back",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "由西园饭堂南侧有顶檐廊经宽阔室外台阶下行至铺装前广场并衔接西湖北岸通道，沿途可见大面积食堂通透落地窗、门廊护栏与路灯照明。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "西园饭堂南侧设带圆柱与门廊护栏的外廊出入口，外接宽阔下行室外台阶通向湖岸广场。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 6.0
+        },
+        {
+          "category": "lighting",
+          "detail": "食堂室内通明照明透出通透落地窗，广场与湖岸沿线设高杆暖光路灯照亮台阶与路面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 12.0
+        },
+        {
+          "category": "signage",
+          "detail": "西园入口上方发光招牌字样因夜间高光溢出及运动模糊待日间复核。",
+          "certainty": "unreadable",
+          "basis": "occluded_or_dark",
+          "permanence": "temp",
+          "t_sec": 4.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "西园饭堂南侧下台阶至西湖北岸"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 22.0,
+      "t_end": 51.5,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-003",
+          "name": "华山区学生宿舍3幢",
+          "side": "right",
+          "certainty": "estimated"
+        }
+      ],
+      "permanent_summary": "自西湖北岸折入西湖东岸硬化通道东南行，右侧为临湖绿化、护栏与水面，左侧紧邻12至13栋两翼楼体及其向西敞开的庭院与中段弧形连廊。",
+      "observations": [
+        {
+          "category": "road_surface",
+          "detail": "西湖东北岸及东岸为浅灰色硬化路面，两侧设路缘，临宿舍侧配铺装人行道与花池。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 34.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "东岸左侧12至13栋呈南北双翼合围西向敞口庭院，庭院内设步梯直通中段弧形连廊，夜间各层走廊灯带勾勒清晰轮廓。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 44.0
+        },
+        {
+          "category": "greenery",
+          "detail": "临湖一侧与宿舍人行道边栽植成排涂白树干行道乔木，庭院口花池内见低矮球形灌木。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 50.0
+        },
+        {
+          "category": "lighting",
+          "detail": "湖岸单侧立高杆路灯，水面可映出对岸楼宇与岸边灯光的清晰倒影。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 26.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "西湖北岸转入东岸步道经12-13栋西侧"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

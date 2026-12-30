@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {buildStreetviewProgress,isStreetviewEmbedActive} from './streetviewBridge'
+
 // Loading is bounded by the *required* set. On-demand building meshes, map
 // pages and promotional artwork cannot hold up the player or double-count.
 export function startupMeter(bytes:Record<string,{bytes:number}>,files:Iterable<string>,models:number,
@@ -21,6 +23,21 @@ export function startupMeter(bytes:Record<string,{bytes:number}>,files:Iterable<
   }
 }
 
+const streetviewProgress=typeof window!=='undefined'&&typeof location!=='undefined'&&
+  isStreetviewEmbedActive(new URLSearchParams(location.search),window)
+let lastProgressPct=-1
+let lastProgressText=''
+function emitStreetviewProgress(pct:number,text:string){
+  if(!streetviewProgress)return
+  const msg=buildStreetviewProgress(pct,text)
+  if(msg.pct<lastProgressPct)return
+  if(msg.pct===lastProgressPct&&msg.text===lastProgressText)return
+  lastProgressPct=msg.pct
+  lastProgressText=msg.text
+  window.parent.postMessage(msg,window.location.origin)
+}
+if(streetviewProgress)emitStreetviewProgress(12,'正在载入校园地形与模型')
+
 let failed=false
 export function status(value:number,message:string){
   // A late, successful GLB must never erase a failure on another branch.
@@ -42,6 +59,7 @@ export function status(value:number,message:string){
     el.style.setProperty('--loaded',String(next/100))
     el.querySelector('em')!.textContent=next+'%'
   }
+  emitStreetviewProgress(next,message)
 }
 // The opening camera is known only after the first draw. Give the work it
 // selected a chance to finish before input starts. Optional content may

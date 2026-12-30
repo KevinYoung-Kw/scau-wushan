@@ -1,0 +1,330 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-d09-slope-n05",
+  "title": "华山 · 9栋快递站经台阶沿华山路上坡至12-13栋夜景",
+  "captured_month": "2026-12",
+  "duration_sec": 83.3,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "walk",
+  "time_of_day": "night",
+  "overall_quality": "night",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；轨迹由9栋北侧弯道、10至11栋东侧上山台阶、华农华山路沿线45号楼坡道台阶与12至13栋东门外广场结合校园 OSM 路网生成。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -977.0,
+        287.0
+      ],
+      "label": "9栋北侧快递站室外装卸口",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "自9栋北侧装卸车旁起步，前方横跨带黄黑减速带的硬化弯道。"
+    },
+    {
+      "t_sec": 4.0,
+      "xy": [
+        -980.1,
+        296.0
+      ],
+      "label": "9栋与10-11栋间弧形弯道",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "横过弧形硬化支路与减速带，弯道内侧为弧形路缘绿地。"
+    },
+    {
+      "t_sec": 12.0,
+      "xy": [
+        -987.0,
+        304.0
+      ],
+      "label": "10-11栋东南角步径台阶底",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "沿10至11栋东南角外侧窄步行径行至室外长台阶底端，抬头见弧形转角阳台。"
+    },
+    {
+      "t_sec": 24.0,
+      "xy": [
+        -983.2,
+        318.2
+      ],
+      "label": "10-11栋东门外华农华山路边",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "登完室外台阶抵达华农华山路西侧人行道，左侧为10至11栋弧形入口与外卖架，右侧为双车道主路。"
+    },
+    {
+      "t_sec": 35.1,
+      "xy": [
+        -992.4,
+        334.0
+      ]
+    },
+    {
+      "t_sec": 38.0,
+      "xy": [
+        -994.0,
+        338.5
+      ],
+      "label": "华农华山路45号楼坡阶对面",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经10至11栋北侧绿色垃圾分类亭沿坡西北行，右侧隔路见草坡护栏步梯与45号楼体。"
+    },
+    {
+      "t_sec": 40.8,
+      "xy": [
+        -995.2,
+        342.1
+      ]
+    },
+    {
+      "t_sec": 49.5,
+      "xy": [
+        -999.1,
+        353.4
+      ]
+    },
+    {
+      "t_sec": 56.0,
+      "xy": [
+        -1001.1,
+        362.0
+      ],
+      "label": "华农华山路中段上坡俯看点",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "沿带黄色边线的硬化坡道续行，左侧人行道停满非机动车，越过白栏可俯视10-11与12-13栋间下沉院坪。"
+    },
+    {
+      "t_sec": 74.0,
+      "xy": [
+        -1005.8,
+        383.0
+      ],
+      "label": "12-13栋东门外广场路口",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "经路东护坡挡土墙与白色护栏后，在涂白乔木树池处左转脱离华农华山路步入12-13栋东广场。"
+    },
+    {
+      "t_sec": 83.3,
+      "xy": [
+        -1020.0,
+        386.0
+      ],
+      "label": "华山12-13栋东门外广场",
+      "certainty": "observed",
+      "rating": "fair",
+      "scenery_note": "步过灰色花箱进入红白格纹铺装广场，正对12-13栋通明东门厅、弧形阳台与右前方绿色分类亭。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 24.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-009",
+          "name": "华山区学生宿舍9幢",
+          "side": "back",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自9栋北侧装卸区横跨带减速带的弧形硬化支路，绕过绿化草坪岛沿10至11栋东南角步行小径攀登分段式室外长台阶，直抵高处华农华山路西侧人行道。",
+      "observations": [
+        {
+          "category": "elevation",
+          "detail": "10至11栋东南角外侧设分段式室外长步梯，带两侧挡边与中间平台，克服底层通道至华农华山路显著高差。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 16.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "底层弯道为双边黄线硬化路面并设黄黑减速带，衔接处转为窄条铺装步行径与室外步梯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 4.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "10至11栋东南转角带弧形外挑阳台，台阶旁首层墙体开横向矩形高窗。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 6.0
+        },
+        {
+          "category": "greenery",
+          "detail": "弯道转角与台阶外侧分布片状草坪及低矮灌木绿带。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 8.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "9栋外弯道经10-11栋东南侧台阶登至华农华山路"
+    },
+    {
+      "seg_idx": 1,
+      "t_start": 24.0,
+      "t_end": 74.0,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "good",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-010",
+          "name": "华山区学生宿舍10幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-011",
+          "name": "华山区学生宿舍11幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-077",
+          "name": "45号楼",
+          "side": "right",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "沿华农华山路双车道硬化缓坡持续西北上行，左侧先后经过10至11栋东入口、垃圾分类亭及下沉院落白护栏，右侧依次为高地草坡上的45号楼、上坡步梯护栏与护坡挡土墙。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "10至11栋东侧紧临华农华山路设通明落地窗门厅，上方对应弧形阳台连廊，门外广场置花箱与外卖架。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 28.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "华农华山路为双车道硬化路面，施划黄色中心实线与路缘虚实黄线，西侧设高出车道的铺装人行道及雨水口。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 48.0
+        },
+        {
+          "category": "elevation",
+          "detail": "路东45号楼坐落于草坡高台之上并由带护栏步梯下接道路；北段东侧续接护坡挡土墙与白色护栏，西侧宿舍院坪低于路缘。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 38.0
+        },
+        {
+          "category": "roadside_facility",
+          "detail": "道路西侧依次设绿色垃圾分类收集亭、双球庭院灯、非机动车停放带、挡车立柱与俯瞰下沉院坪的白色临边护栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 58.0
+        },
+        {
+          "category": "lighting",
+          "detail": "道路东侧立单臂及双臂暖光高杆路灯，垃圾亭绿光与过往车辆车灯叠加，夜间行车路面清晰。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 68.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "沿华农华山路上坡西北行经10-11栋与45号楼"
+    },
+    {
+      "seg_idx": 2,
+      "t_start": 74.0,
+      "t_end": 83.3,
+      "time_of_day": "night",
+      "quality": "night",
+      "rating": "fair",
+      "night_degraded": true,
+      "visible_buildings": [
+        {
+          "building_id": "HS-012",
+          "name": "华山区学生宿舍12幢",
+          "side": "left",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "front",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "自华农华山路西侧经树池与灰色花箱左转进入12至13栋东门外铺装广场，正对东侧通明门厅、12栋（南翼）带形窗墙体与多层弧形连廊。",
+      "observations": [
+        {
+          "category": "entrance",
+          "detail": "12至13栋东门厅夜间内部照明透出通明门厅立面，门前为平阔铺装广场与灰色花箱阵列。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 78.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "12栋（南翼）首层带形窗外墙向东伸出，与弧形多层挑檐中段围合出三面半开放式东门广场。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 80.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "左转步入12-13栋东门外广场"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}

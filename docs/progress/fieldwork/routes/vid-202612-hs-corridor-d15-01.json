@@ -1,0 +1,128 @@
+{
+  "schema_version": 2,
+  "edit_version": 1,
+  "track_source": "road_snapped",
+  "video_id": "vid-202612-hs-corridor-d15-01",
+  "title": "华山 · 13栋（北翼）外廊俯瞰15栋与华山路口",
+  "captured_month": "2026-12",
+  "duration_sec": 9.1,
+  "districts": [
+    "huashan"
+  ],
+  "capture_mode": "fixed_pan",
+  "time_of_day": "day",
+  "overall_quality": "day_clear",
+  "review_status": "unverified",
+  "gps_anchor_note": "本路书不含原始经纬度；机位按华山13栋（12至13栋北翼）上层外廊俯瞰华农华山路T字斑马线路口与14至16栋实景确定。",
+  "track": [
+    {
+      "t_sec": 0.0,
+      "xy": [
+        -1074.0,
+        402.5
+      ],
+      "label": "华山13栋（北翼）上层外廊走道",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "沿外廊东望，左侧为白方砖实体栏板，右侧为粉红色宿舍外墙与廊灯，尽端见浓密绿树。"
+    },
+    {
+      "t_sec": 2.0,
+      "xy": [
+        -1074.0,
+        403.5
+      ],
+      "t_end_sec": 9.1,
+      "label": "华山13栋（北翼）外廊临栏俯拍点",
+      "certainty": "observed",
+      "rating": "good",
+      "scenery_note": "向北左扫越过白砖栏板俯瞰下方挡土墙与华农华山路T字斑马线路口，正对14至16栋宿舍群。"
+    }
+  ],
+  "segments": [
+    {
+      "seg_idx": 0,
+      "t_start": 0.0,
+      "t_end": 9.1,
+      "time_of_day": "day",
+      "quality": "day_clear",
+      "rating": "good",
+      "night_degraded": false,
+      "visible_buildings": [
+        {
+          "building_id": "HS-013",
+          "name": "华山区学生宿舍13幢",
+          "side": "inside",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-014",
+          "name": "华山区学生宿舍14幢",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-015",
+          "name": "华山区学生宿舍15幢",
+          "side": "front",
+          "certainty": "observed"
+        },
+        {
+          "building_id": "HS-016",
+          "name": "华山区学生宿舍16幢",
+          "side": "left",
+          "certainty": "observed"
+        }
+      ],
+      "permanent_summary": "华山13栋（12至13栋北翼）上层外廊以白方砖实体栏板与米色地砖构成；下方为混凝土挡土墙护栏及双车道沥青华农华山路，西湖支路在此汇入形成三向斑马线T字路口，路北正对六层粉白错位排布的14至16栋宿舍群。",
+      "observations": [
+        {
+          "category": "material",
+          "detail": "外廊实体栏板内外贴白色小方瓷砖，走道铺浅米色大地砖，内侧宿舍外墙为浅粉色瓷砖并设吸顶廊灯。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 0.0
+        },
+        {
+          "category": "elevation",
+          "detail": "13栋（北翼）北侧紧邻高差挡土墙与绿色草坡，华农华山路沿挡土墙顶外侧敷设并设金属人行护栏。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 4.0
+        },
+        {
+          "category": "road_surface",
+          "detail": "华农华山路为深灰色双车道沥青路面，施划白色虚线中线、黄色边线与三向人行横道斑马线，支路口设黄色减速标线与弧形铺装花箱岛。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 8.0
+        },
+        {
+          "category": "building_mass",
+          "detail": "路北正对的15栋主体约六层，外立面呈白粉相间网格结构配阳台外机位，首层带黄色水平装饰带及架空非机动车停车门洞，左右分别衔接16栋与14栋。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 8.0
+        },
+        {
+          "category": "greenery",
+          "detail": "华农华山路两侧与路口铺装岛密植成排浓绿常绿行道乔木，枝冠高大遮蔽部分宿舍低层立面。",
+          "certainty": "observed",
+          "basis": "video_frame",
+          "permanence": "permanent",
+          "t_sec": 6.0
+        }
+      ],
+      "review_status": "unverified",
+      "label": "13栋（北翼）外廊左扫俯瞰华农华山路与14至16栋"
+    }
+  ],
+  "sources_and_license": {
+    "road_basis": "src/campus/terrain74/inputs/geo/base.json + docs/progress/districts/roads.csv",
+    "license": "CC-BY-4.0"
+  }
+}
