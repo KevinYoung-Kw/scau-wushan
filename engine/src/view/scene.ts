@@ -1,3 +1,4 @@
+import {installDatum} from './datum'
 import {ArcadeView} from './rhythm/arcade'
 import {StrikeImpact} from './strikeImpact'
 import {serviceRange} from '../systems/shuttleCall'
@@ -467,6 +468,7 @@ export class View{
     const info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
     const renderer=this.renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,powerPreference:'high-performance'})
+    if(w.physics.stream?.data.datum)installDatum(renderer,this.scene,this.camera)
     this.firstUse=new FirstUse(renderer)
     this.scale=this.software?.72:1
     renderer.shadowMap.enabled=!this.software;renderer.shadowMap.type=T.PCFShadowMap

@@ -153,7 +153,11 @@ export class ContactLayers{
   private readonly edges?:RoadEdges
   private readonly arcade?:RoadArcade
   readonly openings?:Openings
+  readonly contactHash:string
+  readonly geometryHash:string
   constructor(sources:Sources,data:(Uint8Array|ContactPacket)[]){
+    this.contactHash=sources.contact.sha256
+    this.geometryHash=sources.geometry.sha256
     const refs=layerFiles(sources)
     if(refs.length!==data.length)throw Error('Contact layer count or budget mismatch')
     const reader=new ContactReader()

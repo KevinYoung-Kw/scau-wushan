@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
+import {fourthBounds,fourthVisual,hasFourth} from '../content/fourthCourt'
+import {seatPaifang,paifangAt,archPage,paifangBox} from '../content/paifangSurvey'
 import * as T from 'three'
+import {expandDatum} from './datum'
 import {inflate,pathFor,manifest,mapId,params,movement} from '../app/assets'
 import {setRangeFog,terrainReach} from './lighting/rangeFog'
 import {Indirect} from './lighting/indirect'
@@ -33,6 +36,11 @@ import {seatInlays} from './grounds/inlays'
 import {seatTurf} from './grounds/xiyuanTurf'
 import {xiyuanCourt} from './grounds/xiyuanCourt'
 import {channelBanks,channelReserve} from './grounds/channel'
+import {addGardenPavilions,addPoolSection} from './grounds/gardenPavilions'
+import {chaohuAt} from '../content/chaohu'
+import {addChaohu,chaohuLamps,chaohuPaving} from './grounds/chaohu'
+import {addFourthFixtures,seatFourthUnderlay} from './grounds/fourthFixtures'
+import {addGateIsland,retireGateIsland} from './grounds/gateIsland'
 import {eastLabPlinth,plinthReserve} from './grounds/eastLabPlinth'
 import {crossing,spanReserve} from './grounds/terrainSpan'
 import {fitPitch} from './grounds/pitchFit'
@@ -53,6 +61,7 @@ import {lamp as roundaboutLamp} from '../content/hs2East'
 import {gradeFragment} from './grounds/gradeFragment'
 import {bedJiaosanTurf} from './grounds/hs2Turf'
 import {fitSongshan,songshanReserve} from './grounds/songshan'
+import {fitPassage,passageReserve} from './grounds/yanshanPassage'
 import {settleGrade,gradeReserve} from './grounds/gradeJoins'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
@@ -215,7 +224,7 @@ export class Landscape{
   private faults=new Map<string,Failure>()
   constructor(private atlas:Atlas,private contacts:SurfaceData,scene:T.Scene,grove:TreeRoot[],private sky:Sky,compact:boolean,software:boolean,weather:Precipitation,noise:T.Texture,private street:StreetLights,entities:Entity[],
     private detail?:{lettering?:InscriptionPlan;structures?:StructurePlan;layers?:SurfaceLayerPlan;shells?:ShellPlan;screen:Pick<HTMLCanvasElement,'height'>}){
-    const writing=detail?.lettering&&params.get('inscriptions')!=='0'?inscriptions(atlas.geometry.sha256,detail.lettering):undefined
+    const writing=detail?.lettering&&params.get('inscriptions')!=='0'?inscriptions(atlas.geometry.sha256,paifangBox(detail.lettering,contacts)):undefined
     if(detail?.shells?.geometry===atlas.geometry.sha256&&params.get('skylineBays')!=='0')this.shells=detail.shells
     if(detail?.layers&&params.get('surfaceLayers')!=='0'){
       const plan=detail.layers
@@ -240,14 +249,14 @@ export class Landscape{
     const far=terrainReach(compact,software)
     this.range=software?[far,49,16]:compact?[far,64,21]:[far,90,31]
     if(detail?.structures&&params.get('structures')!=='0')
-      this.structures=new Structures(atlas.geometry.sha256,detail.structures,this.range[0])
+      this.structures=new Structures(atlas.geometry.sha256,paifangBox(detail.structures,contacts),this.range[0])
     this.reach=this.range[0]*.68
     this.budget=software?175000:compact?410000:980000
     this.limit=software?980000:compact?1480000:2700000
     this.wear=new RoadWear(contacts.roads?.meta.roads??[],compact||software)
     this.planting=params.get('sitePlanting')==='0'?undefined:plantingFor(atlas)
     this.boughs=this.planting&&mountedSprays(atlas,contacts)
-    const trees=contacts.west?[...(this.planting?.trees??[]),...westTrees(contacts.west)]:this.planting?.trees
+    const trees=contacts.west?[...(this.planting?.trees??[]),...westTrees(contacts.west),...(chaohuAt(contacts)?.trees??[])]:this.planting?.trees
     this.woods=new Forest(contacts,scene,grove,compact||software,weather,noise,this.colors.veil,trees,this.boughs?.trees,this.planting?huashanCrowns(contacts).groups.map(group=>group.trees):[])
     this.jobs=new WorkQueue(software?1.7:compact?2:3)
     this.uploadBudget=(software?1.5:compact?2:4)*1048576
@@ -256,14 +265,20 @@ export class Landscape{
     const elevation=contacts.layers?.elevation
     const relief=contacts.layers?.relief
     const course=groundCourses(relief?.spec.entries,relief)
-    const measured=(page:string,box:T.Box3)=>this.courses?.enclose(page,box)??box
+    const measured=(page:string,box:T.Box3)=>{
+      const b=this.courses?.enclose(page,box)??box
+      if(hasFourth(contacts)&&fourthBounds(b.min.x,b.min.z,b.max.x,b.max.z)){
+        b.min.x-=16;b.max.z+=8
+      }
+      return b
+    }
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
       ordinal,steel:contacts.west?stairSteel(row[11]):undefined,course:course(row[11],row[0]),returns:(!this.courses||this.courses.retained(ordinal))&&hasReturns(relief?.groundEdges,row[11],row[0]),
       approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+poolWalkReserve(contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      row,reserved:row[3]+(contacts.yanshanPassage?passageReserve(row[11]):0)+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+poolWalkReserve(contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (this.hall?.reserve(row[11])??0)+(this.admin?.reserve(row[11])??0)+(this.parapets?.reserve(row[11])??0)+
         (this.screen?.reserve(row[11])??0)+(this.court?.reserve(row[11])??0)+(this.eaves?.reserve(row[11])??0)+(row[0]===0?allowance(row[3]):0),
-      box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
+      box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]-(paifangAt(contacts)&&archPage(row[11])?22:0)),
         new T.Vector3(row[7],elevation?.height(row[11])?.[1]??row[8],row[9])).expandByVector(
           new T.Vector3(elevation?.margin(row[11])??0,
             row[0]===0&&relief?.touches(row[4],row[6],row[7],row[9])?3:0,elevation?.margin(row[11])??0))),
@@ -292,6 +307,11 @@ export class Landscape{
     }
     const parts=manifest.maps[mapId]?.architectural
     if(parts&&params.get('parts')!=='0')this.details=new DetailStream(parts,atlas,this.stage,this.paints,inflate,()=>this.groundRevision++)
+    addGardenPavilions(contacts,this.stage,this.paints[0])
+    addPoolSection(contacts,this.stage,this.paints[0])
+    addGateIsland(contacts,this.stage,this.paints[0])
+    addFourthFixtures(contacts,this.stage,this.paints[0],street)
+    addChaohu(contacts,this.stage,this.paints[0])
     if(contacts.roads)addCrossings(contacts.roads,scene,atlas,this.paints[0])
     const records=contacts.west?[...(contacts.layers?.fit?.frontages??[]),...westFrontages(contacts.west)]:contacts.layers?.fit?.frontages
     if(records?.length)this.aprons=new ApronStream(records,this.stage,this.paints[0],compact||software)
@@ -368,6 +388,7 @@ export class Landscape{
       this.contacts.layers?.roadbed?.render(e.row[11],chunks.length,n,position)
       let foot=this.gate?.fit(e.row[11],chunks.length,part,position,this.paints[material])??
         eastLabPlinth(this.contacts,e.row[11],chunks.length,part,this.paints[material])
+      chaohuLamps(this.contacts,e.row[11],chunks.length,position)
       if(e.row[0]===1&&material===0&&ink instanceof Uint8Array){
         if(this.contacts.west?.court)roundaboutLamp(position,ink,x,y,z,step,e.row[0])
         roadLamps(position,ink,x,y,z,step,'scene.wsp#1/'+e.row[1]+'/'+e.row[2]+'@'+e.row[11],n,this.street.add)
@@ -459,13 +480,40 @@ export class Landscape{
           extra+=seated.extra;added+=seated.extra
         }
       }
+      if(this.contacts.yanshanPassage&&material===0&&ink instanceof Uint8Array){
+        const passage=fitPassage(e.row[11],chunks.length,part,position,ink,split)
+        if(passage){
+          position=passage.position;ink=passage.ink;split=passage.parents
+          extra+=passage.extra;added+=passage.extra
+        }
+      }
       const g=new T.BufferGeometry()
+      if(ink instanceof Uint8Array)chaohuPaving(this.contacts,e.row[11],chunks.length,ink,split)
+      retireGateIsland(this.contacts,e.row[11],chunks.length,position,split)
       const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step,band):undefined
       let corners:Uint8Array|Uint16Array|Float32Array|undefined=ink instanceof Uint8Array?this.layers?.encode(e.row[11],chunks.length,count,ink,panes)??panes:undefined
       if(this.shells&&e.row[0]===0&&material===0&&ink instanceof Uint8Array)
         corners=shellCorners(this.shells,e.row[11],chunks.length,ink,corners)
       if(corners)g.setAttribute('paneCorner',new T.BufferAttribute(corners,1))
-      const parked=this.stock.align(e.row[11],chunks.length,position,x,y,z,step)
+      // Parked bikes are rigid. Use their original local vertices to
+      // overwrite only the stock spans in the installed courtyard.
+      // Course packets certify the fitted donor in the original frame.
+      // Retire transferred triangles there, before moving the courtyard.
+      // The L0 host installs their visible copies in the new frame.
+      const courtyard=hasFourth(this.contacts)&&fourthBounds(e.row[4],e.row[6],e.row[7],e.row[9])
+      if(courtyard&&donor&&material===0&&ink instanceof Uint8Array)
+        donor(chunks.length,n,part,position,ink,split)
+      const courtPart=courtyard?fourthVisual(this.contacts,part,position):position
+      if(courtyard&&courtPart instanceof Float32Array&&ink instanceof Uint8Array)
+        seatFourthUnderlay(e.row[11],part,courtPart,ink)
+      const aligned=this.stock.align(e.row[11],chunks.length,position,x,y,z,step,courtPart)
+      const plinth=foot?.mesh.name.startsWith('gate.plinth.')?foot.mesh.geometry:undefined
+      const base=plinth?new Float32Array(plinth.getAttribute('position').array):undefined
+      const parked=seatPaifang(this.contacts,e.row[11],chunks.length,part,aligned,split,base)
+      if(plinth&&base){
+        plinth.setAttribute('position',new T.BufferAttribute(base,3))
+        plinth.computeBoundingBox();plinth.computeBoundingSphere()
+      }
       const bounds=yield* regionBounds(parked)
       g.boundingBox=bounds.box;g.boundingSphere=bounds.sphere
       let course=e.course?.includes(chunks.length)
@@ -477,7 +525,7 @@ export class Landscape{
           if(detail.length)projected.set(chunks.length,detail)
         }
       }
-      if(donor&&material===0&&ink instanceof Uint8Array)donor(chunks.length,n,part,parked,ink,split)
+      if(!courtyard&&donor&&material===0&&ink instanceof Uint8Array)donor(chunks.length,n,part,parked,ink,split)
       const vertices=new T.BufferAttribute(parked,3)
       if(material===0&&ink instanceof Uint8Array&&this.contacts.layers?.fit?.palette)
         vergeNormals(this.contacts,parked,ink,x,y,z,step)
@@ -523,7 +571,7 @@ export class Landscape{
         item.count+=walk.count;added+=walk.count;item.bytes+=walk.bytes
       }
       if(this.shapes&&item.level===2&&material===0&&ink instanceof Uint8Array)
-        item.fixtures=fixtures(position,ink,x,y,z,step)
+        item.fixtures=fixtures(parked,ink,x,y,z,step)
       admit(item)
       n+=count
       yield
@@ -570,7 +618,7 @@ export class Landscape{
       item.bytes+=index.byteLength
       bytes+=index.byteLength
     }
-    const road:Chunk|undefined=this.courses?.attach(e.row[11],this.paints[0],parts)
+    const road:Chunk|undefined=this.courses?.attach(e.row[11],this.paints[0],parts,fourthVisual)
     if(road){
       admit(road)
       added+=road.count
@@ -800,7 +848,10 @@ export class Landscape{
       this.requests.replace([])
       this.deferred=0
     }
-    if(!indoors)this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+    if(!indoors){
+      this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+      expandDatum(this.frustum,eye)
+    }
     this.woods.update(eye,this.frustum,indoors||this.aerialOverview,time,this.sky)
     this.lintels.reset()
     if(indoors){this.sites?.frame(eye,0);return}

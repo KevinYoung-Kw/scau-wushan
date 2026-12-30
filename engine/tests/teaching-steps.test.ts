@@ -7,7 +7,7 @@ import {geometryReader} from '../src/adapters/mapGeometry'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
-import {surfaceFor} from '../src/content/surface'
+import {surfaceFor,registerSurface} from '../src/content/surface'
 import {courtGrade,courtShoulder,courtTrim} from '../src/content/teachingCourt'
 import {clamp,vadd} from '../src/kernel/math'
 import {Physics,ready} from '../src/kernel/physics'
@@ -15,7 +15,13 @@ import {HZ,RADIUS,rest,type Vehicle} from '../src/kernel/protocol'
 import {World} from '../src/kernel/world'
 import {advanceChassis,parkingPose} from '../src/systems/chassis'
 
-const def=compile(loadSources('campus'),'campus'),surface=surfaceFor(def)!,read=geometryReader(def)
+// These face addresses, save migrations and XYZ probes describe the signed
+// source before the east court was rebuilt. Retain that regression layer.
+// Installed controls, tread profiles and gameplay use fourth-court.test.ts.
+const source=compile(loadSources('campus'),'campus')
+const def={...source},surface=surfaceFor(source)!.west!.survey
+registerSurface(def,surface)
+const read=geometryReader(def)
 const kind='relief-steps-205381523',prefix='surface.'+kind+'.'
 const site=surface.layers?.relief?.entries?.sites.get(kind)
 function bearing(x:number,z:number){

@@ -422,6 +422,17 @@ export function lamp(p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q
   }
 }
 export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
+  // The generic buildings have separate walkable roofs and edge barriers.
+  // The wall batches and plot already use this transform. Keep every cap
+  // vertex on the same side of the threshold as its matching wall.
+  const id=capBlock(row.kind)
+  if(id){
+    for(let i=0;i<p.length;i+=3){
+      const [x,z]=shiftBuilding(id,p[i],p[i+2])
+      p[i]=x;p[i+1]-=dropAt(id===eastBlock);p[i+2]=z
+    }
+    return
+  }
   // The last buried timber of the old sloping bank passes below
   // the new stone flags. Keep both near and far end caps beneath it.
   if(row.x===-608&&row.z===-320&&(row.kind==='wall-urban'||row.kind==='wall-urban_near')){
@@ -472,6 +483,11 @@ export function contact(row:ContactPage,p:Float32Array,west?:WestGrade){
 // so its entire shell stays inside the existing signed page coordinates.
 const northBlock='c5925f29-2e9a-4a29-89b1-7d73d91222a5'
 const eastBlock='43508609-d108-4fee-8181-725d8b5a3e96'
+function capBlock(kind:string){
+  if(!kind.startsWith('architecture-roof-')&&!kind.startsWith('architecture-edge-'))return
+  if(kind.endsWith(northBlock))return northBlock
+  if(kind.endsWith(eastBlock))return eastBlock
+}
 const eastDepth=(x:number,z:number)=>(x+783.07)*.2605-(z+476.14)*.9654
 export function shiftBuilding(id:string,x:number,z:number):XY{
   if(id===northBlock){
@@ -513,6 +529,22 @@ function indexSetbacks(s:SurfaceData){
       if(!rows.includes(row))rows.push(row)
     }
     if(rows.length)s.pages.set(key,rows)
+  }
+  // These roofs cross the old page limits. Register their actual contact
+  // rows in every receiving tile while keeping their stable page keys.
+  for(const row of new Set([...s.pages.values()].flat().filter(q=>capBlock(q.kind)))){
+    const id=capBlock(row.kind)!,p=s.triangles(row)
+    let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity
+    for(let i=0;i<p.length;i+=3){
+      const [x,z]=shiftBuilding(id,p[i],p[i+2])
+      a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)
+    }
+    const t=s.shape.tile
+    for(let u=Math.floor(a/t);u<=Math.floor(c/t);u++)for(let v=Math.floor(b/t);v<=Math.floor(d/t);v++){
+      const k=s.cell(u*t,v*t),rows=s.pages.get(k)??[]
+      if(!rows.includes(row))rows.push(row)
+      s.pages.set(k,rows)
+    }
   }
   link(-26,-17,-26,-18,true)
   link(-26,-17,-25,-16)

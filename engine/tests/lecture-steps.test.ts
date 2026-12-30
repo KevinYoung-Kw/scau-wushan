@@ -10,7 +10,7 @@ import {compile} from '../src/content/compiler'
 import {lectureKind,lectureScale,lectureWall,validateLectures} from '../src/content/lectureSteps'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
-import {surfaceFor} from '../src/content/surface'
+import {surfaceFor,registerSurface} from '../src/content/surface'
 import {dist} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
@@ -18,7 +18,12 @@ import {assembleEntrance} from '../src/view/grounds/entrance'
 import {pick} from '../src/view/pick'
 import type {View} from '../src/view/scene'
 
-const def=compile(loadSources('campus'),'campus'),surface=surfaceFor(def)!
+// These face addresses, save migrations and XYZ probes describe the signed
+// source before the east court was rebuilt. Retain that regression layer.
+// Installed controls, tread profiles and gameplay use fourth-court.test.ts.
+const source=compile(loadSources('campus'),'campus')
+const def={...source},surface=surfaceFor(source)!.west!.survey
+registerSurface(def,surface)
 const entries=surface.layers!.relief!.entries!,read=geometryReader(def)
 const page='c6161f8a926b3d01',host='campus.plot.205495146'
 const pages=new SpatialPages(def.atlas!,'.'),prefix='surface.'+lectureKind+'.'

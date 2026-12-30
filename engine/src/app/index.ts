@@ -259,6 +259,7 @@ async function start(){
     },shading:(on:boolean)=>{view.detail=on===true},profile:()=>view.profile(),warm:()=>Promise.all([view.landscape?.settle(),view.wardrobe.cast?.settle()]),record:()=>structuredClone(w.recording)}:{}),
     pick:(u:number,v:number)=>pick(view,u,v),
     route:(id:string)=>w.space.route({id}),
+    elevation:(p=w.actor.p)=>w.physics.elevation(p),
     space:{
       describe:(...args:Parameters<typeof w.space.describe>)=>structuredClone(w.space.describe(...args)),
       trace:(...args:Parameters<typeof w.space.trace>)=>structuredClone(w.space.trace(...args)),

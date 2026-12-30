@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {expandDatum} from '../datum'
 import type {Basin} from '../../content/water'
 import {clamp} from '../../kernel/math'
 import {HZ} from '../../kernel/protocol'
@@ -72,6 +73,7 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
     const flat=box.max.y-box.min.y<.025
     const guard=flat&&!software?new ReceiverVisibility():undefined
     const reflection=planarReflection({height:(box.max.y+box.min.y)*.5,compact,software,maxSize:compact?292:650,
+      surfacePoint:[body.faces[0][0][0],body.faces[0][0][2]],
       active:()=>selected===body&&!guard?.hidden,
       prepare:mirror=>footprint.prepare(mirror,g,reflection.uniforms.reflectionTexel.value),
       include:o=>o!==root&&o.userData.reflect!==false&&footprint.include(o)})
@@ -109,6 +111,7 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
     waterline=throughWater?signed:0
     submerged=Math.max(0,waterline)
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    expandDatum(frustum,camera)
     day.value=sky.day;shared.cloud.value=sky.overcast
     setRangeFog(veil,sky.outdoorFog,terrain,forest)
     shared.sunDir.value.subVectors(sky.sun.position,sky.sun.target.position).normalize()

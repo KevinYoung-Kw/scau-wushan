@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {entranceIds} from '../content/installedEntrances'
+import {porchWalks} from '../content/porchWalks'
 import type {Entity,Vec} from '../content/schema'
 import type {World} from '../kernel/world'
 import {latheBounds} from '../content/lathe'
@@ -8,6 +10,7 @@ import {vehicleFoot} from './riding'
 import {bareGround} from './bareGround'
 import {gardenDeparture} from '../content/huashanDormWalk'
 import {foodApproach} from '../content/hs2BoulevardLinks'
+import {rutingWalk} from '../content/rutingWalk'
 import {RoadPlanner} from './roadPlanner'
 import {deskLandings,seatPassage,seatApproach,seatEntries,seatReach} from './transfer'
 import {chairPath} from './chairStep'
@@ -102,8 +105,10 @@ export class Navigation{
       }
     }
     for(const p of w.def.paths){
-      if(p.destination)this.corridors.set(p.destination,p.site==='hs037'&&surface?
-        {...p,points:foodApproach(surface,p.points)}:p)
+      if(p.destination){
+        const fit=p.site==='hs037'?foodApproach:p.site==='district.ruting'?rutingWalk:undefined
+        this.corridors.set(p.destination,fit&&surface?{...p,points:fit(surface,p.points)}:p)
+      }
       else for(const v of p.points)add(v,p.id,p.rideOnly)
     }
     // Atlas landmarks use the outdoor graph. A local stop belongs to an
@@ -932,12 +937,53 @@ export class Navigation{
     }
     return finish(line,[this.w.def.id+'.roads'])
   }
+  // A signed building outline can have walkable stairs without a travel
+  // anchor. Join the street to the tested outside foot before following
+  // the flight. Never bridge a gap when the grid stops short. On a replan
+  // from the steps retain the remaining turns, including the top landing.
+  private porch(start:Vec,key:string):Itinerary|undefined{
+    const candidates=porchWalks.get(key)
+    if(!candidates)return
+    const w=this.w
+    let chosen:Vec[]|undefined,gap=Infinity
+    for(const {floor,points} of candidates){
+      const [x,y,z]=points.at(-1)!
+      if(!this.outdoor!.data.levels(x,z).some(q=>q.id.startsWith('surface.'+floor+'.')&&Math.abs(q.y-y)<.045))continue
+      for(let i=1;i<points.length;i++){
+        const d=dist(start,foot(points[i-1],points[i],start))
+        if(d>=gap)continue
+        chosen=d<.24?[start,...points.slice(i)]:points
+        gap=d
+      }
+    }
+    if(!chosen)return
+    for(let i=1;i<chosen.length;i++){
+      const a=chosen[i-1],b=chosen[i]
+      if(!this.fits(a,b,this.halfWidth(false)))return
+      if(w.doors.some(e=>w.state.gates[e.id].mode==='closed'&&gateIntersection(a,b,e)!==undefined))return
+      for(const id of w.physics.mutable){
+        const body=w.defs.get(id)?.body
+        if(!body||body.shape!=='box'||this.ignoredAtRuntime.includes(id))continue
+        const q=w.position(id),p=foot(a,b,q)
+        if(Math.abs(p[1]+.87-q[1])<.87+body.size[1]/2&&plane(p,q)<.31+Math.hypot(body.size[0],body.size[2])/2)return
+      }
+    }
+    if(chosen[0]===start)return finish(chosen,[],{approach:true})
+    const leg=this.nearbyWalk(start,chosen[0])
+    if(leg.reachable&&!leg.approach&&dist(leg.points.at(-1)!,chosen[0])<.065)
+      return finish([...leg.points,...chosen.slice(1)],leg.via,{approach:true})
+  }
   private longTrip(start:Vec,goal:Vec,mode:RouteMode,e?:Entity):Itinerary{
     const w=this.w,road=this.outdoor!
-    if(e?.plot?.entries.length){
-      const best=e.plot.entries.map(k=>w.defs.get(k)!).filter(o=>!o.tags?.includes('interior'))
+    const entries=e?.plot?entranceIds(e,w.defs):undefined
+    if(entries?.length){
+      const best=entries.map(k=>w.defs.get(k)!).filter(o=>!o.tags?.includes('interior'))
         .sort((a,b)=>plane(start,a.p)-plane(start,b.p))[0]
       if(best)return {...this.to(best.id,start,mode),approach:true}
+    }
+    if(mode==='walk'&&e?.plot&&e.id==='campus.plot.'+e.plot.key){
+      const path=this.porch(start,e.plot.key)
+      if(path)return path
     }
     const endPath=e?(!e.ride||this.parked(e)?this.corridors.get(e.id):undefined):this.corridorAt(goal)
     const riding=mode==='ride'

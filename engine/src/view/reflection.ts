@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {datumField,mirrorDatum} from './datum'
+import {campusDatum} from '../content/campusDatum'
 
 export type ReflectionOptions={
   /** Signed plane offset in metres, dot(worldPoint,normal). Defaults to world Y. */
   height:number
   /** Unit normal facing the observer. Defaults to [0,1,0]. */
   normal?:T.Vector3
+  /** Reference inside a level lake, not its possibly non-convex bounds. */
+  surfacePoint?:[number,number]
   compact?:boolean
   software?:boolean
   /** Long edge of the offscreen buffer. */
@@ -44,8 +48,9 @@ export function reflectionPose(node:T.Object3D,apply:()=>()=>void){
 /** A camera reflected across the plane. Return world -> projected UV (xy/w).
  * The mirror sees only points above the surface. Replacing the near plane
  * preserves the other rows, so it doesn't change the projected UVs. */
-export function mirrorView(source:T.PerspectiveCamera,mirror:T.PerspectiveCamera,height:number,uv:T.Matrix4,normal=up){
-  const e=source.matrixWorld.elements
+export function mirrorView(source:T.PerspectiveCamera,mirror:T.PerspectiveCamera,height:number,uv:T.Matrix4,normal=up,eyeLift=0){
+  const e=eyeLift?source.matrixWorld.elements.slice():source.matrixWorld.elements
+  if(eyeLift)e[13]+=eyeLift
   const dot=(m:number[],i:number)=>normal.x*m[i]+normal.y*m[i+1]+normal.z*m[i+2]
   const distance=dot(e,12)-height
   if(distance<=.001)return false
@@ -114,7 +119,20 @@ export function planarReflection(options:ReflectionOptions){
     if(active&&!active(eye))return
     if(complete&&reuse?.(eye)){uniforms.reflectionEnabled.value=1;return}
     if(pass.frame===renderer.info.render.frame)return
-    if(project?!project(eye,camera):!mirrorView(eye,camera,height,uniforms.reflectionProjection.value,normal))return
+    let eyeLift=0
+    if(datumField(renderer)){
+      // In the mirror's local frame the reflecting plane stays at its
+      // authored height. First lift the viewer relative to that plane,
+      // then mirror it. Using the offset at the virtual eye would apply
+      // the shore height twice and break the oblique clipping plane.
+      const p=eye.position,d=normal.dot(p)-height
+      const origin=campusDatum.offset(p.x,p.z)
+      const ref=options.surfacePoint
+      const offset=project?origin:ref?campusDatum.offset(...ref):campusDatum.offset(p.x-normal.x*d,p.z-normal.z*d)
+      eyeLift=origin-offset
+      mirrorDatum(camera,offset)
+    }
+    if(project?!project(eye,camera):!mirrorView(eye,camera,height,uniforms.reflectionProjection.value,normal,eyeLift))return
     if(!target){
       target=new T.WebGLRenderTarget(1,1,{
         type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,

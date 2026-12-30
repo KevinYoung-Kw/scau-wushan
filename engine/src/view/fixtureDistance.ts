@@ -31,7 +31,7 @@ export function registeredFixtures(signed:Signed,atlas:Atlas,entities:Entity[]){
   return byPage
 }
 
-function indices(p:Int16Array,ink:Uint8Array,spans:Span[]){
+function indices(p:Int16Array|Float32Array,ink:Uint8Array,spans:Span[]){
   const out=new Uint16Array(p.length/3)
   let n=0
   function tri(i:number,j:number,k:number){
@@ -147,7 +147,7 @@ export class FixtureDistance{
   constructor(private mesh:T.Mesh,spans:DistanceSource,foot?:T.BufferGeometry){
     const g=this.original=mesh.geometry
     const p=g.getAttribute('position').array,ink=g.getAttribute('ink').array
-    if(!(p instanceof Int16Array)||!(ink instanceof Uint8Array)||p.length/3>65535)
+    if(!(p instanceof Int16Array||p instanceof Float32Array)||!(ink instanceof Uint8Array)||p.length/3>65535)
       throw Error('Unsupported fixture geometry')
     for(const [key,a] of Object.entries(g.attributes))this.geometry.setAttribute(key,a)
     this.geometry.boundingBox=g.boundingBox

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {matches} from './exterior'
 import {streetAsphalt,streetSlabs,streetTone} from '../content/landscape'
+import {chaohuPaint} from './chaohuPaint'
+import {gateCrossingShader} from './gateCrossings'
 
 // Separate asphalt from kerbs, bars and amber road markings that are
 // stored in the same WSP group. The gate plaza has no matching way.
@@ -15,6 +17,8 @@ uniform vec3 treeCentre;
 uniform float groundSeason,wearSpan;
 uniform sampler2D roadWear;
 uniform vec2 wearOrigin;
+${gateCrossingShader}
+${chaohuPaint}
 `
 export const meadow=/*glsl*/`
       // Long mottling, dense bunches, and fibres at walking distance.
@@ -82,6 +86,10 @@ export const paving=/*glsl*/`
         tint*=.93+variation*.11+scale.g*.061+fleck.r*.073+rough-.069*tar+.093*wear;
         tint=mix(tint,vec3(.431,.386,.322),shoulder*.315);
         tint*=1.-.124*shoulder;
+        vec2 localPaint=chaohuInk(point.xz,pixel);
+        float bars=max(gateCrossingCoverage(point.xz,pixel),localPaint.x);
+        tint=mix(tint,vec3(.82,.81,.75)*(.97+rough*.32),bars*(.96-.12*wear));
+        tint=mix(tint,vec3(.88,.69,.27)*(.97+rough*.32),localPaint.y*(.94-.15*wear));
         filmCover=.81+.185*wear+.21*tar-.13*flint+.092*fleck.b+.076*chips.b;
         smoothness=.058+.117*wear-.038*shoulder;
         float gloss=sky*(.007+.012*wear)*pow(facing,2.4)*(1.-shoulder*.73);

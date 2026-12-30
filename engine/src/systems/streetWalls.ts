@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {ContactPage,SurfaceData} from '../content/surface'
+import {reserveGateIsland} from '../content/gateIsland'
 import type {Entity,Vec} from '../content/schema'
 
 // The one metre road lattice predates some signed contact layers. Intersect
@@ -29,7 +30,9 @@ export class StreetWalls{
   private groves=new Set<number>()
   private scanned=new WeakSet<ContactPage>()
   constructor(private data:SurfaceData,private close:(k:number)=>void,private blockWalk:(k:number)=>void,
-    private probes?:Map<number,Vec>){}
+    private probes?:Map<number,Vec>){
+    if(!probes)reserveGateIsland(data,close)
+  }
   inspect(x:number,z:number){
     const tile=this.data.cell(x,z)
     if(this.seen.has(tile))return

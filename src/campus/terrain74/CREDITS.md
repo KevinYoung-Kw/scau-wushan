@@ -6,6 +6,7 @@
 
 - 地理数据与衍生数据库 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。随附校园范围的裁剪数据和转换后的局部坐标。
 - Ho, Yufeng 与 Hengl, Tom，OpenGeoHub，[GEDTM30 v1.1](https://zenodo.org/records/15689805)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。截取五山周边，重采样至局部网格，再结合场地控制点调整。
+- Ho, Y.-F. 与 Hengl, T. (2025)，OpenGeoHub，[GEDTM30 v1.2](https://doi.org/10.5069/G9BV7DT1)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。[原始分幅](https://s3.opengeohub.org/global/dtm/v1.2/gedtm_rf_m_30m_s_20060101_20151231_go_epsg.4326.3855_v1.2.tif)于 2026 年 12 月 26 日按五山及其周边截取，保留 245 × 151 个原始浮点米值，比例标签由 0.1 规范为 1。[随附的参照栅格](inputs/terrain74/refs/gedtm30-v1.2.tif)使用 WGS84 水平坐标和 EGM2008 高程。建模时重采样到局部网格，按道路、地坪与水系位置限制高差。独立的 FABDEM 数据未参与生成。
 - Copernicus DEM GLO-30 用于校区地貌和远景山脊，经过重采样、滤波和场地修正。
 
 produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

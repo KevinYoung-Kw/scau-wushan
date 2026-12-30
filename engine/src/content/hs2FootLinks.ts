@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import type {SurfaceData} from './surface'
 import type {Vec} from './schema'
+import {labStairCentres} from './hs2Lab'
+import {updateCosts} from './roadCrossing'
 import {linkHall} from './hs2Hall'
 import {linkPool} from './hs2Pool'
 import {labPassage} from './hs2East'
@@ -23,10 +25,84 @@ export function linkFootways(s:SurfaceData){
   linkEastWalk(s)
   const west=westPassage(s),east=eastPassage(s),rise=risePassage(s)
   const seven=sevenApproach(s),dorm=dormPassage(s)
-  const passage=lowerApproach(s),lab=labPassage(s)
-  if(!east&&!rise&&!seven&&!dorm&&!passage&&!lab)return west
+  const passage=lowerApproach(s),lab=labPassage(s),south=southLab(s)
+  if(!east&&!rise&&!seven&&!dorm&&!passage&&!lab&&!south)return west
   return (from:Vec,to:Vec)=>passage?.(from,to)??seven?.(from,to)??dorm?.(from,to)??
-    rise?.(from,to)??west?.(from,to)??east?.(from,to)??lab?.(from,to)
+    rise?.(from,to)??south?.(from,to)??west?.(from,to)??east?.(from,to)??lab?.(from,to)
+}
+
+// The south stair of No. 45 replaces the old straight line up the
+// bank. A retaining wall and the stair guard cut the OSM driveway.
+// Remove the crossing at the wall, leaving the east service apron undisturbed.
+function southLab(s:SurfaceData){
+  const g=s.roads
+  if(!g||!s.west?.court)return
+  const driveway=g.meta.roads.find(w=>w[0]==='755197934.0')
+  const stair=g.meta.roads.find(w=>w[0]==='1062376773.0')
+  if(driveway?.[4].join('/')!=='-976.37,-346.44/-923.41,-357.83/-904.61,-358.33/-841.26,-369.76/-834,-369.17'||
+    stair?.[4].join('/')!=='-976.37,-346.44/-988.77,-344.34')return
+  const line=labStairCentres()
+  const tread=(x:number,z:number)=>s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-lab-stair-deck.'))
+  if(![0,3,5,8,11].every(i=>{
+    const [x,y,z]=line[i]
+    return Math.abs((tread(x,z)?.y??-100)-y)<.015
+  }))return
+  // Do not enter a guarded flight sideways. A grid cell bordering
+  // the outside of the rail can otherwise connect to the treads.
+  // Leave both end platforms open for entering and leaving the path.
+  const byRail=(x:number,z:number)=>line.slice(2,-1).some(([u,,v],i)=>{
+    const [a,,b]=line[i+1],dx=u-a,dz=v-b
+    const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+    return Math.hypot(x-a-dx*t,z-b-dz*t)<1.65
+  })
+  const cut=new Map<number,number>()
+  for(let x=-986;x<=-962;x++)for(let z=-354;z<=-341;z++){
+    const k=g.cell(x,z),price=g.cost[k]&63
+    if(!price||g.walk?.stairs?.has(k))continue
+    if(tread(x,z)){
+      // The 1.5 m span is bounded by rails on both sides. Keep the
+      // original pedestrian cost without inviting cars across a flight.
+      if(!g.walk)continue
+      cut.set(k,128)
+      g.walk.cells.set(k,price)
+    }else if(byRail(x,z)||x>=-967&&z<=-344){
+      // The bank behind the upper landing has no pavement.
+      cut.set(k,0)
+    }
+  }
+  updateCosts(g,cut)
+  if(g.walk)g.walk.portals=updateCosts(g,g.walk.cells,true)
+  // Station exactly on a nosing has two heights (the pavement and a
+  // chamfer 11 cm higher). Stop partway back on each level landing.
+  for(const i of [1,6]){
+    const a=line[i],b=line[i-1]
+    line[i]=[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2]
+  }
+  const [u,v]=stair[4][1]
+  line.unshift([u,s.roadHeight(u,v),v])
+  const station=([x,y,z]:Vec)=>{
+    if(x< -990||x> -966||z< -355||z> -341)return
+    let best=.39,along:number|undefined
+    for(let i=1;i<line.length;i++){
+      const [a,,b]=line[i-1],dx=line[i][0]-a,dz=line[i][2]-b
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+      const gap=Math.hypot(x-a-dx*t,z-b-dz*t)
+      if(gap>=best)continue
+      const h=tread(x,z)?.y??(i===1?s.roadHeight(x,z):undefined)
+      if(h===undefined||Math.abs(y-h)>.09)continue
+      best=gap;along=i-1+t
+    }
+    return along
+  }
+  return (from:Vec,to:Vec)=>{
+    const a=station(from)
+    if(a===undefined)return
+    const b=station(to)
+    if(b===undefined)return
+    const points=line.filter((p,i)=>i>Math.min(a,b)&&i<Math.max(a,b)&&
+      [from,to].every(q=>Math.hypot(p[0]-q[0],p[2]-q[2])>.09))
+    if(points.length)return {points:a<b?points:points.reverse(),preferred:true}
+  }
 }
 
 // At No. 17 the metre grid cuts through the glass corner or a parked

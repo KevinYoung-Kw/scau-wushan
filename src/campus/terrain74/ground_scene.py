@@ -14,6 +14,9 @@ scene.name = "五山 · R74 地形与校道"
 scene.unit_settings.system = "METRIC"
 work = Path(os.environ["T"])
 model = work / "model"
+if (model / "gedtm12.json").is_file():
+    scene["高程修正"] = json.loads((model / "gedtm12.json").read_text(encoding="utf-8"))["credit"]
+    scene["地形参考"] = "东、北、上。Z + 30 m 为近似标高。1 角秒高程约束未占用坡地。"
 
 
 def group(name):
@@ -24,6 +27,8 @@ def group(name):
 
 def finish(name, rgb):
     material = bpy.data.materials.new(name)
+    if material.node_tree is None:  # Blender 4.x starts with nodes disabled.
+        material.use_nodes = True
     material.diffuse_color = (*rgb, 1)
     material.roughness = .88
     shader = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -107,6 +112,8 @@ scene.render.engine = "CYCLES"
 scene.cycles.samples = 12
 scene.cycles.use_denoising = True
 scene.world = bpy.data.worlds.new("漫射天光")
+if scene.world.node_tree is None:
+    scene.world.use_nodes = True
 background = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
 background.inputs[0].default_value = (.88, .91, .96, 1)
 light = bpy.data.objects.new("掠射光", bpy.data.lights.new("掠射光", "SUN"))

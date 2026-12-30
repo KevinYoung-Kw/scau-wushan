@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {fourthTerrain,hasFourth,fourthBounds} from '../content/fourthCourt'
 import R from '@dimforge/rapier3d-compat'
 import type {SurfaceData,ContactPage} from '../content/surface'
 import type {Vec} from '../content/schema'
@@ -122,7 +123,9 @@ export class ContactStream{
     }
     if(index){
       const used=indices.subarray(0,index)
-      return surface.layers?.roadbed?.grade?.refine(xs,zs,v,used)??{v,indices:used}
+      const data=surface.layers?.roadbed?.grade?.refine(xs,zs,v,used)??{v,indices:used}
+      fourthTerrain(surface,tx,tz,data.v)
+      return data
     }
   }
   private trees(ids:number[]){
@@ -174,8 +177,11 @@ export class ContactStream{
   }
   ensure(point:Vec,range=9){
     const [x,,z]=point,h=this.data.shape
-    for(let i=Math.floor((x-range)/h.tile);i<=Math.floor((x+range)/h.tile);i++){
-      for(let j=Math.floor((z-range)/h.tile);j<=Math.floor((z+range)/h.tile);j++){
+    // Bed tile ownership follows the surveyed vertex lattice. Include the
+    // east donor and northern neighbour while crossing the remounted court.
+    const apron=fourthBounds(x-range,z-range,x+range,z+range)&&hasFourth(this.data)
+    for(let i=Math.floor((x-range)/h.tile);i<=Math.floor((x+range+(apron?16:0))/h.tile);i++){
+      for(let j=Math.floor((z-range-(apron?8:0))/h.tile);j<=Math.floor((z+range)/h.tile);j++){
         const k=i*65536+j
         if(this.touched.has(k))continue
         this.touched.add(k)

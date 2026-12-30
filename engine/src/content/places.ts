@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {entranceIds} from './installedEntrances'
 import type {Entity,PlaceAlias,WorldDef} from './schema'
 
 /** Ordinary spelling variants affect discovery, never destination IDs.
@@ -34,7 +35,7 @@ export function exactArrival(raw:string){
  * lobby or corridor stays in the directory, not in the exterior shortcuts. */
 export function linkedEntrances(e:Entity,defs:ReadonlyMap<string,Entity>){
   const entries:Entity[]=[]
-  for(const id of e.plot?.entries??[]){
+  for(const id of entranceIds(e,defs)){
     const target=defs.get(id)
     if(target?.anchor?.travel&&!target.tags?.includes('interior')&&!entries.includes(target))entries.push(target)
   }

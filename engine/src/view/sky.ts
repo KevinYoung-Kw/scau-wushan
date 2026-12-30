@@ -62,7 +62,7 @@ export class Sky{
     topColor:{value:c(0x6eb3df)},horizon:{value:c(0xe4ecec)},cloud:{value:c(0xfff8ed)},
     sunDir:{value:new T.Vector3()},t:{value:0},overcast:{value:0},mist:{value:0},night:{value:0},noiseMap:{value:clouds()}}
   private globe=new T.Mesh(new T.SphereGeometry(284,40,28),new T.ShaderMaterial({
-    uniforms:this.uniforms,side:T.BackSide,depthWrite:false,
+    name:'Campus sky',uniforms:this.uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 ray;void main(){ ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:atmosphere}))
   private last=-1

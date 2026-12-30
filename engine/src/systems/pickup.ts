@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {chaohuAt,dividers,mid} from '../content/chaohu'
 import type {Entity} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import type {Position} from '../kernel/protocol'
@@ -13,7 +14,27 @@ import {parkingOptions,toVehicle} from './riding'
  * four tyres and the full chassis and resolve a walk to the doorstep. */
 export function* pickupOptions(p:Physics,a:Position,e:Entity,fallback:Position[],navigation:()=>Navigation,load:string[]=[]){
   const s=e.ride!
-  yield* parkingOptions(p,a,e.id,fallback,s,load)
+  const local=parkingOptions(p,a,e.id,fallback,s,load)
+  if(!s.cabin||e.body?.shape!=='box'||!p.stream||!chaohuAt(p.stream.data))yield* local
+  else{
+    const [width,,length]=e.body.size
+    // A driver may fit beside the raised hedge but have too little space
+    // to steer back onto the lane. Consider the opposite door first in
+    // that case, leaving the normal tyre and boarding checks intact.
+    const tight: {spot:Position;close:boolean}[]=[]
+    for(const option of local){
+      if(!option.close){yield* tight;tight.length=0;yield option;continue}
+      const {p:at,yaw}=option.spot
+      const nose=forward(yaw)
+      const blocked=[-.5,0,.5,.75].some(t=>{
+        const [x,,z]=vadd(at,nose,t*length)
+        return dividers.some(([a,b,w])=>z>=a&&z<=b&&Math.abs(x-mid(z))<w+width*.5+.53)
+      })
+      if(blocked)tight.push(option)
+      else yield option
+    }
+    yield* tight
+  }
   if(!s.cabin||!p.stream?.data.roads)return
   const nav=navigation(),road=nav.outdoor!
   const exit=nav.streetExit(a.p)

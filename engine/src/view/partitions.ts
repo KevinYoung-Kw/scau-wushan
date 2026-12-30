@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {expandDatum} from './datum'
 import {reflectionPose} from './reflection'
 import {upload} from './attributeUpload'
 import {backgroundBins} from './partitionTasks'
@@ -351,6 +352,7 @@ export class Partitions{
     if(!steady){
       this.last.copy(eye);this.rotation.copy(camera.quaternion);this.projection.copy(camera.projectionMatrix)
       this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      expandDatum(this.frustum,camera)
     }
     // A whole building can be hidden by the map while the eye moves
     // elsewhere. Refresh on its first visible frame, even at a still eye.

@@ -158,6 +158,7 @@ def makecams(views):
   if j==1:sc.camera=o
  sc['地形参考']='X 东 Y 北，局部高程零点约 30 m。测图、地表估计与人工接坡并存。'
  sc['来源']='© OpenStreetMap contributors / ODbL · GEDTM30 · Copernicus GLO-30 · 华南农业大学场地公开资料'
+ if (D/'gedtm12.json').is_file():sc['高程修正']=read(D/'gedtm12.json')['credit']
  sc.unit_settings.system='METRIC';sc.unit_settings.scale_length=1
  b.context.window.scene=sc;sc.frame_set(1);b.context.view_layer.update()
  for screen in b.data.screens:

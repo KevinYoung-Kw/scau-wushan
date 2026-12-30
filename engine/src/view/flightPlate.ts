@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {datumField,datumGLSL} from './datum'
 import type {Sky} from './sky'
 import {visibleSpan,type FlightPath} from './flightPath'
 
@@ -49,6 +50,9 @@ void main(){
   world=eye.xz+mat2(heading,heading.y,-heading.x)*offset;
   at=(world-bounds.xy)*bounds.zw;
   float h=altitude(at);
+  #ifdef WS_AERIAL_OFFSET
+    h+=wsOffset(world)-wsOffset(eye.xz);
+  #endif
   float divisor=clamp(1.-(h-eye.y)*.42/span,.74,1.29);
   screen=position.xy*1.52/divisor;
   gl_Position=vec4(position.xy*1.52,clamp((eye.y-h)*.005,-.55,.55)*divisor,divisor);
@@ -137,7 +141,11 @@ export class FlightPlate{
   private requested=0
   private unavailable=0
   constructor(private atlas:string,private sectors:Sector[],private read:TileRead,private compact:boolean,private renderer:T.WebGLRenderer){
-    const material=new T.ShaderMaterial({uniforms:this.uniforms,vertexShader,fragmentShader,transparent:true,
+    const field=datumField(renderer)
+    if(field)Object.assign(this.uniforms,{wsDatum:{value:field}})
+    const material=new T.ShaderMaterial({uniforms:this.uniforms,
+      vertexShader:field?'#define WS_AERIAL_OFFSET\n'+datumGLSL()+vertexShader:vertexShader,
+      fragmentShader,transparent:true,
       side:T.DoubleSide,forceSinglePass:true,toneMapped:false})
     const mesh=new T.Mesh(new T.PlaneGeometry(2,2,compact?192:328,compact?116:202),material)
     mesh.frustumCulled=false

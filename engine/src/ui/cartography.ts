@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 import {garage,holes,bays,inGarage} from '../adapters/arenaGarage'
 import type {Roads,XZ} from '../content/roads'
+import {gardenParts} from '../content/gardenPavilions'
+import {campusAnnexes} from '../content/campusAnnexes'
+import {mapWay,shoreline} from './mapGeometry'
+import fittedPlots from '../content/fittedPlots.json'
+import {chaohuAt,bed,dividers,mid} from '../content/chaohu'
+import {gateIsland,islandAt} from '../content/gateIsland'
+import {passageDashes} from '../content/yanshanPassage'
 import type {World} from '../kernel/world'
 import type {Vec} from '../content/schema'
 import type {Itinerary} from '../systems/route'
@@ -90,6 +97,7 @@ export class MapViewport{
 
 export class Cartography{
   private layers:Ink[]=[]
+  private readonly hasShorelines:boolean
   readonly roads:Roads
   readonly extent:number[]
   private districts:[string,string,number,number][]
@@ -100,17 +108,41 @@ export class Cartography{
     this.extent[3]=Math.max(this.extent[3],...m.districts.map(p=>p[3]))
     this.districts=m.districts
     for(const p of m.boundary)this.add([p],'#dce8ce','#adc8ad',1.3,.8)
-    for(const p of m.water)this.add([p],'#a6d3da','#91c0c6',.62,.7)
+    const basins=w.physics.water.bodies.filter(b=>b.carve&&b.id.startsWith('campus.water.'))
+    this.hasShorelines=basins.length>0
+    const lakes=this.hasShorelines?basins.map(shoreline):m.water.map(p=>[p])
+    for(const rings of lakes)if(rings.length)this.add(rings,'#a6d3da','#91c0c6',.62,.7)
     for(const p of m.sport)this.add([p],'#b9d8be','#96bca9',.58,.15)
     for(const p of m.plazas)this.add([p],'#ede9db')
-    for(const edge of [true,false])for(const [, ,width,kind,pts] of m.roads){
+    const ways=m.roads.map(way=>mapWay(way,w.def.paths,w.physics.stream!.data))
+    for(const edge of [true,false])for(const [, ,width,kind,pts] of ways){
       const narrow=['steps','path','footway'].includes(kind)
       this.add([pts],undefined,edge?'#b0c3b7':narrow?'#f6f4ea':'#fffefa',
         width+(edge?1.4:0),edge?1.42:narrow?.64:1.18)
     }
-    for(const e of w.def.entities)if(e.plot)for(const poly of e.plot.shape){
+    const surface=w.physics.stream!.data
+    if(chaohuAt(surface)){
+      const {x,z,r}=bed
+      this.add([Array.from({length:32},(_,i):XZ=>[x+r*Math.cos(i*Math.PI/16),z+r*Math.sin(i*Math.PI/16)])],
+        '#96bca9','#fffefa',.21,.25)
+      for(const [a,b,w] of dividers)this.add([[[mid(a)-w,a],[mid(a)+w,a],[mid(b)+w,b],[mid(b)-w,b]]],'#96bca9')
+    }
+    if(islandAt(surface)){
+      const {x,z,r}=gateIsland
+      this.add([Array.from({length:32},(_,i):XZ=>[x+r*Math.cos(i*Math.PI/16),z+r*Math.sin(i*Math.PI/16)])],
+        '#96bca9','#fffefa',.31,.25)
+    }
+    // The printing works moved 7.49 m north in hs2Teaching. Keep the
+    // original entity ID and published coordinates for existing saves.
+    const press=surface.west?.court&&fittedPlots.find(b=>b.key==='1065818659')
+    for(const e of w.def.entities)if(e.plot)for(const poly of
+      press&&e.id===press.host&&e.plot.shape[0][0][0][1]===-202.828?press.shape as XZ[][][]:e.plot.shape){
       this.add(poly,e.plot.site?'#dbc49f':'#c4cbc3','#98aaa5',.45,.53)
     }
+    for(const {plan} of gardenParts(w.physics.stream!.data))this.add([plan],'#b8c8b5','#699283',.45,.53)
+    for(const ring of campusAnnexes(w.def))this.add([ring],'#c4cbc3','#98aaa5',.45,.53)
+    // The roof stays visible above the through-road on both maps.
+    if(w.physics.stream!.data.yanshanPassage)this.add(passageDashes,undefined,'#fffefa',1.08,.62)
     // The authored plaza, floor plans and court supersede the base outline.
     if(w.rings.length===2){
       const arena=w.def.entities.find(e=>e.plot?.entries.some(k=>w.defs.get(k)?.tags?.includes('route.entry')))
@@ -164,7 +196,7 @@ export class Cartography{
       ring.forEach((p,i)=>i?path.lineTo(...p):path.moveTo(...p))
       if(fill)path.closePath()
     }
-    this.layers.push({clip:extent(rings[0]),path,fill,edge,size,minimum})
+    this.layers.push({clip:extent(rings.length>1?rings.flat():rings[0]),path,fill,edge,size,minimum})
   }
   private block(x:number,z:number,w:number,h:number,fill:string,yaw=0){
     const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -222,10 +254,10 @@ export class Cartography{
     }
     if(s>1.28){
       const data=this.w.physics.stream!.data,trees=data.trees
-      // Small ponds can be absent from the simplified map polygons. At
-      // street scale show the same wet cells the route actually avoids.
+      // Retain the wet-grid fallback for atlases without installed basins.
+      // Never paint square cells over exact banks, islands or bridge decks.
       const h=data.shape,d=h.step
-      if(!mini&&rx*rz<30000*d*d){
+      if(!this.hasShorelines&&!mini&&rx*rz<30000*d*d){
         const l=Math.floor((x-rx-h.x)/d),r=Math.ceil((x+rx-h.x)/d)
         pen.fillStyle='#96cdd9db';pen.beginPath()
         for(let j=Math.floor((z-rz-h.z)/d);j<=Math.ceil((z+rz-h.z)/d);j++){
@@ -268,7 +300,7 @@ export class Cartography{
 
 /** Track progress on the current polyline without launching city-wide
  * routing every 24 ticks. A change of door mode forces a new query. */
-export function remaining<T extends Itinerary>(route:T,start:Vec){
+export function remaining<T extends Itinerary>(route:T,start:Vec,measure?:(points:Vec[])=>number){
   let gap=Infinity,end=0,foot=start
   for(let j=1;j<route.points.length;j++){
     const a=route.points[j-1],b=route.points[j],v=delta(b,a)
@@ -280,7 +312,7 @@ export function remaining<T extends Itinerary>(route:T,start:Vec){
   // Rejoin the projection rather than cutting diagonally from a parallel
   // path to a distant turn on the other side of an obstacle.
   const points:Vec[]=[[...start],...(gap>.24?[foot]:[]),...route.points.slice(Math.min(end,route.points.length-1))]
-  const distance=points.reduce((n,p,i)=>n+(i?dist(points[i-1],p):0),0)
+  const distance=measure?.(points)??points.reduce((n,p,i)=>n+(i?dist(points[i-1],p):0),0)
   return {...route,points,distance}
 }
 export function bend(points:Vec[],origin:Vec){

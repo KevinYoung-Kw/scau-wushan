@@ -36,6 +36,7 @@ def write_geo(folder,out):
  bottom,land,depth=soils(folder)
  mask=sh.contains_xy(domain,X,Y)
  attr='Project grid, local Z + 30 m, non-survey. OSM contributors (ODbL), GEDTM30 and Copernicus GLO-30. R74.4'
+ if (ROOT/'model/gedtm12.json').is_file():attr+=' '+read(ROOT/'model/gedtm12.json')['credit']
  tr=from_origin(113.353-1780/102400,23.16+1270/110750,2/102400,2/110750)
  for label,z,desc in [('01 地形与湖面',land,'Bare ground, water surface at seven fitted lakes'),('02 地形与湖床',bottom,'Bare ground with wet lake-bed surfaces'),('03 七处湖盆水深',depth,'Fitted depth in 7 basins')]:
   f=out/(label+'.tif')

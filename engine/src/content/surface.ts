@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: MIT
+import {mountFourth,fourthFaces,fourthBed} from './fourthCourt'
+import {mountPaifang,paifangFaces} from './paifangSurvey'
+import {mountChaohu,chaohuFaces,chaohuFloor} from './chaohu'
+import {moveRoofTrees} from './roofTrees'
+import {poolDeck,poolFaces,installPool} from './poolSection'
+import {mountGardens,gardenFaces,gardenFoundation} from './gardenPavilions'
+import {mountGateIsland,islandFaces,islandFloor} from './gateIsland'
 import {mountEastLab,plinthFaces} from './eastLabPlinth'
 import {mountSongshan,songshanFaces,songshanFoundation} from './songshan'
 import {StreetPosts,streetFaces} from './streetFixtures'
@@ -14,6 +21,7 @@ import {entryKerb,huashanPath} from './entryKerb'
 import {roadProfile} from './roadProfile'
 import {surveyedCrossing} from './roadCrossing'
 import {surveyedLane} from './roadLane'
+import {mountPassage} from './yanshanPassage'
 import {walkingRoutes} from './roadWalk'
 import {stairPoints} from './roadStairs'
 import {retiredCourtSlab,xiyuanWest} from './xiyuanWest'
@@ -21,6 +29,7 @@ import {linkFootways} from './hs2FootLinks'
 import {seatBenchTree} from './hs2Rise45'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
+import {campusDatum} from './campusDatum'
 import type {WorldDef,Vec} from './schema'
 export type FileRef={path:string;bytes:number;sha256:string}
 export type Page=[number,number,number,number,number,number,number,number,number,number,number,string]
@@ -30,6 +39,18 @@ export type Atlas={schema:1;source:string;contact:FileRef;geometry:FileRef;textu
   fragments?:Record<string,[chunk:number,first:number,count:number,host:string][]>
   totals:Record<string,number[]>;triangles:number;trees:number;navigation?:FileRef;cover?:FileRef;finishes?:FileRef;layers?:FileRef[]}
 export type ContactPage={key:string;x:number;z:number;offset:number;length:number;kind:string;layer?:string;support?:boolean;first?:number}
+// These six former apron marks and the Dingying gable were higher than
+// their installed footings. Only bind the verified layer and original XZ.
+// A later district replacement is free to pick a different arrival.
+const arrivals=new Map<string,[number,number,string]>([
+  ['district.dingying.gable',[-522.35,96.95,'surface.ground.-17.3']],
+  ['district.sichuang36.front',[896.4972,-231.075,'surface.ground.28.-8']],
+  ['district.sichuangfood.front',[904.2834,-231.296,'surface.ground.28.-8']],
+  ['district.huarui.entry',[-507.83,306.1,'surface.ground.-16.9']],
+  ['district.ruting.west',[-382.8,472.355,'surface.districts-ruting-walk.-12.14']],
+  ['district.ruting.east',[-329.05,460.68,'surface.districts-ruting-walk.-11.14']],
+  ['east.south',[770.1261,554.21345,'surface.ground.24.17']]
+])
 // WestGrade retains a signed survey with the same ContactPage identities.
 // Decoded vertices depend on which surface projects the page.
 const supportFaces=new WeakMap<SurfaceData,WeakMap<ContactPage,Float32Array>>()
@@ -48,6 +69,10 @@ export function unpack<T>(bytes:Uint8Array){
 /** Immutable after compilation. Several independent headless worlds can share
  * the compressed contact table. Rapier colliders still belong to one world. */
 export class SurfaceData{
+  // Bind only after assembly. Source checks, save migration and local
+  // collision queries always see the original authored coordinates.
+  readonly datum?:typeof campusDatum
+  readonly yanshanPassage?:Map<ContactPage,Float32Array>
   readonly alignRoad?:ReturnType<typeof roadProfile>
   readonly west?:ReturnType<typeof xiyuanWest>
   readonly walkVia?:(from:Vec,to:Vec)=>Vec|{points:Vec[];preferred?:boolean}|undefined
@@ -83,7 +108,7 @@ export class SurfaceData{
     }
     let offset=2*n
     this.wet=data.subarray(offset,offset+=Math.ceil(n/8))
-    this.gaps=data.subarray(offset,offset+=Math.ceil((cols-1)*(rows-1)/8))
+    this.gaps=data.subarray(offset,offset+=Math.ceil((cols-1)*(rows-1)/8)).slice()
     const forest=this.trees=new Float32Array(h.trees*6)
     for(let i=0;i<h.trees;i++){
       for(let j=0;j<6;j++){
@@ -167,6 +192,7 @@ export class SurfaceData{
     const project=this.project.bind(this)
     surveyedCrossing(this,project)
     surveyedLane(this,project)
+    this.yanshanPassage=mountPassage(this,attach)
     walkingRoutes(this,project)
     // Index the final tree positions after all authored transplants.
     for(let i=0;i<this.trees.length;i+=6){
@@ -199,6 +225,16 @@ export class SurfaceData{
       seatBenchTree(this)
       this.walkVia=linkFootways(this)
     }
+    if(layers?.contactHash==='ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236'&&
+      h.x===campusDatum.x&&h.z===campusDatum.z&&h.width===3200&&h.height===1984)this.datum=campusDatum
+    moveRoofTrees(this)
+    installPool(this,attach)
+    mountGardens(this,attach)
+    mountGateIsland(this,attach)
+    mountPaifang(this)
+    mountChaohu(this,attach)
+    supportFaces.delete(this)
+    mountFourth(this)
   }
   cell(x:number,z:number){return Math.floor(x/this.shape.tile)*65536+Math.floor(z/this.shape.tile)}
   omitted(k:number){return !!(this.gaps[k>>3]&(1<<(k&7)))}
@@ -219,6 +255,8 @@ export class SurfaceData{
     return !dry
   }
   height(x:number,z:number,g=this.grid,without?:ReadonlyMap<number,number>){
+    const court=fourthBed(this,x,z,g,without)
+    if(court!==undefined)return court
     const h=this.shape,c=this.cols
     const px=Math.max(0,Math.min(this.cols-1.000001,(x-h.x)/h.step))
     const pz=Math.max(0,Math.min(this.rows-1.000001,(z-h.z)/h.step))
@@ -237,9 +275,11 @@ export class SurfaceData{
   /** Restore can read the pre-entry face while retaining every earlier
    * street, cut and authored placement in the same signed contact row. */
   triangles(row:ContactPage,priorEntrance=false){
-    const edge=this.west?.edges.get(row)
+    const court=!priorEntrance&&fourthFaces(this,row)
+    if(court)return court.slice()
+    const edge=this.yanshanPassage?.get(row)??this.west?.edges.get(row)
     if(edge)return edge.slice()
-    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
+    const assembled=(priorEntrance?undefined:entranceWall(row))??plinthFaces(row)??songshanFaces(row)??poolFaces(row)??gardenFaces(row)??paifangFaces(row)??chaohuFaces(row)??islandFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
     if(assembled)return this.west?.contacts(row,assembled.slice())??assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
@@ -362,7 +402,7 @@ export class SurfaceData{
         hits.splice(i,1)
         continue
       }
-      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&songshanFoundation(q.id))){
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&(songshanFoundation(q.id)||q.id.startsWith(poolDeck)||gardenFoundation(q.id)||q.id.startsWith(islandFloor)||q.id.startsWith(chaohuFloor)))){
         hits.splice(i,1)
         continue
       }
@@ -399,11 +439,25 @@ export class SurfaceData{
     }
     return hits.sort((a,b)=>a.y-b.y)
   }
+  arrivalFoot(id:string,[x,y,z]:Vec){
+    const target=arrivals.get(id)
+    if(!this.datum||!target||Math.abs(target[0]-x)>.001||Math.abs(target[1]-z)>.001)return
+    return this.levels(x,z).find(t=>t.id===target[2]&&Math.abs(t.y-y)<.16)?.y
+  }
+  // Metric space is the continuous image of the contact domain. This
+  // includes floors that are not the highest surface at the given XZ.
+  elevation(p:Vec){
+    const [x,,z]=p,chart=this.datum
+    if(!chart||!this.inBounds(x,z))return
+    const point=chart.describe(p),shift=point.offset+chart.zero
+    return {...point,bed:this.height(x,z)+shift,
+      levels:this.levels(x,z).map(({id,y})=>({id,metres:y+shift}))}
+  }
   describe(p:Vec){
     const x=p[0],z=p[2],bounds=this.inBounds(x,z,.54)
     const tile=this.cell(x,z),road=this.roads
     const k=bounds&&road?road.cell(x,z):-1,flags=road?.cost[k]??0
-    return {bounds,tile,levels:this.levels(x,z),terrain:bounds?this.height(x,z):undefined,wet:bounds&&this.isWet(x,z),
+    return {bounds,tile,...(bounds&&this.datum?{elevation:this.datum.describe(p)}:{}),levels:this.levels(x,z),terrain:bounds?this.height(x,z):undefined,wet:bounds&&this.isWet(x,z),
       cell:k,roadCost:flags&63,walkCost:road?.walk?.cells.get(k)??(flags&63),
       pedestrian:!!(flags&128)||!!road?.walk?.cells.has(k),nearEdge:!!(flags&64),
       deck:bounds?road?.upper(x,z):undefined,bridge:bounds?road?.crossingAt(x,z):undefined,

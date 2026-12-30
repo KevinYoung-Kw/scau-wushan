@@ -28,6 +28,16 @@ import {roadSurfaces} from '../../../src/view/roads'
 import {seatTurf} from '../../../src/view/grounds/xiyuanTurf'
 import {gradeFragment} from '../../../src/view/grounds/gradeFragment'
 import {bedJiaosanTurf} from '../../../src/view/grounds/hs2Turf'
+import {fitPassage} from '../../../src/view/grounds/yanshanPassage'
+import {fourthFurniture} from '../../../src/content/fourthFixtures'
+import {fourthBounds,fourthVisual} from '../../../src/content/fourthCourt'
+import {seatPaifang} from '../../../src/content/paifangSurvey'
+import {chaohuAt} from '../../../src/content/chaohu'
+import {chaohuBars} from '../../../src/view/chaohuPaint'
+import {chaohuLamps,chaohuPaving} from '../../../src/view/grounds/chaohu'
+import {retireGateIsland,gateFlowers} from '../../../src/view/grounds/gateIsland'
+import {poolSection} from '../../../src/content/poolSection'
+import {gardenParts} from '../../../src/content/gardenPavilions'
 import {fitSongshan} from '../../../src/view/grounds/songshan'
 import {settleGrade} from '../../../src/view/grounds/gradeJoins'
 import {pavingUnder} from '../../../src/view/botany/paving'
@@ -91,7 +101,7 @@ const meta=captureMetadata(d,[x0,z0,x1,z1],step,aerial,author,trial)
 writeFileSync(join(out,'capture.json'),JSON.stringify(meta,null,2))
 writeFileSync(join(out,'grid.f32'),new Uint8Array(plane.buffer))
 if(author)writeFileSync(join(out,'road-grade.json'),JSON.stringify(gradeOffsets(s))+'\n',{flag:'wx'})
-for(const [file,values] of [['survey.i16',s.grid],['forest.f32',s.trees],['water.u8',s.wet],['gaps.u8',s.gaps]] as const)
+for(const [file,values] of [['survey.i16',s.grid],['forest.f32',aerial&&!author?aerial.forest:s.trees],['water.u8',s.wet],['gaps.u8',s.gaps]] as const)
   writeFileSync(join(out,file),new Uint8Array(values.buffer,values.byteOffset,values.byteLength))
 const rows=[...new Set([...tile].flatMap(x=>s.pages.get(x)??[]))]
 const blocks:unknown[]=[]
@@ -189,7 +199,16 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
       if(!unbedded&&s.west?.court)bedJiaosanTurf(key,chunk,fragment,part,position,ink,band)
       const campus=fitSongshan(atlas,s,key,chunk,part,position,ink,parents)
       if(campus){position=campus.position;ink=campus.ink;parents=campus.parents}
+      if(aerial&&!author){
+        const entry=s.yanshanPassage&&fitPassage(key,chunk,part,position,ink,parents)
+        if(entry){position=entry.position;ink=entry.ink;parents=entry.parents}
+        chaohuLamps(s,key,chunk,position)
+        chaohuPaving(s,key,chunk,ink,parents)
+        retireGateIsland(s,key,chunk,position,parents)
+      }
     }
+    const adjusted=aerial&&!author?seatPaifang(s,key,chunk,part,position,parents,undefined,true):position
+    const installed=aerial&&!author&&fourthBounds(ref.bounds[4],ref.bounds[6],ref.bounds[7],ref.bounds[9])?fourthVisual(s,part,adjusted):adjusted
     const n=position.length/9,index=grove?.indices(key,chunk,size,n-size)
     // The second-stage planting index is applied later in the renderer.
     // Do not silently export a page the browser would refuse to mount.
@@ -201,7 +220,7 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     let cursor=0
     for(let j=0;j<(index?index.length/3:n);j++){
       const i=index?index[j*3]/3:j
-      const p=position.subarray(9*i,9*i+9)
+      const p=installed.subarray(9*i,9*i+9)
       if(ox+Math.min(p[0],p[3],p[6])*q>x1||ox+Math.max(p[0],p[3],p[6])*q<x0||
          oz+Math.min(p[2],p[5],p[8])*q>z1||oz+Math.max(p[2],p[5],p[8])*q<z0)continue
       if(p[0]===p[3]&&p[1]===p[4]&&p[2]===p[5])continue
@@ -221,6 +240,49 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     if(ordinal!==undefined&&ids)writeFileSync(ordinal,ids.subarray(0,cursor/11))
     if(paint&&colours!==undefined)writeFileSync(colours,paint.subarray(0,cursor/44*12))
     writeFileSync(target,data.subarray(0,cursor))
+  }
+}
+// Capture procedural additions using the same vertices and colours as
+// the streamed scene. Preserve original WSP source ordinals for editors.
+if(aerial&&!author){
+  const pool=poolSection(s)
+  const furniture=fourthFurniture(s)
+  const flower=gateFlowers(s)
+  const extra:[string,{points:number[],ink:number[]}][]=[]
+  if(pool)extra.push(['pool-section',pool])
+  if(flower)extra.push(['gate-island',flower])
+  if(furniture)extra.push(['fourth-court',furniture])
+  const chaohu=chaohuAt(s)
+  if(chaohu){
+    for(const [i,part] of chaohu.parts.entries())extra.push(['chaohu'+i,part])
+    // The live stripes are a material operation. Sample that same
+    // road frame on the transfer plate, never the walking contact.
+    const points:number[]=[],ink:number[]=[]
+    for(const [x,z,swap,m,n,d,w,h,amber] of chaohuBars){
+      const len=Math.hypot(1,m)
+      for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+        const v=h*(j/4-.5)
+        for(const [u,b] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
+          const a=(i-(n-1)/2)*d+(u-.5)*w,t=v+b*h*.25
+          const e=(a-m*t)/len,l=(m*a+t)/len,p=x+(swap?l:e),q=z+(swap?e:l)
+          points.push(p,s.height(p,q)+.065,q)
+          ink.push(209,amber?168:207,amber?67:191,0)
+        }
+      }
+    }
+    extra.push(['chaohu-bars',{points,ink}])
+  }
+  for(const [j,part] of gardenParts(s).entries())extra.push(['garden'+j,part])
+  for(const [id,{points,ink}] of extra){
+    const n=points.length/9,block=Buffer.alloc(n*44)
+    for(let i=0;i<n;i++){
+      block.writeUInt32LE(i,i*44)
+      block.set(ink.slice(i*12,i*12+4),i*44+4)
+      for(let k=0;k<9;k++)block.writeFloatLE(points[i*9+k],i*44+8+4*k)
+    }
+    catalogue.push([id,0,0,0,n,n])
+    frames.push([n,0,0,0,1])
+    writeFileSync(target,block)
   }
 }
 closeSync(target)

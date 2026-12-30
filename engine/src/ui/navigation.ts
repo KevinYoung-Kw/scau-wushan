@@ -119,7 +119,7 @@ export class RouteTracker{
       if(unchanged&&still&&tick-this.checked<180)return
       if(unchanged&&current.reachable&&tick-this.checked<360){
         const progress=this.space.progress(current)
-        const rest=!progress.offRoute&&remaining(current,a.p)
+        const rest=!progress.offRoute&&remaining(current,a.p,w.physics.stream?.data.datum?.length)
         if(rest){
           if(progress.parking===null||progress.parking<.1)rest.parking=undefined
           this.path=rest;this.previous=progress;this.lastPos=[...a.p]

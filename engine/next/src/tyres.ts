@@ -16,7 +16,7 @@ export const tune={
 const id=rot(0),down={x:0,y:-1,z:0}
 export class Patch{
   contact=false;bottom=0;load=0;travel=0;slip=0;angle=0;rotation=0;mu=1;resistance=0
-  roadSpeed=0;rise=0
+  roadSpeed=0;rise=0;datumRise=0
   kind:ReturnType<Ground['kind']>='paved'
   private ball:R.Ball
   constructor(readonly x:number,readonly z:number,readonly radius:number=spec.radius){this.ball=new R.Ball(radius)}
@@ -27,6 +27,10 @@ export class Patch{
   }
   cast(g:Ground,ch:Chassis){
     const q=off(ch,ch.yaw,this.x,this.z)
+    // Measure potential energy in survey space. Travel and damper motion
+    // are relative to the chassis in the original contact coordinates.
+    const datum=g.data?.datum
+    this.datumRise=datum?datum.offset(q.x,q.z)-datum.offset(ch.x,ch.z):0
     const hub=ch.y+this.x*ch.roll-this.z*ch.pitch
     const top=hub+.30+this.radius
     const sweep=g.world.castShape({...q,y:top},id,down,this.ball,.0001,1.4,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
@@ -139,7 +143,8 @@ export class Axles{
     const traction=count/4
     // Grade comes from road contacts, never from acceleration squat.
     const [fl,fr,rl,rr]=this.patches
-    const slope=count===4?clamp((fl.bottom+fr.bottom-rl.bottom-rr.bottom-fl.rise-fr.rise+rl.rise+rr.rise)/(2*spec.base),-.55,.55):0
+    const slope=count===4?clamp((fl.bottom+fr.bottom-rl.bottom-rr.bottom-fl.rise-fr.rise+rl.rise+rr.rise+
+      fl.datumRise+fr.datumRise-rl.datumRise-rr.datumRise)/(2*spec.base),-.55,.55):0
     const accel=fz/m-.0098*v*abs
     this.longitudinal=accel;this.lateral=fx/m
     ch.speed+=dt*(accel-gravity*slope+w*u)

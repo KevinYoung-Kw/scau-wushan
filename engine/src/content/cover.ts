@@ -44,6 +44,35 @@ export class Cover{
   }
   /** A new survey can cut a portion of a long face. Share the immutable
    * index and keep source addresses stable for unmodified parcels. */
+  // Re-index only changed structural faces. All references still point
+  // at the same face ordinal and unmodified pages keep their old order.
+  remount(plan:(x:number,z:number)=>[number,number],inside:(x:number,z:number)=>boolean){
+    const v=this.faces
+    const visit=(j:number,add:boolean)=>{
+      const lo=(k:number)=>cell(Math.min(v[j+k],v[j+3+k],v[j+6+k]))
+      const hi=(k:number)=>cell(Math.max(v[j+k],v[j+3+k],v[j+6+k]))
+      const x1=hi(0),y1=hi(1),z1=hi(2)
+      for(let x=lo(0);x<=x1;x++)for(let y=lo(1);y<=y1;y++)for(let z=lo(2);z<=z1;z++){
+        const index=key(x,y,z),list=this.cells.get(index)
+        if(add){
+          if(list)list.push(j)
+          else this.cells.set(index,[j])
+        }else if(list){
+          const i=list.indexOf(j)
+          if(i>=0)list.splice(i,1)
+        }
+      }
+    }
+    for(let i=0;i<v.length;i+=9){
+      if(!inside(v[i],v[i+2])&&!inside(v[i+3],v[i+5])&&!inside(v[i+6],v[i+8]))continue
+      visit(i,false)
+      for(let j=i;j<i+9;j+=3){
+        const [u,w]=plan(v[j],v[j+2])
+        v[j]=u;v[j+2]=w
+      }
+      visit(i,true)
+    }
+  }
   private cut?:(x:number,y:number,z:number)=>boolean
   withoutHorizontal(cut:(x:number,y:number,z:number)=>boolean){
     const view=Object.create(this) as Cover

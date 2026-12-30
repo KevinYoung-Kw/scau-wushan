@@ -2,6 +2,7 @@
 // Presentation policy for this export only. No scene-specific coordinates,
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
+import {fourthWorldActive} from '../content/fourthCourt'
 import {vehicleFoot} from '../systems/riding'
 import type {StockProjection} from '../content/surface'
 import {gradeParts} from '../view/grounds/gradedParts'
@@ -89,7 +90,9 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   const atlas=w.def.atlas
   const stock=atlas?.stock
   const projection:StockProjection|undefined=stock&&{...stock,units:stock.units.map(row=>{
-    const [id,,,yaw]=row,bay=w.physics.fleet.fittedBay(id),ride=w.defs.get(id)?.ride
+    const [id,point,,yaw]=row,vehicle=w.defs.get(id),ride=vehicle?.ride
+    const court=fourthWorldActive(w.def)&&point[0]>680&&point[0]<814&&point[2]>546&&point[2]<672
+    const bay=w.physics.fleet.fittedBay(id)??(court&&vehicle&&ride?{p:vehicle.p,pitch:ride.parkPitch??0}:undefined)
     if(!bay||!ride)return row
     const unit:StockProjection['units'][number]=[...row]
     unit[1]=vehicleFoot(bay.p,ride,yaw,bay.pitch)

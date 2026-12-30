@@ -127,16 +127,19 @@ export class RoadPlanner{
   surfaceAt(x:number,z:number){
     return this.roads.upper(x,z)??this.data.roadHeight(x,z)
   }
+  private altitude(x:number,z:number){
+    return this.surfaceAt(x,z)+(this.data.datum?.offset(x,z)??0)
+  }
   // A footway can still be a shoulder for a parked vehicle. Keep testing
   // its original cell centre, even when the walk runs between the rails.
   private shoulder(k:number){
     return this.allowed(k,this.roads.walk?.stairs?.has(k)?{riding:true}:undefined)
   }
   parking(p:Vec){
-    const g=this.roads,x=p[0],z=p[2],y=this.surfaceAt(x,z)
+    const g=this.roads,x=p[0],z=p[2],y=this.altitude(x,z)
     for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
       const k=g.cell(x+u,z+v)
-      if(!this.shoulder(k)||Math.abs(this.surfaceAt(x+u,z+v)-y)>.14)return false
+      if(!this.shoulder(k)||Math.abs(this.altitude(x+u,z+v)-y)>.14)return false
     }
     return true
   }
@@ -147,7 +150,9 @@ export class RoadPlanner{
     for(let i=points.length-1;i>0&&span<36;i--){
       const p=points[i],q=points[i-1]
       span+=dist(p,q)
-      if(Math.abs(p[1]-q[1])>plane(p,q)*.2)setback=span
+      const chart=this.data.datum
+      const dy=chart?chart.project(p)[1]-chart.project(q)[1]:p[1]-q[1]
+      if(Math.abs(dy)>plane(p,q)*.2)setback=span
     }
     return setback
   }
@@ -160,9 +165,9 @@ export class RoadPlanner{
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i],d=dist(a,b),steps=Math.ceil(d)
       for(let j=1;j<=steps;j++){
-        const t=j/steps,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,y=this.surfaceAt(x,z)
-        if(Math.max(Math.abs(this.surfaceAt(x+1,z)-y),Math.abs(this.surfaceAt(x-1,z)-y),
-            Math.abs(this.surfaceAt(x,z+1)-y),Math.abs(this.surfaceAt(x,z-1)-y))>.27)
+        const t=j/steps,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,y=this.altitude(x,z)
+        if(Math.max(Math.abs(this.altitude(x+1,z)-y),Math.abs(this.altitude(x-1,z)-y),
+            Math.abs(this.altitude(x,z+1)-y),Math.abs(this.altitude(x,z-1)-y))>.27)
           return {code:'route.steep',at:vadd(a,delta(b,a),t),run:run+d*t}
       }
       run+=d
@@ -197,18 +202,18 @@ export class RoadPlanner{
         flags|=CAUTION
         // Fit both wheels on the same usable slope. The drive controller
         // allows at most .38 rad and will reject a sharp crest even sooner.
-        const y=this.surfaceAt(x,z)
+        const y=this.altitude(x,z)
         for(let i=0;i<4;i++){
           const u=i===0?1:i===1?-1:0,v=i===2?1:i===3?-1:0
-          if(Math.abs(this.surfaceAt(x+u,z+v)-y)>.31)flags|=STEEP
+          if(Math.abs(this.altitude(x+u,z+v)-y)>.31)flags|=STEEP
         }
       }
       // A Zijing deck and its underpass share XZ but have separate heights.
       // Do not step sideways from the top to the ground several metres below.
       if(g.nearDeck(x,z)){
-        const y=this.surfaceAt(x,z)
+        const y=this.altitude(x,z)
         for(const d of [-.49,.49]){
-          if(Math.abs(this.surfaceAt(x+d,z)-y)>.48||Math.abs(this.surfaceAt(x,z+d)-y)>.48)flags|=BLOCKED
+          if(Math.abs(this.altitude(x+d,z)-y)>.48||Math.abs(this.altitude(x,z+d)-y)>.48)flags|=BLOCKED
         }
       }
     }
@@ -336,10 +341,15 @@ export class RoadPlanner{
     // Preserve crests and channels when straightening a long run. A flat
     // chord across a hill used to put the guidance line inside the ground.
     const samples=Math.ceil(plane(a,b)/.75)
+    const chart=this.data.datum
+    const start=chart?chart.project(a)[1]:a[1],end=chart?chart.project(b)[1]:b[1]
     let peak=.095,mid:Vec|undefined
     for(let i=1;i<samples;i++){
       const t=i/samples,x=a[0]+t*(b[0]-a[0]),z=a[2]+t*(b[2]-a[2])
-      const y=this.surfaceAt(x,z),d=Math.abs(y-(a[1]+t*(b[1]-a[1])))
+      const y=this.surfaceAt(x,z)
+      // Preserve both the old swept path and the new displayed crest.
+      const d=Math.max(Math.abs(y-(a[1]+t*(b[1]-a[1]))),
+        Math.abs(y+(chart?.offset(x,z)??0)-(start+t*(end-start))))
       if(d>peak){peak=d;mid=[x,y,z]}
     }
     if(!mid){points.push(b);return}
@@ -428,7 +438,7 @@ export class RoadPlanner{
     }
     const points=this.prune(path,options)
     const walkAt=this.data.west&&gardenPassage(this.data,points,(a,b)=>this.clear(a,b,options))
-    return {points,distance:length(points),visits:work.visits,startGap:plane(points[0],a),endGap:plane(points.at(-1)!,b),
+    return {points,distance:this.data.datum?.length(points)??length(points),visits:work.visits,startGap:plane(points[0],a),endGap:plane(points.at(-1)!,b),
       ...(walkAt&&{walkAt})}
   }
   /** A short walk can snap to an isolated pocket at the base of a bank.

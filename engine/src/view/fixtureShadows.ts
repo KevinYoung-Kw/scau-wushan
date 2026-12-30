@@ -22,7 +22,7 @@ function merge(a:Part,b:Part){
 // Kind 19 is the spun stone and planter group in this WSP export. Chunks
 // split its contours. Keep support in four horizontal directions to reject
 // boxes, strips and incomplete arcs when the fragments come back together.
-export function fixtures(p:Int16Array,ink:Uint8Array,x:number,y:number,z:number,step:number){
+export function fixtures(p:Int16Array|Float32Array,ink:Uint8Array,x:number,y:number,z:number,step:number){
   let parts:Part[]|undefined
   let prev:Part|undefined
   for(let i=0,a=3;i<p.length;i+=9,a+=12){
