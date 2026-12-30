@@ -198,7 +198,7 @@ export function createField(view,P,{session,horizon}={}){
   // A free close-up of a squad deserves the same protection as a follow.
   // Keep the unrestricted overview when the pivot itself is inside a roof.
   if(!plane&&!lab&&(selected&&!flying||d<=205&&lens.outside(target,s.damage))){
-   boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens,watched?floorY+.41:null)
+   boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens,watched?floorY+.41:null,!selected&&!flying)
   }else{lens.reset();boom=1}
   resetLens=false;
   eye.y=Math.max(ground.height(eye.x,eye.z)+.8,eye.y);

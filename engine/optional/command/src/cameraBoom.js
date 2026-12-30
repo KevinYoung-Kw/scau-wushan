@@ -18,12 +18,23 @@ export function cameraBoom(P){
   }
   return false
  }
- function solve(at,eye,d,dt,damage,snap=false,floor=null){
+ function solve(at,eye,d,dt,damage,snap=false,floor=null,street=false){
   if(snap)reset();
   if(d>205){reset();return 1}
   const step=clamp(dt,0,.05);
+  // Seen from above, a roof near the pivot may obscure the ground without
+  // touching the camera. Check from the lens back to the pivot as well,
+  // so a second, taller facade at the eye cannot hide behind that roof.
+  const cruise=smooth((d-29)/31)*smooth((eye.y-at.y-12)/19);
   const cast=()=>P.hit(at.x,at.y,at.z,eye.x,eye.y,eye.z,damage);
-  const direct=cast();
+  const initial=cast();
+  const aboveRoof=()=>{
+   if(!cruise)return false;
+   const back=P.hit(eye.x,eye.y,eye.z,at.x,at.y,at.z,damage);
+   // Avoid classifying an eye inside a tall building as open air.
+   return back&&eye.y-back.y>13&&!P.hit(eye.x,eye.y,eye.z,eye.x,eye.y+100,eye.z,damage);
+  };
+  const direct=initial&&cruise===1&&aboveRoof()?null:initial;
   const distance=direct?range(direct,at):d;
   const pitch=Math.asin(clamp((eye.y-at.y)/d,-1,1));
   // When pulling back towards the map, lift over the facade instead of
@@ -59,6 +70,26 @@ export function cameraBoom(P){
      }
     }
    }
+   // A detailed entrance can extend above its solid street wall. Use
+   // the low silhouette even when tilting manually over that wall. The
+   // clearance margin alone (water, roadsides) never triggers a lift.
+   if(street&&P.clear&&pitch<1.16){
+    const edge=direct?.solid?direct:pitch>.215&&castAt(.215);
+    if(edge?.solid&&range(at,edge)<12.5){
+     const occupied=r=>!outside({x:at.x+dx*r/d,y:at.y+2,z:at.z+dz*r/d},damage);
+     let a=0,b=Math.min(12,d);
+     if(occupied(b)){
+      for(let n=0;n<7;n++){
+       const r=(a+b)*.5;
+       if(occupied(r))b=r;else a=r
+      }
+      // Hold a stable viewing angle as the boom rises further,
+      // then let the regular long-range solver take over.
+      const slope=Math.min(1.105,Math.acos(clamp((a-.31)/d,0,1)));
+      wanted+=Math.max(0,slope-pitch-wanted)*(1-smooth((d-31)/4))
+     }
+    }
+   }
   }
   if(linger>0){
    linger-=step;
@@ -67,10 +98,11 @@ export function cameraBoom(P){
   extra=snap?wanted:extra+(wanted-extra)*(1-Math.exp(-step*(wanted>extra?11:5.5)));
   if(extra<.0001)extra=0;
   let block=direct;
-  if(extra){
-   const angle=Math.min(1.553,pitch+extra),q=Math.cos(angle)/Math.max(.0001,Math.cos(pitch));
+  if(extra&&cruise<1){
+   const angle=Math.min(1.553,pitch+extra*(1-cruise)),q=Math.cos(angle)/Math.max(.0001,Math.cos(pitch));
    eye.x=at.x+(eye.x-at.x)*q;eye.z=at.z+(eye.z-at.z)*q;eye.y=at.y+Math.sin(angle)*d;
    block=cast();
+   if(block&&aboveRoof())block=null;
    if(block&&extra<wanted&&d<26&&wanted<.78){
     // Walking into a low rail used to collapse a nine metre follow
     // shot to half a metre, and only then start lifting the camera.

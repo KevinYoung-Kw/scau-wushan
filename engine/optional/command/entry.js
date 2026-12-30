@@ -58,18 +58,28 @@ export function launch(host,files,styles){
    const view=host.view,world=host.world;
    const horizon=exterior?.length?{raw:exterior,meta:{total:exterior.length/28}}:null;
    if(disposed)return;
+   // Let the chosen mode acknowledge the click before synchronously creating
+   // the world. The campus already owns the radar image and exit control.
+   const pending=document.createElement('section');
+   pending.id='opening';pending.className='briefLoad15';
+   pending.innerHTML='<div><small>五山兵棋　 /　 进场准备</small><h2 role="status">装配演习场景</h2><p>进场后，打开「部队详情」可以跟看班里的一名队员。</p><span>首次准备光影可能需要几十秒。可随时返回校园。</span></div>';
+   pending.style.setProperty('--radar15','url("'+urls.get('radar.webp')+'")');
+   const status=pending.querySelector('h2');
+   $('game').inert=true;
+   container.append(pending);
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+   if(disposed)return;
    releaseLinks=guardSiteLinks(view);
    start=play({view,world,config,bytes,nav,paths,horizon,session:{manualFrame:true,simWorker:true}});
-   const pending=document.createElement('p');
-   pending.id='opening';pending.textContent='准备演习场景…';
-   container.append(pending);
+   status.textContent='准备光影与材质';
    const draw=()=>{if(!disposed)start.drawOnce()};
    try{
     await new Promise(resolve=>requestAnimationFrame(resolve));
     if(disposed)return;
-    await warm(view,draw,(n,msg)=>{if(!disposed)pending.textContent=msg+'　'+n+'%'},()=>{},new Set(),start.airMaterial)
+    await warm(view,draw,(n,msg)=>{if(!disposed)status.textContent=n>=97?'绘制首帧':msg},()=>{},new Set(),start.airMaterial)
    }catch(error){if(disposed)return;console.warn('Using normal draw',error);draw()}
    pending.remove();if(disposed)return;
+   $('game').inert=false;
    // Keep the return action in the masthead. A floating button would cover
    // the objective at the right, particularly on small displays.
    const identity=$('identity'),exit=$('campusExit');
@@ -124,6 +134,10 @@ export function launch(host,files,styles){
  function key(e){
   if(disposed||!root)return false;
   const origin=e.composedPath?.()[0];
+  if(start&&$('opening')){
+   if(e.key==='Escape')host.exit();
+   return true
+  }
   // Let native dialogs and form fields handle their own keyboard events.
   // The ShadowRoot boundary keeps them from reaching campus controls.
   if(origin?.closest?.('dialog[open]'))return false;
@@ -143,7 +157,7 @@ export function launch(host,files,styles){
   return true
  }
  return {
-  handle(name){if(name==='open')return open();if(name==='escape'&&root){if(start)start.key({key:'Escape',preventDefault(){}});else host.exit();return true}return false},
+  handle(name){if(name==='open')return open();if(name==='escape'&&root){if(start&&!$('opening'))start.key({key:'Escape',preventDefault(){}});else host.exit();return true}return false},
   key,draw(){if(!disposed)start?.focus()},beforeStep(){},afterStep(){},
   status(){return {id:'wushan.command',terrain:terrain.revision,campus:host.world.def.version,screen:problem?'error':start?'play':'setup',problem,...(start?.state()||{})}},
   dispose

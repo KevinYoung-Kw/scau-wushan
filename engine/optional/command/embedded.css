@@ -3,6 +3,19 @@
 .wsc-surface,#game,#view,#overlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #overlay{pointer-events:none}
 #opening{position:absolute;inset:0;z-index:220;display:grid;place-items:center;color:#f5e4af;background:radial-gradient(ellipse at 50% 30%,#304d38,#0d1813);font-size:15px;letter-spacing:1px;margin:0}
+#opening.briefLoad15{
+ padding:32px max(6vw,24px);box-sizing:border-box;place-items:center start;
+ background:linear-gradient(90deg,#0b1817fa 0%,#0c1717db 34%,#07171547 85%),var(--radar15) center/cover,#0c1717;
+}
+.briefLoad15>div{width:min(100%,26em);color:#e1ebdf;font-size:clamp(14px,1.15vw,18px);line-height:1.6;letter-spacing:.02em}
+.briefLoad15 small,.briefLoad15 span{color:#d9e1d6;font-size:.8em}
+.briefLoad15 small{letter-spacing:.15em;color:#f4d891}
+.briefLoad15 h2{margin:.45em 0 0;font-size:clamp(22px,2.65vw,40px);line-height:1.4;color:#fff8e8}
+.briefLoad15 p{border-left:2px solid #eacb7d;padding-left:.85em;margin:1.55em 0 .85em;max-width:20em}
+@media(max-width:650px){
+ #opening.briefLoad15{background:linear-gradient(0deg,#071616 12%,#0d1a1ae8 58%,#07141418),var(--radar15) 40% top/auto 55% no-repeat,#0c1717}
+}
+@media(max-height:460px){.briefLoad15 p{margin:.7em 0}}
 #campusExit{background:#16261e;color:#f6db9e;border-color:#b89e6559;gap:4px}
 #campusExit:hover,#campusExit:focus-visible{background:#41513a;color:#ffeec0;border-color:#e9ce8b}
 .wsc-surface>#campusExit{position:fixed;z-index:245;right:var(--edge);top:15px;padding:7px 12px}

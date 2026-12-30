@@ -116,6 +116,74 @@ console.log('PASS observer seat, death, occlusion, handoff, continuous camera an
  console.log('PASS short rails, posture continuity and tall facade')
 }
 
+// The road outside Teaching Building 2 faces an authored curtain wall.
+// Only its lower wall is solid in the gameplay mesh. A bare navigation
+// exclusion and a soldier-follow camera must retain their normal pitches.
+{
+ const {cameraBoom}=require('./cameraBoom.js')
+ const at={x:0,y:1.45,z:0},d=12,p=.225
+ let opaque=true,barrier=true
+ const hit=(x,y,z,X,Y,Z)=>{
+  const t=(5.17-z)/(Z-z)
+  if(opaque&&t>=0&&t<=1&&y+t*(Y-y)<3.05)return {solid:true,x:0,y:y+t*(Y-y),z:5.17}
+ }
+ const clear=(x,z)=>!barrier||z<4.4
+ const lens=cameraBoom({hit,clear})
+ const test=(street,tilt=p)=>{
+  const eye={x:0,y:at.y+d*Math.sin(tilt),z:d*Math.cos(tilt)}
+  assert.equal(lens.solve(at,eye,d,1/60,null,true,null,street),1)
+  assert(!hit(0,at.y,0,eye.x,eye.y,eye.z))
+  return eye.z
+ }
+ assert(test(true)<6.4&&test(true)>5)
+ for(const a of [.35,.41,.52,.68,.8,1,1.1])assert(test(true,a)<6.4)
+ assert(test(false)>10)
+ barrier=false
+ assert(test(true)>10)
+ opaque=false;barrier=true
+ assert(Math.abs(test(true)-d*Math.cos(p))<1e-6)
+ console.log('PASS free street orbit, upper facade clearance and open edge')
+}
+
+// An aerial pivot crosses a low roof just as the arm approaches the old
+// 205 m cutoff. The previous solver swung over the facade and snapped back
+// to the requested pitch on the very next frame, including on descent.
+{
+ const {cameraBoom}=require('./cameraBoom.js')
+ const at={x:0,y:1.1,z:0},pitch=1.16
+ let near=0,top=false
+ const hit=(x,y,z,X,Y,Z)=>{
+  if(z===Z)return top&&Y>y?{x,y:y+2,z}:null
+  const length=near&&z<Z?near:4
+  const f=-length
+  const t=(f-z)/(Z-z)
+  if(t<0||t>1)return null
+  return {x:0,y:y+t*(Y-y),z:f}
+ }
+ const lens=cameraBoom({hit})
+ const shot=(d,p=pitch)=>{
+  const eye={x:0,y:at.y+d*Math.sin(p),z:-d*Math.cos(p)}
+  const reach=lens.solve(at,eye,d,1/30,null)
+  return {eye,reach,a:Math.atan2(eye.y-at.y,-eye.z)}
+ }
+ for(const d of [218,206,202,190,170,110,68,63,68,110,165,175,185,195,206,218]){
+  const {a,reach}=shot(d)
+  assert(Math.abs(a-pitch)<1e-6)
+  assert.equal(reach,1)
+ }
+ // A taller second wall immediately in front of the camera and a lens
+ // inside a roof must still stop on the near side of the first facade.
+ near=38
+ assert(shot(98).eye.z>-4)
+ near=0;top=true
+ assert(shot(98).eye.z>-4)
+ lens.reset()
+ // A shallow shot at the same range must still collide with that facade.
+ top=false
+ assert(shot(98,.115).eye.z>-4)
+ console.log('PASS aerial roof handoff, reverse facade and low-angle obstruction')
+}
+
 // The map skirt uses the actual outer vertex ring, even on a compact map.
 const {PlaneGeometry}=require('three')
 const {rimGeometry}=require('./mapMargin15.js')

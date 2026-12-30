@@ -89,7 +89,7 @@ export function deployment(P,equipment){
   }
   g.prev.fill(-1);g.open.fill(0);return g
  }
- function detour(u,all,m,contact,wide=false,tight=false){
+ function detour(u,all,m,contact,wide=false,tight=false,solid=null){
   const last=anchor.get(u.path);
   if(!last||dist(point(u),last)>15){
    attempts.set(u.path,0);anchor.set(u.path,point(u));retreated.delete(u.path);
@@ -136,6 +136,19 @@ export function deployment(P,equipment){
    }
    return true;
   };
+  // The metre grid can miss a solid face at chest height. Only pay
+  // for these sweeps after a real infantry collision. Follow the
+  // ground between the endpoints just as the walking step does.
+  function clearBody(a,b){
+   let x=a[0],z=a[1],y=P.height(x,z)+.87;
+   const n=Math.ceil(dist(a,b)/.32);
+   for(let i=1;i<=n;i++){
+    const X=a[0]+(b[0]-a[0])*i/n,Z=a[1]+(b[1]-a[1])*i/n,Y=P.height(X,Z)+.87;
+    if(P.hit(x,y,z,X,Y,Z,solid))return false;
+    x=X;y=Y;z=Z
+   }
+   return true
+  }
   const {side,Q,prev,open,steps}=grid(range),centre=range*(side+1);
   let read=0,write=1,best=centre,error=dist(origin,goal);
   Q[0]=centre;prev[centre]=centre;
@@ -152,6 +165,7 @@ export function deployment(P,equipment){
     const dx=i%side-col;
     if(Math.abs(dx)>1||!free(i))continue;
     if(dx&&delta!==dx&&(!free(k+dx)||!free(i-dx)))continue;
+    if(solid&&!clearBody(at(k),at(i)))continue;
     prev[i]=k;Q[write++]=i;
     const d=Math.hypot(u.x+i%side-range-goal[0],u.z+(i/side|0)-range-goal[1]);
     if(d<error){error=d;best=i}
@@ -164,7 +178,7 @@ export function deployment(P,equipment){
   if(clear(...goal)&&error<1.1)raw[raw.length-1]=goal;
   const path=[];
   const straight=(p,q)=>{
-   if(!P.segment(...p,...q,m.r))return false;
+   if(!P.segment(...p,...q,m.r)||solid&&!clearBody(p,q))return false;
    const d=dist(p,q),n=Math.ceil(d/.39);
    for(let i=1;i<=n;i++)if(!clear(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n))return false;
    return true;
@@ -172,7 +186,7 @@ export function deployment(P,equipment){
   for(let i=0;i<raw.length;){
    let j=raw.length-1;
    while(j>i&&!straight(path.at(-1)||origin,raw[j]))j--;
-   if(!P.segment(...(path.at(-1)||origin),...raw[j],m.r))return false;
+   if(!P.segment(...(path.at(-1)||origin),...raw[j],m.r)||solid&&j===i&&!clearBody(path.at(-1)||origin,raw[j]))return false;
    path.push(raw[j]);i=j+1;
   }
   // Repeating an identical first turn just resets the wait timer while
@@ -184,13 +198,13 @@ export function deployment(P,equipment){
    const a=path[0][0]-u.x,b=path[0][1]-u.z;
    if(a*x+b*z>0&&a*x+b*z<h*h&&Math.abs(a*z-b*x)<.18*h)return false
   }
-  if((u.k!==2||skip<u.path.length)&&path.at(-1)!==goal){
+  if((solid||u.k!==2||skip<u.path.length)&&path.at(-1)!==goal){
    // A currently occupied final berth can open while the driver approaches.
    // Keep the final order after the last safe point, but never shortcut a
    // blocked intermediate waypoint or erase the next queued command.
    const berth=tight&&goal===end&&end===u.path.at(-1)&&error<4;
    if(u.k!==2&&!berth&&!clear(...goal))return false;
-   if(!P.segment(...path.at(-1),...goal,m.r))return false;
+   if(!P.segment(...path.at(-1),...goal,m.r)||solid&&!clearBody(path.at(-1),goal))return false;
    path.push(goal);
   }
   if(u.k!==2&&cars.frames.get(u)?.following&&turnsIntoColumn(P,u,all,equipment,path[0]))return false;
@@ -477,7 +491,7 @@ export function deployment(P,equipment){
    const delay=fixed?0:blocker.t!==u.t?1.45:blocker.v>.1?1.45:
      priority(u)<priority(blocker) ? .38 : priority(u)===priority(blocker) ? .65 : .85;
    if(u.wait>=delay&&(old<=delay||Math.floor((old-delay)/1.25)<Math.floor((u.wait-delay)/1.25))){
-    if((fixed||u.wait<1.8)&&detour(u,all,m,blocker)){u.wait=0;return true}
+    if((fixed||u.wait<1.8)&&detour(u,all,m,blocker,false,false,u.k===2&&fixed?.solid&&damage)){u.wait=0;return true}
     // A short move can free the hull when turning at a corner. Check the
     // usable steering angle on each approach and recheck on every move.
     const backs=retreated.get(u.path)||0;

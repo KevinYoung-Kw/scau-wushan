@@ -94,6 +94,7 @@ test('command / march orders, replay checkpoints and the seat record',()=>{
 })
 test('command / observer distance, camera occlusion and public order receipts',()=>{
   load('../command/src/verifyObserver15.cjs')
+  load('../command/src/verifyStep15.cjs')
   load('../command/src/verifyForeground15.cjs')
   load('../command/src/verifySolar15.cjs')
   load('../command/src/verifyAccount15.cjs')
