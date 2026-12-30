@@ -185,7 +185,7 @@ def sash(f,x,w,base,head,no):
     f.box('外梯 · 窗扣',a,b+.027,c,.115,.036,.027,IRON)
 
 
-def stair_windows(f):
+def stair_windows(f, *, column_caps=True):
     """Rear portion of the old blue block runs behind all the stair.
     Only that independent part goes. Retain the front core and blue riser."""
     lo,hi=3.613,11.416
@@ -233,6 +233,8 @@ def stair_windows(f):
         y=-16.497+i*.231
         f.box('外梯 · 二楼雨棚压肋',10.515,y,9.809,1.439,.026,.038,COBALT)
     f.box('外梯 · 雨棚前包边',9.803,-13.715,9.748,.037,5.942,.167,ALU)
+    if not column_caps:
+        return
     # The blue tile return and the high white pillars are retained R60 geometry.
     for x in (.521,3.204,5.887,8.57,11.253):
         f.rod('高廊 · 柱头收边',(x,-17.008,13.057),(x,-17.008,13.163),.34,STONE,32)
@@ -414,11 +416,39 @@ def palm_box(f,cy,z,width,seed):
                  rng.uniform(.02,.049),rng.uniform(.078,.246),.141,LEAVES[(j+k)%6],.0028)
 
 
+def tower_skin(f, *, original=True):
+    """Cover strips on the west tower and flashing on the existing awning."""
+    # R60 frame centres, local metres. Preserve all three open sashes.
+    edges=(-10.89,-9.25,-7.57,-5.984)
+    bottom,pitch,rows=3.5395,.631,23
+    shades=('#8497A4','#98ABBD','#B3C2CE','#CEDAE3')
+    for row in range(rows):
+        z=bottom+pitch*row
+        for bay,(a,b) in enumerate(zip(edges,edges[1:])):
+            if original and (row,bay) in ((7,0),(10,1),(14,2)):
+                continue
+            shade=shades[min(3,(row+bay//2)//6)]
+            f.rect('蓝塔 · 西面分格玻璃',-.092,-.053,a+.021,b-.021,z+.018,z+pitch-.018,shade)
+        f.rect('蓝塔 · 西面横压条',-.118,-.067,edges[0],edges[-1],z-.024,z+.021,'#697E90')
+        f.rect('蓝塔 · 转角玻璃',-.053,.789,-10.984,-10.936,z+.025,z+pitch-.018,shades[row//6])
+        f.rect('蓝塔 · 转角压条',-.106,.797,-11.002,-10.933,z-.019,z+.027,'#697E90')
+    for y in edges:
+        f.rect('蓝塔 · 竖框包边',-.123,-.057,y-.031,y+.031,bottom-.044,bottom+pitch*rows,'#637686')
+    # Stop before the first stairwell window at x=3.613.
+    f.rect('蓝塔 · 侧面收口',.782,3.571,-10.925,-10.884,.185,17.93,'#639CCE')
+    for j in range(11):
+        x=.806+.271*j
+        f.rect('蓝塔 · 侧面竖缝',x,x+.021,-10.936,-10.917,.203,17.915,'#7DAED8')
+    f.rect('外梯 · 雨棚滴水折边',9.754,9.795,-16.676,-10.744,9.642,9.687,STEEL)
+    f.rect('外梯 · 雨棚收水槽',9.777,9.852,-16.679,-10.741,9.661,9.693,SS)
+
+
 def build(m):
     m.site(SITE,TITLE,ANCHOR,pad=ID)
     f=West(m)
     front(f)
     stair_windows(f)
+    tower_skin(f)
     promenade(f)
     trough(f)
     palm_box(f,-8.354,.378,4.334,53)
