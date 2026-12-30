@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: MIT
 import {available,claiming,delegated,distance,rebalance,resetDuty} from './sectorCommand.js';
 import {admissionLimit} from './forceLedger.js';
-import {postRoom} from './footTraffic.js';
+import {postRoom,footCost} from './footTraffic.js';
 import {limits} from './breakthrough.js';
 import {openObjective} from './openField.js';
 import {fieldOrder,fieldDemand,fieldPost,fieldCover,noteFieldPost} from './fieldPosts.js';
@@ -161,11 +162,29 @@ export function destination(P,s,u,a,z,r){
   const p=s.tasks[v.i]?.post;
   occupied.push(p?[p.x,p.z]:v.path.at(-1)||[v.x,v.z])
  }
- for(let j=0;j<(depth?36:28);j++){
+ // At a narrow crossing, a good post in plan view can sit across a rail.
+ // Keep the ordinary candidates. Also check a few places on the current
+ // approach that have both a clear connection and room for this file.
+ const nearby=depth&&!relay&&a.autoSector&&delegated(s,u)&&distance(u,z)<depth+150&&!past;
+ const traffic=nearby?footCost(s,u,P):null;
+ // A change to reserve duty can catch the last ranks in a single-file
+ // passage. Try a few clear posts along the current heading as well,
+ // so the outgoing file can finish passing instead of reversing into
+ // its relief. They obey the same bounds, spacing and occupancy checks.
+ const onward=nearby&&reserve&&u.inFile&&Number.isFinite(u.yaw);
+ for(let j=0;j<(onward?72:nearby?60:depth?36:28);j++){
   const k=seed+j*13,rx=mix(k),rz=mix(k+1);
   let x,y;
   if(entry){
    x=z.x+side*(rx*47-21);y=z.z+(rz-.5)*(j%3===0?15:50);
+  }else if(j>=36){
+   const ang=rx*Math.PI*2,d=16+rz*48;
+   if(j>=60){
+    const dx=Math.sin(u.yaw),dy=Math.cos(u.yaw),along=(1+j%4)*15,cross=[0,-4,4][(j-60)>>2];
+    x=u.x+dx*along+dy*cross;y=u.z+dy*along-dx*cross
+   }else{x=u.x+Math.cos(ang)*d;y=u.z+Math.sin(ang)*d}
+   if(side*(x-z.x)<depth-8||side*(x-z.x)>depth+130||Math.abs(y-z.z)>119)continue;
+   if(wing&&(y-z.z)*(a.seat%2?1:-1)<15)continue;
   }else if(depth){
    const offset=reserve?64:wing?0:30;
    x=z.x+side*(past?-(32+rx*48):depth+offset+rx*45);
@@ -185,9 +204,11 @@ export function destination(P,s,u,a,z,r){
   const edge=!P.clear(x,y,1.95),score=Math.sqrt(gap)+(edge?6:0)-Math.hypot(x-u.x,y-u.z)*.052;
   if(score<=best)continue;
   const room=entry||!P.segment?6:postRoom(P,x,y);
-  const cost=score-Math.max(0,6-room)*5;
+  const direct=nearby&&P.segment(u.x,u.z,x,y,.4);
+  if(j>=36&&(!direct||room<6||gap<13**2))continue;
+  const cost=score-Math.max(0,6-room)*5-(nearby&&!direct?30:0)-(traffic?traffic(x,y):0);
   if(cost>best){best=cost;result=[x,y]}
-  if(edge&&gap>23**2&&room>=6)break
+  if(edge&&gap>23**2&&room>=6&&!nearby)break
  }
  return result
 }
@@ -216,7 +237,10 @@ function progress(s,u,z){
  // Someone entering a single-file passage cannot exchange places with a
  // fresh squad on the opposite bank. Leave its route intact while advancing.
  const entering=s.battle?.approaches?.[z.i]<=3&&d<152&&moving&&!jam&&u.path.length>0;
- return {u,a,d,inside,age,weak,jam,merit,frozen,moving,entering}
+ // Avoid swapping a moving file back through a bottleneck while it is
+ // making progress. After a genuine stall the ordinary rotation resumes.
+ const crossing=a.autoSector&&s.battle?.approaches?.[z.i]<=3&&d<330&&u.flowing&&u.path.length>0&&age<35;
+ return {u,a,d,inside,age,weak,jam,merit,frozen,moving,entering,crossing}
 }
 function place(s,q,seat,duty,reason,cancel){
  const {u,a}=q;
@@ -239,7 +263,7 @@ function exchange(lead,other){
  if(lead.frozen||other.frozen||other.weak||
    !other.moving||other.u.routeFailed||other.u.sup>65)return;
  const delta=lead.d-other.d,gain=other.u.people-lead.u.people;
- if(lead.inside||lead.entering||lead.d<45&&!lead.jam&&lead.u.path.length)return;
+ if(lead.inside||lead.entering||other.crossing||lead.d<45&&!lead.jam&&lead.u.path.length)return;
  if(lead.weak&&gain>=3&&delta>=-(lead.jam||lead.u.people<=3?230:115))
   return {value:185+gain*5+Math.max(-125,delta),reason:'接替减员班'};
  if(lead.jam&&delta>=-(lead.age>=50?185:80)&&(!other.jam||!other.u.path.length||delta>=35))
@@ -296,6 +320,62 @@ function refreshPost(P,s,t,z,rows,cancel){
  a.post={zone:z.i,x,z:y}
 }
 
+// Do not park a reserve on the shared approach to a busy passage.
+// Read only this side's current orders. A stopped file still owns a path.
+function approachLoad(P,s,u,x,z){
+ let files=0,near=0;
+ for(const v of s.u){
+  if(v===u||v.t!==u.t||v.dead||v.out||!v.men||v.infil||v.jobSite||!v.path?.length||
+     (v.x-x)**2+(v.z-z)**2>46**2)continue;
+  const end=v.path.at(-1);
+  if((end[0]-x)**2+(end[1]-z)**2<16**2)continue;
+  let X=v.x,Z=v.z,left=36;
+  for(const [a,b] of v.path){
+   const dx=a-X,dz=b-Z,L=Math.hypot(dx,dz)||.001;
+   const t=Math.max(0,Math.min(1,left/L,((x-X)*dx+(z-Z)*dz)/(L*L)));
+   const px=X+t*dx,pz=Z+t*dz;
+   if((x-px)**2+(z-pz)**2<11**2&&P.segment(x,z,px,pz,.32)){
+    files++;
+    for(const m of v.men)if(m.hp&&(x-m.x)**2+(z-m.z)**2<16**2)near++;
+    break
+   }
+   left-=L;if(left<=0)break;
+   X=a;Z=b
+  }
+ }
+ return files>=2&&near>=8
+}
+function clearReserve(P,s,z,q){
+ const {u,a}=q,post=a.post;
+ if(q.inside||q.d>300||!post||post.zone!==z.i||!a.autoSector||!u.men?.length||
+    s.time-(a.since??s.time)<45||
+    u.men.some(m=>m.hp&&(m.aiming||m.cover||m.avoid||m.threat||m.work))||
+    !u.path.length||u.mode!=='push'||u.inFile||distance(u,post)>42||!approachLoad(P,s,u,post.x,post.z))return;
+ const [l,t,h,b]=limits(u.t,s.battle.phase);
+ const taken=[];
+ for(const v of s.u)if(v!==u&&v.t===u.t&&!v.dead&&!v.out){
+  const old=s.tasks[v.i]?.post;
+  const pt=old?[old.x,old.z]:v.path?.at(-1)||[v.x,v.z];
+  taken.push(pt,[v.x,v.z])
+ }
+ let high=-Infinity,result;
+ for(const radius of [17,25,33])for(let j=0;j<12;j++){
+  const x=Math.round(u.x+radius*Math.cos(j*Math.PI/6)),y=Math.round(u.z+radius*Math.sin(j*Math.PI/6));
+  if(x<l||x>h||y<t||y>b||(x-z.x)*(u.x-z.x)<=0||
+     (x-z.x)**2+(y-z.z)**2<(s.rules.radius+12)**2||
+     Math.hypot(x-z.x,y-z.z)>q.d+32||(x-post.x)**2+(y-post.z)**2<15**2||
+     !P.clear(x,y,.4)||!P.segment(u.x,u.z,x,y,.4))continue;
+  let gap=25**2;
+  for(const [X,Y] of taken)gap=Math.min(gap,(x-X)**2+(y-Y)**2);
+  if(gap<14**2)continue;
+  const room=postRoom(P,x,y);
+  if(room<6)continue;
+  const score=Math.sqrt(gap)+room-.22*radius;
+  if(score>high&&!approachLoad(P,s,u,x,y)){result=[x,y];high=score}
+ }
+ return result
+}
+
 function rotateRow(s,t,z,units,cancel,P){
  const n=frontCapacity(s,t,z),rows=units.map(u=>progress(s,u,z));
  const front=rows.filter(q=>q.a.duty==='入点');
@@ -338,14 +418,39 @@ function rotateRow(s,t,z,units,cancel,P){
  // moving screen is exchanged purely because another group has been idle.
  const screen=rows.filter(q=>q.a.duty==='侧翼'||q.a.duty==='支援');
  const reserves=waiting.filter(q=>!q.frozen&&q.a.duty==='接替'&&!q.weak&&!q.u.routeFailed);
+ if(P?.segment&&P.clear)for(const q of reserves){
+  const p=clearReserve(P,s,z,q);if(!p)continue;
+  place(s,q,q.a.seat,q.a.duty,'避让通道',cancel);
+  q.a.post={zone:z.i,x:p[0],z:p[1]};return
+ }
+ // A settled reserve can occupy the only path out. If a guard has tried
+ // to make space but found no personal step, move at most one reserve
+ // to a directly reachable post on this bank. Keep its seat and duty.
+ if(s.battle.approaches?.[z.i]<=3&&P?.segment&&P.clear)for(const q of reserves){
+  const {u,a}=q;
+  if(q.inside||q.d>330||!a.autoSector||!a.post||u.path.length||u.mode!=='hold'||s.time-a.since<45||
+     !u.men?.some(m=>m.hp&&m.post?.arrived&&m.post.until<s.time-12&&m.yieldAfter>s.time&&
+      !m.cover&&!m.aiming&&!m.avoid&&postRoom(P,m.x,m.z)<=4))continue;
+  const p=destination(P,s,u,{...a,alternate:(a.alternate||0)+1},z,.4);
+  if(!p||(p[0]-z.x)*(u.x-z.x)<=0||!P.segment(u.x,u.z,...p,.4))continue;
+  const d=Math.hypot(p[0]-u.x,p[1]-u.z);
+  if(d<15||d>58||postRoom(P,...p)<6)continue;
+  place(s,q,a.seat,a.duty,'避让通道',cancel);
+  a.post={zone:z.i,x:p[0],z:p[1]};return
+ }
  const seat=new Set(screen.map(q=>q.a.seat));
  for(let i=n;i<n+12&&reserves.length;i++)if(!seat.has(i)){
   place(s,reserves[0],i,i<n+6?'侧翼':'支援','接应补位',cancel);return
  }
  for(const q of screen){
-  if(q.frozen||q.inside||!q.moving)continue;
+  if(q.frozen||q.inside||!q.moving||q.crossing&&!q.weak)continue;
+  // Swapping neighboring files while both are taking a distant approach
+  // can send them back through a junction. Allow a second progress
+  // window, unless relief is urgent or the route has failed.
+  const queued=q.a.autoSector&&q.u.flowing&&q.d>330&&q.age<48&&!q.u.routeFailed&&!(q.a.retries>=3);
   const v=reserves.find(r=>q.weak&&r.d<q.d+72||r.d+95<q.d&&q.age>=18||
-    q.jam&&q.u.path.length&&r.d<q.d+30);
+    q.jam&&q.u.path.length&&r.d<q.d+30&&!(queued&&r.a.autoSector&&r.u.flowing&&
+     r.u.path.length&&distance(q.u,r.u)<54));
   if(v){swap(s,q,v,'接应换班',cancel);return}
  }
  // No appropriate hand-off. Try a fresh legal endpoint with a cooldown,

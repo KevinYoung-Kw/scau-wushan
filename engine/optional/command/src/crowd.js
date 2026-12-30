@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: MIT
 import * as T from 'three';
 import {makeTrooper,kitScale} from './trooper.js';
-import {strideMeters,crawlMeters,ease} from './trooperIK.js';
+import {strideMeters,crawlMeters,poseDuration,ease,stroke} from './trooperIK.js';
 import {footShadows} from './footShadows.js';
+import {visibleShot,viewTraces} from './fieldMemory.js';
 import {diff} from './sim.js';
 import {PROJECTS,buildTime} from './fieldworks.js';
 import {partHeight} from './terrainStock.js';
@@ -25,7 +27,7 @@ function bake(parts){
  b.setAttribute('position',new T.Float32BufferAttribute(p,3));
  b.setAttribute('color',new T.Float32BufferAttribute(c,3));b.computeVertexNormals();return b
 }
-const green=0x64755a,vest=0x485143,black=0x272c27,sand=0x827c60,tag=0x3caff6;
+const green=0x64755a,vest=0x485143,black=0x272c27,sand=0x827c60,tag=0x3090d2;
 const body=[[0,1.12,0,.43,.61,.29,green],[0,1.19,.13,.41,.43,.12,vest],[0,1.21,-.2,.36,.45,.22,sand],
  [0,1.54,.04,.205,.24,.22,black],[0,1.68,.02,.296,.163,.306,green],[0,1.57,.147,.21,.065,.04,black],
  [0,1.405,-.279,.27,.111,.104,tag],[0,1.766,-.012,.13,.013,.103,tag],
@@ -38,7 +40,7 @@ const proneBody=[[0,.145,-.446,.382,.241,.896,green],[0,.29,.114,.514,.432,.53,v
  [0,.427,.524,.284,.285,.326,green],[0,.52,.128,.266,.061,.14,tag],
  [.097,.351,.927,.08,.086,.842,black]];
 function otherTeam(parts){
- const colours={[green]:0x968366,[vest]:0x685637,[tag]:0xff6943,[sand]:0x98835c};
+ const colours={[green]:0x968366,[vest]:0x685637,[tag]:0xd65e40,[sand]:0x98835c};
  return parts.map(a=>[...a.slice(0,6),colours[a[6]]??a[6]])
 }
 // Each soldier blends at most two samples. Pass those indices and weights
@@ -64,9 +66,90 @@ function poseMaterial(source){
 }
 export function createCrowd(sc,P){
  const material=new T.MeshLambertMaterial({vertexColors:true});
+ const footHeight=P.footHeight||P.height;
  const shadows=footShadows(sc,P);
  const layers=[],matrix=new T.Matrix4(),pool=[[],[]],cache=new Map();let frame=0,focused=null,priority=null;
  const rows=[],watchRows=[],near=[],used=[0,0],forward=new T.Vector3();
+ // Local reflexes sample completed, public impacts on the presentation
+ // clock. Never remember filtered events across a pause, rewind or seat swap.
+ const shocks=new Float64Array(8*4);
+ let end=0;
+ function impact(point,age){
+  if(!(age>=0&&age<.66)||!point||!Number.isFinite(point[0])||
+     !Number.isFinite(point[1])||!Number.isFinite(point[2]))return;
+  shocks[end++]=point[0];shocks[end++]=point[1];shocks[end++]=point[2];shocks[end++]=age
+ }
+ function blasts(s,lens){
+  end=0;
+  const team=lens?.team;
+  if(!used[0]&&!used[1]||team!==0&&team!==1||lens.lab||
+     'sight' in s||s.traces15&&!viewTraces(s,team))return;
+  const shots=s.fx,raids=s.raids;
+  for(let i=(shots?.length||0)-1;i>=0&&end<shocks.length;i--){
+   const h=shots[i];
+   if(h.blast&&h.done&&!h.wall&&h.fort==null&&h.a&&h.duration>0&&
+      visibleShot(s,team,h))impact(h.b,s.time-h.t-h.duration)
+  }
+  for(let i=(raids?.length||0)-1;i>=0&&end<shocks.length;i--){
+   const h=raids[i];
+   if(h.done&&!h.hidden&&!h.blocked&&!h.stop&&h.fort==null&&
+      (h.t===0||h.t===1))impact(h.end,s.time-h.until)
+  }
+ }
+ // Raise the carried rifle while passing an ally. Leave explicit aim
+ // and firing entirely to the ordinary grip.
+ function passClose(p){
+  if(p.aimed)return -1;
+  if(p.d>=18||p.pose&&(p.pose!==4||p.last-p.poseAt>.62))return 0;
+  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+  let tight=0;
+  // The followed member sorts first. The rest can receive up to two
+  // metres' priority for an existing rig, so leave that much slack.
+  for(let n=0;n<near.length;n++){
+   const q=near[n];
+   if(n&&q.d>p.d+4)break;
+   if(q===p||q.u.t!==p.u.t||q.pose===4)continue;
+   const x=q.x-p.x,z=q.z-p.z;
+   if(x*x+z*z>3.2||Math.abs(q.y-p.y)>.5)continue;
+   const front=x*sn+z*cs,side=Math.abs(x*cs-z*sn-.10);
+   if(front<.15||front>1.62||side>.82)continue;
+   tight=Math.max(tight,ease((1.62-front)/.60)*ease((.82-side)/.42))
+  }
+  return tight*ease((18-p.d)/4)
+ }
+ // Only nearby visible teammates can constrain an outstretched leg.
+ // Compare their centres and forearms with the space behind the belt.
+ // The actual member position and weapon heading stay authoritative.
+ function makeRoom(p){
+  if(p.pose!==4||p.d>=22)return 0;
+  const sn=Math.sin(p.heading),cs=Math.cos(p.heading);
+  let shove=0;
+  for(const q of near){
+   if(q===p||q.u.t!==p.u.t)continue;
+   const X=q.x-p.x,Z=q.z-p.z;
+   if(X*X+Z*Z>4.4||Math.abs(q.y-p.y)>.7)continue;
+   const lateral=X*cs-Z*sn;
+   const direction=Math.abs(lateral)<.08?(q.id<p.id?1:-1):lateral<0?1:-1;
+   for(let j=0;j<=(q.pose===4?1:0);j++){
+    const dx=j?X+.70*Math.sin(q.heading):X,dz=j?Z+.70*Math.cos(q.heading):Z;
+    const side=dx*cs-dz*sn,rear=-dx*sn-dz*cs;
+    if(rear<-.03||rear>1.37||Math.abs(side)>.93)continue;
+    const amount=ease((rear+.03)/.39)*ease((1.37-rear)/.48)*ease((.93-Math.abs(side))/.39);
+    if(amount>Math.abs(shove))shove=direction*amount
+   }
+  }
+  return shove*ease((22-p.d)/6)
+ }
+ function reflex(p){
+  let force=0;
+  for(let i=0;i<end;i+=4){
+   const r=(p.x-shocks[i])**2+(p.y-shocks[i+1])**2+(p.z-shocks[i+2])**2;
+   if(r>=225)continue;
+   const t=shocks[i+3]-.029-.013*(p.id%5)-r*.00022;
+   if(t>0)force=Math.max(force,(1-r/225)*ease(t/.108)*ease((.52-t)/.397))
+  }
+  return force
+ }
  function batch(parts,capacity){
   const m=new T.InstancedMesh(parts.isBufferGeometry?parts:bake(parts),material,capacity);
   m.count=0;m.frustumCulled=false;m.receiveShadow=true;
@@ -74,7 +157,7 @@ export function createCrowd(sc,P){
  }
  // Blend adjacent baked positions and normals per instance. An entire
  // moving formation uses one draw per team, even with independent phases.
- const posed=[],poseMaterials=[];
+ const posed=[],poseMaterials=[],marchSpeed=2.05,marchSpan=strideMeters(marchSpeed);
  function patrol(k,kind,style=0){
   const index=(k*4+style)*3+kind;
   if(posed[index])return posed[index];
@@ -83,7 +166,7 @@ export function createCrowd(sc,P){
   const {bones,boneInverses}=skin.skeleton,transforms=bones.map(()=>new T.Matrix4());
   function sample(i){
    const phase=(i-1)*2*Math.PI/n;
-   model.update(0,kind&&i?crawl?.76:2.3:0,0,0,1,48,i?phase:0,crawl?4:kind?0:i,true,crawl);
+   model.update(0,kind&&i?crawl?.7:marchSpeed:0,0,0,1,48,i?phase:0,crawl?4:kind?0:i,true,crawl);
    model.root.updateMatrixWorld(true);
    const source=skin.geometry,geo=new T.BufferGeometry(),p=source.attributes.position.clone();
    // Rigid kit parts share one bone transform across hundreds of vertices.
@@ -115,14 +198,17 @@ export function createCrowd(sc,P){
   layers.push(m);sc.add(m);posed[index]=m;return m
  }
  function animate(p,time){
-  const blend=ease((time-p.poseAt)/(p.pose===4?.54:.36));
+  const blend=ease((time-p.poseAt)/poseDuration(p.before,p.pose));
   const lowering=blend<1&&(p.pose>=3||p.before>=3);
   const kind=lowering?0:p.crawl&&p.speed>.08?2:p.pose>=3||p.speed<.12?0:1;
   const m=patrol(p.u.t,kind,p.style),w=m.sample.morphTargetInfluences;
   w.fill(0);
   if(kind){
    const q=p.stride*w.length/(2*Math.PI),j=Math.floor(q),t=q-j;
-   const amount=ease(p.speed/(kind===2?.49:1.35));
+   // Weight the baked stride by distance travelled, so a slow walker
+   // does not acquire a runner's reach on crossing the rig boundary.
+   const amount=kind===2?Math.min(1,p.speed/.56):
+    ease(p.speed/.58)*(.14+.86*Math.min(1,strideMeters(p.speed)/marchSpan));
    w[j%w.length]=amount*(1-t);w[(j+1)%w.length]=amount*t
   }else{
    if(p.before)w[p.before-1]=1-blend;
@@ -192,11 +278,11 @@ export function createCrowd(sc,P){
    else if(dt>0)p.speed+=(Math.min(4.5,.33*v+.67*step/dt)-p.speed)*(1-Math.exp(-dt*16));
    p.crawl=!!(a[i+6]&8192);
    if(!snap&&dt>0)p.stride+=Math.min(step,dt*4.5)*2*Math.PI/(p.crawl?crawlMeters:strideMeters(p.speed));
-   p.last=time;p.flash=a[i+6]&1;
+   p.last=time;p.flash=a[i+6]&1;p.aimed=!!(a[i+6]&65);
    p.snap=snap;
    const low=a[i+6]&1024?4:a[i+6]&512?3:(a[i+6]&65)?1:(a[i+6]&258)?2:0;
    if(low||p.pose>=3||p.speed>.5||snap||time>p.lastPose+.52){
-    if(p.pose!==low||snap){p.before=snap?low:p.pose;p.poseAt=snap?time-1:time}
+    if(p.pose!==low||snap){p.before=snap?low:p.pose;p.poseAt=snap?time-1:time-dt}
     p.pose=low;if(low)p.lastPose=time
    }
    // A soldier inspecting a flank turns his shoulders before moving his
@@ -218,7 +304,7 @@ export function createCrowd(sc,P){
   if(!u?.people||!Number.isInteger(j))return null;
   focused={u,rows:getRows(u,s.time,watchRows)};
   const p=priority=focused.rows.find(p=>p.j===j);
-  if(p)p.y=P.height(p.x,p.z);
+  if(p)p.y=footHeight(p.x,p.z);
   return p?{i:u.i,j,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pose:p.pose}:null
  }
  function draw(s,eye,dt,reset,low,shown,aim,lens){
@@ -244,7 +330,7 @@ export function createCrowd(sc,P){
      const maxDepth=(along/span+3*pitch+1e-6)/slope;
      if(maxDepth< -2||lateral>maxDepth*horizontal+3)continue
     }
-    const y=p===priority?p.y:P.height(x,z);
+    const y=p===priority?p.y:footHeight(x,z);
     const dy=y+(p.pose===4?.36:.9)-eye.y,dot=along+dy*forward.y;
     if(dot< -2)continue;
     if(lens){
@@ -262,12 +348,19 @@ export function createCrowd(sc,P){
      if(p.pose===4)place(prone[k],x,y,z,sn,cs);
      else place(far[k],x,y,z,sn,cs,p.pose===3?.77:p.pose===2?.85:1)
     }else{
-     const stride=Math.cos(p.stride+.16)*.452*Math.min(1,p.speed*.86);
-     const scale=kitScale(p.style)*(p.pose===2?.85:p.pose===1?.94:1);
-     const sp=Math.sin(stride),cp=Math.cos(stride);
-     place(bodies[k],x,y,z,sn,cs,scale);
-     place(legs[k],x-cs*.105,y+.84*scale,z+sn*.105,sn,cs,scale,1,-sp,cp);
-     place(legs[k],x+cs*.105,y+.84*scale,z-sn*.105,sn,cs,scale,1,sp,cp)
+     // The two rigid legs keep the same phase and support interval as the
+     // skeleton. Raise the hip pivot by the rotated boot's lower edge.
+     const size=kitScale(p.style),walk=ease((p.speed-.045)/.44),run=ease((p.speed-.95)/2.45);
+     const scale=size*(1-(p.pose===2?.15:p.pose===1?.06:0)*(1-walk)-.039*Math.min(1,strideMeters(p.speed)/marchSpan)*walk);
+     const phase=p.stride/(2*Math.PI),stance=.565-.225*run,span=strideMeters(p.speed)*walk;
+     place(bodies[k],x,y,z,sn,cs,scale,size);
+     for(let leg=0;leg<2;leg++){
+      const sign=leg?1:-1,f=(phase+.5*leg)%1,t=Math.max(0,(f-stance)/(1-stance));
+      const step=stroke(f,stance)*span-sign*.091*(1-walk);
+      const sp=Math.max(-.66,Math.min(.66,-step/(.755*scale))),cp=Math.sqrt(1-sp*sp);
+      const lift=4*t*(1-t)*walk*(.08+.125*run),edge=(sp>0?.196:-.114)*sp*size;
+      place(legs[k],x+sign*cs*.105,y+.848*cp*scale+edge+lift,z-sign*sn*.105,sn,cs,scale,size,sp,cp)
+     }
     }
    }
   }
@@ -280,6 +373,7 @@ export function createCrowd(sc,P){
     if(p.actor?.owner===p)p.actor.stamp=frame
    }
   }
+  blasts(s,lens);
   for(const p of near){
    const {x,y,z,u,j,d}=p,k=u.t,a=p.yaw;
    if(p.rig===frame){
@@ -287,13 +381,16 @@ export function createCrowd(sc,P){
     if(!actor||actor.owner!==p){
      actor=pool[k].find(q=>q.stamp!==frame);
      if(!actor){actor=makeTrooper(k,true,p.style);pool[k].push(actor)}
-     else actor.setStyle(p.style);
+     actor.setStyle(p.style,p.id);
      if(actor.owner)actor.owner.actor=null;
      actor.owner=p;p.actor=actor;actor.stamp=frame;p.snap=true
     }
     if(!actor.root.parent)sc.add(actor.root);
     actor.root.visible=true;actor.root.position.set(x,y,z);actor.root.rotation.y=p.heading;
-    actor.update(dt,p.speed,diff(a,p.heading),p.flash,s.time,d,p.stride,p.pose||0,p.snap||actor.lastDraw!==frame-1,p.crawl,P.height);
+    actor.update(dt,p.speed,diff(a,p.heading),p.flash,s.time,d,p.stride,p.pose||0,p.snap||actor.lastDraw!==frame-1,p.crawl,footHeight,end?reflex(p):0,
+     p.pose===4&&!('sight' in s)?makeRoom(p):0,
+     p.u.t===lens?.team&&!lens.lab&&!('sight' in s)?passClose(p):0);
+    if(p.flash)lens?.muzzle?.(u,actor.muzzle,j);
     actor.lastDraw=frame;
     shadows.add(p,actor)
    }else{

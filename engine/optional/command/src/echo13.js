@@ -58,7 +58,7 @@ export function instantReview(g,f,{toast,audio,mayOpen,restore}){
   // The view is a new object. Drop routes and unrelated journals, which
   // otherwise retain old arrays after a change of orders or map phase.
   frames.push({time:s.time,u:s.u.map(u=>u.path?.length?{...u,path:[]}:u),
-   air:s.air,sky:s.sky,fx:s.fx,bursts:s.bursts,raids:s.raids,damage:s.damage,
+   traces15:s.traces15,air:s.air,sky:s.sky,fx:s.fx,bursts:s.bursts,raids:s.raids,damage:s.damage,
    events:[],rules:s.rules,smokes:s.smokes,sites:s.sites,obstacles:s.obstacles,terrainEpoch:s.terrainEpoch,
    zones:s.zones.map(z=>({...z})),felled:s.felled,wrecks:s.wrecks,score:s.score,battle:s.battle,
    wg:s.wg?{barrages:s.wg.barrages}:null,activeZone:s.activeZone,engineers:s.engineers,win:s.win,doctrines:s.doctrines});

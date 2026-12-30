@@ -1,29 +1,42 @@
+// SPDX-License-Identifier: MIT
 // Local finishing pass for the Wushan campus. Authored road surfaces, heights
 // and paint retain their original triangles. Project into the *local* way,
 // as in huashanPaving and huashanParcelWalk, never import their coordinates.
 import * as T from 'three'
 import {equipment} from './sim.js'
+import {fieldBanks} from './fieldBanks.js'
 import {surfaceDetail} from './roadsPBR.js'
+import {wsBurst,burstLight,clearBursts} from './fieldRadiance.js'
 
-const headings = /*glsl*/`
+const headings = burstLight+/*glsl*/`
 uniform vec4 wsWay[4], wsRange[4], wsTrail[8], wsPrint[8];
 uniform int wsUsed,wsNearby;
 uniform vec4 wsHull[6],wsHeading[6];
-float wsContact(vec3 p){
+float wsContact(vec3 p,vec3 n){
   float shade=0.;
   for(int i=0;i<6;i++){
     if(i>=wsNearby)break;
     vec4 hull=wsHull[i],axis=wsHeading[i];
     vec3 rel=p-hull.xyz;
-    if(dot(rel.xz,rel.xz)>26.||abs(rel.y)>.95)continue;
+    if(dot(rel.xz,rel.xz)>26.)continue;
+    // Use distance to the receiving plane. A slope can put the front
+    // axle half a metre above the rear without lifting either wheel.
+    float lift=abs(dot(rel,n));
+    if(lift>.73)continue;
     vec2 q=abs(vec2(dot(rel.xz,axis.xy),dot(rel.xz,vec2(-axis.y,axis.x))));
-    vec2 rim=q-vec2(axis.z,hull.w);
+    bool belt=axis.w==1.,carrier=axis.w==3.;
+    float span=belt?1.272:carrier?1.091:.91;
+    vec2 rim=q-vec2(axis.z,span+.18);
     float edge=length(max(rim+.22,0.))-.22;
-    float broad=1.-smoothstep(-.04,.98,edge);
-    float contact=1.-smoothstep(-.09,.28,edge);
-    float belt=(1.-smoothstep(.17,.46,abs(q.y-hull.w+.24)))*(1.-smoothstep(-.35,.12,rim.x));
-    float term=.52*broad+.32*contact+.11*belt;
-    shade=max(shade,term*(1.-smoothstep(.48,.95,abs(rel.y))));
+    float body=1.-smoothstep(-.19,.78,edge);
+    // Match the axle centres in runningGear. Both wheel sets used
+    // to cast one solid dark strip along the length of the body.
+    float axle=carrier?abs(abs(q.x-1.355)-.675):abs(q.x-1.41);
+    float side=abs(q.y-span);
+    float foot=belt?(1.-smoothstep(.195,.441,side))*(1.-smoothstep(2.44,2.89,q.x))
+                   :1.-smoothstep(.124,.436,length(vec2(axle*.91,side)));
+    float term=(belt?.59:.45)*body+(belt?.32:.48)*foot;
+    shade=max(shade,hull.w*term*(1.-smoothstep(.19,.73,lift)));
   }
   return shade;
 }
@@ -76,10 +89,18 @@ const blacktop = /*glsl*/`
     float flank=verge*(1.-.43*fleck.b);
     float flecks=smoothstep(.15,.39,chips.b+.27*grit.r);
     float porous=smoothstep(.1,.32,scale.g-.43*variation+.11*chips.g);
+    if(wetness>.001){
+      // Exposed low spots and wheel-polished pores hold a shallow film.
+      // Blend back to the host's broad lobe before near detail retires.
+      float basin=smoothstep(-.04,.267,bed.y+.43*scale.x+.15*fleck.r);
+      float poolable=smoothstep(.968,.998,n.y);
+      float water=.41+.16*wear+.57*basin*poolable-.13*porous;
+      filmCover=mix(filmCover,water,nearRoad);
+    }
     tint*=1.+nearRoad*(.128*scale.y+.12*variation+.056*fleck.b
       +close*(.12*flecks-.095*porous+.065*grit.r)-.21*flank-.095*wear);
     tint=mix(tint,vec3(.39,.341,.265),flank*.19);
-    specular+=skyTint*sky*nearRoad*(.004+.018*wear)*facing*facing;
+    specular+=skyTint*sky*nearRoad*.009*wear*facing*facing;
     if(d<34.){
       vec3 lane=wsRoad(point.xz);
       float span=lane.z;
@@ -371,7 +392,8 @@ export function dressRoads(view,P){
   const land=view.landscape,material=land?.paints?.[0];
   if(!material?.uniforms?.roadWear)return ()=>{};
   const vecs=n=>({value:Array.from({length:n},()=>new T.Vector4())});
-  const vars={wsWay:vecs(4),wsRange:vecs(4),wsTrail:vecs(8),wsPrint:vecs(8),wsUsed:{value:0}};
+  clearBursts();
+  const vars={wsBurst,wsWay:vecs(4),wsRange:vecs(4),wsTrail:vecs(8),wsPrint:vecs(8),wsUsed:{value:0}};
   vars.wsNearby={value:0};vars.wsHull=vecs(6);vars.wsHeading=vecs(6);
   const mark='specular+=skyTint*gloss;',slab='smoothness=.105*close*(1.-slab.y);';
   const tile='vec4 slab=coursing(uv+fleck.xy*.0041,vec2(.82,.52),.0061,pixel);';
@@ -380,16 +402,47 @@ export function dressRoads(view,P){
   Object.assign(material.uniforms,vars);
   material.fragmentShader=headings+material.fragmentShader
     .replace(mark,mark+blacktop)
-    .replace('lit+=emitted;',`
+    .replace('vec3 specular=vec3(0.);',`
+      // Warm return from the pavement and nearby facades. Keep the
+      // room volume, lamps, foliage and fixture occlusion downstream.
+      ambient+=vec3(.027,.019,.006)*sky*day*(1.-.55*cloud)*(.95-.22*n.y);
+      vec3 specular=vec3(0.);`)
+    .replace('ambient*=1.-.281*shelter-.08*root;',`
+      // A dense crown blocks diffuse skylight even between sun flecks.
+      // Keep the night and overcast transport as authored.
+      ambient*=1.-(.216+.175*day*(1.-cloud))*shelter-.16*root;
+      specular*=1.-.46*shelter-.19*root;`)
+    .replace('vec3 lit=base*(ambient+lightColor*sun);',`
       if(wsNearby>0&&up>.44&&d<56.&&(k==0.||k==4.||k==5.||k==7.||k==8.||k==9.||siteStone)){
-        lit*=1.-wsContact(point)*up*(1.-smoothstep(34.,56.,d));
+        float occlusion=wsContact(point,n)*up*(1.-smoothstep(34.,56.,d));
+        ambient*=1.-occlusion;
+        specular*=1.-occlusion;
+        // Let the live shadow carry directional light where available.
+        sun*=1.-occlusion*mix(.34,1.,smoothstep(16.,27.,d));
       }
-      lit+=emitted;`)
+      vec3 lit=base*(ambient+lightColor*sun);
+      if(d<72.&&(wsBurst[0].w>0.||wsBurst[1].w>0.)){
+        lit+=wsFireLight(point,n,base)*(1.-smoothstep(54.,72.,d));
+      }`)
     .replace(tile,slabFrame)
     .replace(slab,slab+footway)
     .replace('tint*=1.-.116*wetness;','tint*=1.-.116*wetness;'+grassy)
     .replace('sun*=1.-min(.91,shelter*pockets*(.17+.64*smoothstep(16.,32.,d))',
       'sun*=1.-min(.91,shelter*pockets*('+(view.software?'.64+.17':'.24+.57')+'*smoothstep(16.,32.,d))');
+  // Native city occlusion takes care of the skyline. A moving chassis
+  // still needs its directional shadow in the command camera's mid shot.
+  // Fade to the baked term before reaching an edge of the same light map.
+  if(!view.software&&!view.compact){
+    const test='return mix(s,1.,smoothstep(19.,27.,d));';
+    const clip='if(d>=28.)return 1.;';
+    const shader=material.fragmentShader;
+    if(shader.includes(test)&&shader.includes(clip))
+      material.fragmentShader=shader.replace(clip,'if(d>=88.)return 1.;').replace(test,`
+      vec3 wsShadow=abs(vDirectionalShadowCoord[0].xyz*2.-1.);
+      float wsFade=max(max(wsShadow.x,wsShadow.y),wsShadow.z);
+      return mix(s,1.,max(smoothstep(.79,.99,wsFade),smoothstep(57.,87.,d)));`)
+  }
+  const banks=fieldBanks(land,material,view.commandSurfaceWarm);
   const textureTick=surfaceDetail(material,mark);
   material.needsUpdate=true;
   const align=wayFrames(land.contacts?.roads?.meta?.roads||[],vars.wsWay.value,vars.wsRange.value);
@@ -398,7 +451,7 @@ export function dressRoads(view,P){
   const lens=new T.Vector3(),nearest=[];
   const distance=u=>(lens.x-u.x)**2+(lens.z-u.z)**2;
   const draw=(rig,game,dt,reset)=>{
-    textureTick(dt);
+    banks?.();textureTick(dt);
     const eye=view.witness?.eye?lens.fromArray(view.witness.eye):lens.copy(view.camera.position);
     // The chassis footprint shades the real curved bed, including the
     // kerb. Only use the player's visible snapshot, never hidden contacts.
@@ -408,21 +461,24 @@ export function dressRoads(view,P){
       if(distance(u)<=3721)nearest.push(u);
     }
     nearest.sort((a,b)=>distance(a)-distance(b));
+    // Fade out the last slot as another vehicle approaches its range.
+    const edge=nearest.length>6?Math.sqrt(distance(nearest[6])):Infinity;
     for(const u of nearest){
       if(count>=vars.wsHull.value.length)break;
       const m=equipment[u.k];
       if(!m)continue;
       const height=P.height(u.x,u.z);
       if(Math.abs(eye.y-height)>57)continue;
-      vars.wsHull.value[count].set(u.x,height,u.z,m.r*.98);
-      vars.wsHeading.value[count++].set(Math.sin(u.yaw),Math.cos(u.yaw),m.length*.48,0);
+      const weight=Math.min(1,Math.max(0,(edge-Math.sqrt(distance(u)))*.4));
+      vars.wsHull.value[count].set(u.x,height,u.z,weight);
+      vars.wsHeading.value[count++].set(Math.sin(u.yaw),Math.cos(u.yaw),m.length*.48,u.k);
     }
     vars.wsNearby.value=count;
     align(eye);marks(game,eye,reset);grass(eye,game,dt,rig.angle??2.055);
   }
 
   draw.dispose=()=>{
-   grass.dispose?.();textureTick.dispose?.();material.fragmentShader=original;
+   clearBursts();banks?.dispose();grass.dispose?.();textureTick.dispose?.();material.fragmentShader=original;
    for(const key of [...Object.keys(vars),'wsAsphaltMap','wsAsphaltGain'])delete material.uniforms[key];
    if(oldAsphalt===undefined)delete material.userData.wsAsphalt;else material.userData.wsAsphalt=oldAsphalt;
    material.needsUpdate=true

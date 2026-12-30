@@ -1,8 +1,7 @@
 import {towerSees} from './sentries.js';
 import {airSight} from './aviation.js';
 import {smokeBlocks} from './tactics.js';
-// Each match owns its observations. Nothing in the caches is serialized into
-// a network snapshot, cloned into a new room or retained after the match dies.
+// These local scheduler records are not part of any network view.
 const records=new WeakMap();
 const blank=()=>({scans:0,checks:0,los:0,arcs:0,hits:0,cached:0,ms:0,lastMs:0});
 const live=a=>a&&!a.dead&&!a.out&&!a.hidden;
@@ -20,6 +19,20 @@ export function seenBy(s,t,i){
 function make(P,n){
  return {P,n,stats:blank(),pairs:new Map(),next:-1,last:-1,revision:0,scanned:-1,
   alive:new Uint8Array(n),observer:new Int32Array(n).fill(-1),active:[],byTeam:[[],[]],cuts:[],smokeSig:'',wreckCount:0};
+}
+
+// Save the cadence and last observers, without mutable physics, geometry
+// caches or timing counters. A forced scan here can discover a contact early.
+export function sightState(s){
+ const c=records.get(s);if(!c)return;
+ const {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}=c;
+ return {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}
+}
+export function restoreSight(P,s,saved){
+ records.delete(s);
+ if(!saved)return;
+ const {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}=saved;
+ records.set(s,{...make(P,s.u.length),next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount})
 }
 
 // Wall damage can change between two queries inside the same simulation tick.

@@ -43,6 +43,15 @@
 #brief13 details{font-size:13px;line-height:1.6}
 #brief13 summary{cursor:pointer;color:#e5c573}
 #hud #modal #brief13 .briefHelp{font-size:12px;color:#b2c2b6;margin:13px 0}
+#brief13 .cutStart15{display:flex;gap:12px;align-items:center;padding-bottom:13px}
+#brief13 .cutStart15 small{line-height:1.55}
+#hud #modal #brief13 #firstShot15{color:#f2d491!important;border-color:#a88a50!important}
+#brief13 .cutCount15{display:grid;grid-template-columns:repeat(3,1fr);padding:9px 0;background:#162019}
+#brief13 .cutCount15 div{display:flex;flex-direction:column;align-items:center;gap:3px}
+#brief13 .cutCount15 b{font:600 20px/1.3 Consolas,monospace;color:#ffe0a1}
+#brief13 .entering15{display:flex;align-items:center;gap:14px;margin:18px 0}
+#brief13 progress{accent-color:#e2bf75;min-width:0;flex:1}
+#brief13 output{font:500 16px Consolas,monospace;color:#ffe0a1}
 #brief13 footer{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding-top:14px;border-top:1px solid #465c4b}
 #hud #modal #brief13 #allSectors{margin-right:auto;background:transparent!important}
 #hud #modal #brief13 footer button{height:39px}

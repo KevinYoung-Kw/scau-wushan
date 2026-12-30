@@ -1,4 +1,6 @@
 import {touchHints} from './dom.js';
+import {AT_WATCH} from './marchSignals15.js';
+import {memberNotes15,unitContext15} from './memberNotes15.js';
 import {movable} from './floating.js';
 import {flagState} from './frontStatus13.js';
 import {frontIds} from './breakthrough.js';
@@ -39,13 +41,13 @@ const layout=`
   <button id="dirExit" aria-label="关闭部队详情" aria-keyshortcuts="Escape" title="关闭 · Esc">${svg('close')}</button>
  </header>
  <div id="dirBody">
+   <div id="dirScopes" class="dirRow" role="group" aria-label="全军与编制范围，切换只改变列表">
+    <button data-scope="selected">已选</button><button data-scope="all" title="查看全军，不改变已选部队">全军</button>
+    ${[0,1,2].map(n=>'<button data-scope="'+n+'"></button>').join('')}
+   </div>
   <div id="dirList">
    <div id="dirLedger" hidden>
     <span>全军在场 <strong></strong></span><span>编制 <strong></strong></span><span>待进 <strong></strong></span>
-   </div>
-   <div id="dirScopes" class="dirRow" role="group" aria-label="查看范围">
-    <button data-scope="selected">已选</button><button data-scope="all">全军</button>
-    ${[0,1,2].map(n=>'<button data-scope="'+n+'"></button>').join('')}
    </div>
    <div id="dirTabs" class="dirRow" role="group" aria-label="分队状态">
     ${Object.keys(tabs).map(key=>'<button data-tab="'+key+'">'+tabs[key]+' <b></b></button>').join('')}
@@ -59,7 +61,9 @@ const layout=`
   </div>
   <div id="dirDetail" hidden>
    <div id="dirTools" class="dirRow">
-    <button id="dirBack" title="返回分队列表">${svg('back')}分队列表</button>
+    <button id="dirBack" title="返回分队列表">${svg('back')}<span>分队</span>列表</button>
+    <button id="dirTraffic15" title="查看全军路况，不改变已选部队">路况</button>
+    <button id="dirChain15" title="查看当前编制与令簿 · F6" aria-keyshortcuts="F6">建制</button>
     <button id="dirPrev" title="上一分队" aria-label="上一分队">${svg('back')}</button>
     <b id="dirIndex"></b>
     <button id="dirNext" title="下一分队" aria-label="下一分队">${svg('next')}</button>
@@ -93,7 +97,16 @@ const layout=`
     </div>
    </div>
    <footer id="dirCamera">
-    <div id="dirPerson" hidden><div><b></b><span></span></div><p></p></div>
+    <div id="dirPersonNav" class="dirRow" hidden>
+     <button id="dirPrevPerson" aria-label="上一名在场队员">${svg('back')}上一人</button>
+     <button id="dirAllPeople">回到全班</button>
+     <button id="dirNextPerson" aria-label="下一名在场队员">下一人${svg('next')}</button>
+    </div>
+    <div id="dirPerson" hidden>
+     <div><b></b><span></span></div>
+     <p></p>
+     <p id="dirTrace15" title="只统计本页打开时的观测。近 12 秒内的采样路程与首尾净位移分开显示。放大作战地图可看金色位置点。"></p>
+    </div>
     <div class="dirRow">
      <button id="dirMap">${svg('pin')}<span>定位分队</span></button>
      <button id="dirFollow">${svg('view')}<span>跟随分队</span></button>
@@ -119,7 +132,9 @@ function personRow(j){
 // is retained by the same drag helper as the existing mission card.
 export function createDirector(g,api,hud){
  const box=document.createElement('aside'),pin=document.createElement('div'),safe=document.createElement('div');
- const toggle=hud.querySelector('#directorToggle'),eta=makeETA();
+ const toggle=hud.querySelector('#directorToggle'),eta=makeETA(),notes=memberNotes15();
+ const notice=hud.querySelector('#toast');
+ if(notice){notice.setAttribute('role','status');notice.setAttribute('aria-atomic','true')}
  box.id='director';box.hidden=true;box.setAttribute('aria-label','己方部队详情');box.innerHTML=layout;
  pin.id='dirPin';pin.hidden=true;pin.setAttribute('aria-hidden','true');
  // Drag bounds belong to the usable field, including in the embedded game.
@@ -135,7 +150,9 @@ export function createDirector(g,api,hud){
  let seenWatch=null,opener=toggle;
  let usingKeys=false;
  const activeElement=()=>hud.getRootNode().activeElement;
- const focusButton=b=>{if(!b||b.hidden||b.disabled)return;b.focus({preventScroll:true});b.scrollIntoView({block:'nearest',inline:'nearest'})};
+ const reviewing=()=>hud.getRootNode().getElementById('viewing15')?.hidden===false;
+ const useKeyboard=()=>{usingKeys=true;g.keyboardUI=true};
+ const focusButton=b=>{if(!b||b.hidden||b.disabled||!b.getClientRects().length)return;b.focus({preventScroll:true});b.scrollIntoView({block:'nearest',inline:'nearest'})};
  const inPlay=()=>enabled&&!g.lab&&!g.cinema&&!g.editing&&!g.tutorial&&!g.showcase&&g.s.win<0&&g.air<0;
  const get=i=>own(g.s.u[i],g.team)?g.s.u[i]:null;
  const picked=()=>g.selected.filter(i=>get(i));
@@ -147,11 +164,11 @@ export function createDirector(g,api,hud){
   el.Orders.hidden=!on;el.Change.setAttribute('aria-expanded',String(on));text(el.Change,on?'收起':'改派')
  }
  // Browsing has its own cursor. It must never change the tracked camera.
- function clearPreview(){person=-1;pin.hidden=true}
+ function clearPreview(){person=-1;pin.hidden=el.PersonNav.hidden=true}
  function resetDetail(i=-1){
-  clearPreview();eta.reset();commands(false);
+  clearPreview();eta.reset();notes.clear();commands(false);
   detail=i;lastGrid='';changedAt=-1;prior=change='';
-  el.Scroll.scrollTop=el.Body.scrollTop=0
+  el.Scroll.scrollTop=el.Body.scrollTop=box.scrollTop=0
  }
  function renderState(){
   box.hidden=!visible||!opened;
@@ -162,13 +179,15 @@ export function createDirector(g,api,hud){
  }
  function fold(on){
   folded=on;renderState();next=0;
+  if(on&&person<0)notes.clear();
   if(!on){box.removeAttribute('data-tucked');refresh()}
  }
  function close(){
-  const returnFocus=box.contains(activeElement());
+  const returnFocus=box.contains(activeElement())||usingKeys&&opened&&activeElement()===toggle;
   seenWatch=g.watchMan;
   opened=false;resetDetail();source=[];navigable=[];observed=-1;renderState();
-  if(returnFocus&&opener?.isConnected&&!opener.hidden)opener.focus({preventScroll:true})
+  if(returnFocus)focusButton(opener?.isConnected&&!opener.hidden&&!opener.disabled&&opener.getClientRects().length?opener:toggle);
+  usingKeys=false
  }
  function chooseScope(key,selection=picked()){
   scope=key;page=0;tab='field';el.Units.scrollTop=0;
@@ -206,7 +225,7 @@ export function createDirector(g,api,hud){
   if(opened&&folded)fold(false);
   else if(opened)return close();
   else open();
-  usingKeys=keyboard;
+  usingKeys=keyboard;if(keyboard)useKeyboard();
   if(keyboard)focusButton(subject()?el.Back:rows.find(b=>!b.hidden)||el.Scopes.querySelector('[aria-pressed=true]'))
  }
  toggle.onclick=e=>togglePanel(e.detail===0);
@@ -218,8 +237,15 @@ export function createDirector(g,api,hud){
  };
  el.Change.onclick=()=>{commands(el.Orders.hidden);refresh()};
  function pages(n){page=Math.max(0,page+n);el.Units.scrollTop=el.Body.scrollTop=0;refresh()}
+ function browseScope(key,delay=false){
+  resetDetail();chooseScope(key);if(delay)tab='delay';
+  refresh();
+  if(usingKeys)focusButton((delay?filters:scopes).find(b=>b.getAttribute('aria-pressed')==='true'))
+ }
+ el.Traffic15.onclick=()=>browseScope('all',true);
+ el.Chain15.onclick=()=>{const u=subject();if(inPlay()&&u&&!u.out&&!reviewing()&&single(u))g.openChain15?.()};
  el.PrevPage.onclick=()=>pages(-1);el.NextPage.onclick=()=>pages(1);
- for(const btn of scopes)btn.onclick=()=>{chooseScope(btn.dataset.scope);refresh()};
+ for(const btn of scopes)btn.onclick=()=>browseScope(btn.dataset.scope);
  for(const btn of filters)btn.onclick=()=>{tab=btn.dataset.tab;page=0;pages(0)};
  function clearField(){
   // Keep both the center point and the newly tracked subject unobstructed.
@@ -279,6 +305,22 @@ export function createDirector(g,api,hud){
   focusButton(target)
  };
  el.Whole.onclick=()=>{const member=person;clearPreview();refresh();if(usingKeys)focusButton(el.Grid.children[member])};
+ el.AllPeople.onclick=()=>{
+  const target=el.Grid.children[person];
+  el.Whole.click();
+  if(!usingKeys&&target)target.scrollIntoView({block:'center',inline:'nearest'})
+ };
+ function switchPerson(by){
+  if(person<0||!livePoint(subject(),person,g.team))return;
+  const n=el.Grid.childElementCount;
+  for(let step=1;step<n;step++){
+   const j=(person+by*step+n)%n;
+   if(!livePoint(subject(),j,g.team))continue;
+   person=j;refresh();return
+  }
+ }
+ el.PrevPerson.onclick=()=>switchPerson(-1);
+ el.NextPerson.onclick=()=>switchPerson(1);
  el.Units.onclick=e=>{
   const target=e.target.closest('button[data-unit]');
   if(target){
@@ -292,7 +334,14 @@ export function createDirector(g,api,hud){
   const j=Number(target.dataset.member);
   if(!livePoint(u,j,g.team))return;
   person=person===j?-1:j;refresh();
-  target.scrollIntoView({block:'nearest',inline:'nearest'})
+  if(person>=0&&el.PersonNav.getClientRects().length){
+   el.Body.scrollTop=0;
+   if(usingKeys)focusButton(el.AllPeople);
+   return
+  }
+  const scrolls=el.Body.scrollHeight>el.Body.clientHeight||box.scrollHeight>box.clientHeight;
+  const showCard=person>=0&&!usingKeys&&scrolls;
+  (showCard?el.Person:target).scrollIntoView({block:'nearest',inline:'nearest'})
  };
  // A report never dispatches a unit. Only an explicit order on an exact,
  // current single selection can do so, via the game's normal command path.
@@ -324,6 +373,18 @@ export function createDirector(g,api,hud){
   api.order('front',{front:-1,stance:'assault'});
   commands(false);next=0
  };
+ function drawScopes(r){
+  for(const b of scopes){
+   const key=b.dataset.scope;
+   if(key==='selected'){b.disabled=!g.selected.length;text(b,scope==='selected'?'所选 '+source.length:'已选 '+g.selected.length)}
+   else if(key!=='all'){b.hidden=Number(key)>=r.armies;text(b,Number(key)+1+wing(r))}
+   pressed(b,key===scope)
+  }
+ }
+ function reportState(s,u,t){
+  if(!u.dead&&!u.out&&u.paused15)return {state:'余程暂停',why:'已保留行军令，可在令簿中恢复',tone:'caution'};
+  return decision(s,u,t,g.planning)
+ }
  function drawList(s,t,list,counts){
   const r=s.rules,pages=Math.max(1,Math.ceil(list.length/perPage));
   page=Math.min(page,pages-1);
@@ -336,16 +397,10 @@ export function createDirector(g,api,hud){
    label(el.Ledger,'全军人员 · 在场 '+led.field+' 人 · 编制 '+led.establishment+' 人 · 待进 '+led.due+' 人')
   }
   text(el.Caption,'部队详情');text(el.Summary,(t?'红方':'蓝方')+' · '+(scope==='all'?'全军':scope==='selected'?'所选编组':Number(scope)+1+wing(r)));
-  for(const b of scopes){
-   const key=b.dataset.scope;
-   if(key==='selected'){b.disabled=!g.selected.length;text(b,scope==='selected'?'所选 '+source.length:'已选 '+g.selected.length)}
-   else if(key!=='all'){b.hidden=Number(key)>=r.armies;text(b,Number(key)+1+wing(r))}
-   pressed(b,key===scope)
-  }
   for(const b of filters){
    const key=b.dataset.tab;
    pressed(b,key===tab);text(b.firstElementChild,String(counts[key].length));
-   b.disabled=!counts[key].length&&key!==tab
+   b.disabled=!counts[key].length&&key!==tab&&key!=='delay'
   }
   el.PrevPage.disabled=page===0;el.NextPage.disabled=page===pages-1;
   text(el.Page,(page+1)+' / '+pages);
@@ -356,7 +411,7 @@ export function createDirector(g,api,hud){
   const start=page*perPage,selected=new Set(g.selected);
   rows.forEach((row,j)=>{
    const u=list[start+j];row.hidden=!u;if(!u)return;
-   const d=decision(s,u,t,g.planning),task=assignment(s,u,t);
+   const d=reportState(s,u,t),task=assignment(s,u,t);
    if(row.dataset.unit!==String(u.i))row.dataset.unit=u.i;
    const [id,name,job,report,state]=row.children;
    text(id,sign(u));text(name,profile(r,u));text(job,task);
@@ -367,6 +422,7 @@ export function createDirector(g,api,hud){
  }
  function drawMembers(s,t,u,z){
   const members=roster(u,s.rules,t);
+  notes.sample(u,members,t,s.time);
   el.Members.hidden=!members.length;
   if(!members.length){if(person>=0)clearPreview();el.Person.hidden=true;return}
   if(lastGrid!==u.i+'/'+members.length){
@@ -387,20 +443,33 @@ export function createDirector(g,api,hud){
    if(row.lastElementChild.style.width!==percent)row.lastElementChild.style.width=percent;
    label(row,number(j+1)+' '+job+(m?(m.leader?' · 当前带队':'')+' · '+m.why+' · 体力 '+m.stamina+'%':' · 退场'))
   }
-  if(usingKeys&&focused?.disabled&&el.Grid.contains(focused))focusButton(el.Roster);
-  el.Person.hidden=el.Whole.hidden=!current;
-  if(!current){text(el.RosterHint,(members.some(p=>p?.leader)?'◆ 带队 · ':'')+'点队员查看');return}
+  if(usingKeys&&focused?.disabled&&el.Grid.contains(focused))focusButton(el.Grid.querySelector('button:enabled')||el.Roster);
+  el.Person.hidden=el.PersonNav.hidden=el.Whole.hidden=!current;
+  if(current)el.PrevPerson.disabled=el.NextPerson.disabled=!members.some((v,k)=>v&&person!==k);
+  if(!current){
+   let count=0;
+   for(const m of members)if(m?.flags&AT_WATCH)count++;
+   const hint=count?count+' 人定点警戒':members.some(p=>p?.leader)?'◆ 带队':'';
+   text(el.RosterHint,(hint?hint+' · ':'')+'点队员查看');return
+  }
   const m=current,[line,explain]=el.Person.children;
-  text(el.RosterHint,gridCoord(m.x,m.z,s.rules));
+  const watching=!g.big&&api.watched?.(),watched=watching&&get(watching.i);
+  const elsewhere=watched&&Number.isInteger(watching.j)&&watching.j>=0&&
+   (watched.i!==u.i||watching.j!==m.j)&&livePoint(watched,watching.j,t);
+  text(el.RosterHint,elsewhere?'镜头 '+sign(watched)+' · '+number(watching.j+1)+' 号':gridCoord(m.x,m.z,s.rules));
   text(line.firstElementChild,number(m.j+1)+' '+m.job+(m.leader?' · 带队':''));
   text(line.lastElementChild,'健康 '+m.hp+'% · 体力 '+m.stamina+'%');
   const range=z?Math.hypot(m.x-z.x,m.z-z.z)-s.rules.radius:0;
   const where=z?(range<0?LETTERS[z.i]+' 圈内':'距 '+LETTERS[z.i]+' 圈 '+metres(range)):'距班组中心 '+metres(Math.hypot(m.x-u.x,m.z-u.z));
-  text(explain,m.why+' · '+where);
+  const context=unitContext15(u);
+  text(explain,m.why+' · '+(context||where));
+  label(explain,context?where:'');
+  text(el.Trace15,notes.report(u,m.j,t,s.time));
+  label(el.Trace15,notes.read(m.j)+'。近 12 秒内的观测路程与首尾净位移分开显示。点定位可看金色位置点。');
   tone(explain,m.tone)
  }
  function drawDetail(s,t,u){
-  const r=s.rules,field=canLocate(u),d=decision(s,u,t,g.planning);
+  const r=s.rules,field=canLocate(u),d=reportState(s,u,t);
   const task=assignment(s,u,t),job=jobInfo(s,u,t),zone=objectiveInfo(s,u,t),selectionOK=single(u);
   const group=profile(r,u);
   text(el.Caption,sign(u));text(el.Summary,group);
@@ -413,10 +482,12 @@ export function createDirector(g,api,hud){
   text(el.Duty,task);
   el.Roster.hidden=!(field&&u.foot?.length);
   if(!el.Roster.hidden)text(el.Roster.firstElementChild,'队员 '+(u.people??u.foot.length/7)+(u.cap?'/'+u.cap:''));
-  text(el.Power,field?(el.Roster.hidden?count(u)+' · ':'')+'压制 '+(u.sup||0)+'%':u.out?'已退场':u.cap?'编制 '+u.cap+' 人':'暂未进场');
-  el.Change.hidden=!selectionOK||u.out;
+  el.Chain15.hidden=!selectionOK||u.out||reviewing()||typeof g.openChain15!=='function';
+  const cooldown=field&&u.smokeCd>0?'烟幕冷却 '+seconds(u.smokeCd):'';
+  text(el.Power,field?(el.Roster.hidden?count(u)+' · ':'')+(cooldown?cooldown+' · ':'')+'压制 '+(u.sup||0)+'%':u.out?'已退场':u.cap?'编制 '+u.cap+' 人':'暂未进场');
+  el.Change.hidden=!selectionOK||u.out||reviewing();
   if(el.Change.hidden)commands(false);
-  el.Override.hidden=!selectionOK||!overridden(s,u);
+  el.Override.hidden=!selectionOK||!overridden(s,u)||reviewing();
   if(!el.Override.hidden)text(el.Override.firstElementChild,g.auto?'仅本队恢复自动调度':'仅本队按当前分区继续推进');
   if(!el.Orders.hidden){
    const ids=u.jobSite||u.infil?[]:frontIds(s.battle?.phase);
@@ -444,7 +515,7 @@ export function createDirector(g,api,hud){
     if(u.safe)route.push('停止射击');
     else if(u.aa)route.push('专职防空')
    }
-   if(g.paused&&!g.planning)route.push('已暂停')
+   if(g.paused&&!g.planning)route.push('全局暂停')
   }else eta.reset();
   text(el.Route,route.join(' · '));el.Route.hidden=!route.length;
   label(el.Route,'地图网格 · 按剩余路线和最近稳定速度估算到达路线终点所需的推演时间');
@@ -491,10 +562,16 @@ export function createDirector(g,api,hud){
   if(g.selected.join(',')!==lastPicked)syncSelection();
   const u=subject();
   if(folded){
-   if(u){const d=decision(s,u,t,g.planning);text(el.Summary,(person>=0?'队员 '+number(person+1)+' · ':'')+d.state)}
+   if(u){const d=reportState(s,u,t);text(el.Summary,(person>=0?'队员 '+number(person+1)+' · ':'')+d.state)}
    else{text(el.Caption,'部队详情');text(el.Summary,scope==='all'?'全军':scope==='selected'?'所选编组':Number(scope)+1+wing(s.rules))}
-   next=performance.now()+360;return
+   // Locating a person folds the drawer on small screens. It must not
+   // erase the very observations that the map is being opened to show.
+   if(person>=0&&u)notes.sample(u,roster(u,s.rules,t),t,s.time);
+   next=performance.now()+(person>=0?180:360);return
   }
+  drawScopes(s.rules);
+  const focused=usingKeys&&activeElement(),hadFocus=focused&&box.contains(focused);
+  const unitKey=hadFocus&&focused.dataset.unit;
   const counts=groups(),list=counts[tab];
   navigable=list.map(v=>v.i);
   el.Detail.hidden=!u;el.List.hidden=!!u;
@@ -502,20 +579,28 @@ export function createDirector(g,api,hud){
   else{
    tone(el.Caption,'quiet');label(el.Summary,'');drawList(s,t,list,counts)
   }
+  if(hadFocus&&(activeElement()===focused||!box.contains(activeElement()))){
+   const left=focused.disabled||!focused.getClientRects().length;
+   const stale=unitKey&&focused.dataset.unit!==unitKey;
+   if(left||stale){
+    const listTarget=rows.find(b=>!b.hidden&&b.dataset.unit===unitKey)||filters.find(b=>b.dataset.tab===tab);
+    focusButton(u?el.Back:listTarget)
+   }
+  }
   next=performance.now()+180
  }
  function update(show){
   enabled=show;
   const active=inPlay();
   if(opened&&(g.team!==team||cookie()!==match||g.s.time+.3<observed||g.s.win>=0))close();
-  if(visible!==active){visible=active;renderState();next=0}
+  if(visible!==active){if(!active)notes.clear();visible=active;renderState();next=0}
   // A saved camera may already be following a soldier. Recover the report
   // without moving the camera or issuing another selection/order.
   if(active&&!opened&&g.watchMan&&g.watchMan!==seenWatch&&!g.watchMan.quick){
    seenWatch=g.watchMan;
    const watch=g.watchMan,u=get(watch.i);
    if(u&&single(u)&&Number.isInteger(watch.j)&&watch.j>=0&&livePoint(u,watch.j,g.team)){
-    open();person=watch.j;refresh()
+    open();person=watch.j;refresh();if(!g.big)clearField()
    }
   }
   toggle.hidden=!active;
@@ -526,16 +611,19 @@ export function createDirector(g,api,hud){
   if(person<0)return;
   const u=subject();
   if(!livePoint(u,person,g.team)){clearPreview();next=0;return}
-  if(g.big||!api.project)return;
+  if(g.big||!api.project||g.observer15||reviewing())return;
   const w=api.watched?.();
   if(w?.i!==detail||w.j!==person)return;
   const height=w.pose===4?.62:w.pose>=2?1.48:2.02;
   const point=api.project(w.x,w.z,height);
-  const narrow=innerWidth<900;
-  if(!point||point[0]<34||point[1]<(narrow?118:82)||point[0]>innerWidth-34||point[1]>innerHeight-(narrow?140:110))return;
+  const phone=innerWidth<650;
+  if(!point||point[0]<15||point[1]<(phone?145:105)||point[0]>innerWidth-15||point[1]>innerHeight-(phone?174:122))return;
+  const left=point[0]>innerWidth-132;
   pin.hidden=false;
   text(pin,number(person+1)+' '+manJob(u,person,g.s.rules));
-  pin.style.transform='translate3d('+Math.round(point[0])+'px,'+Math.round(point[1])+'px,0) translate(-50%,-100%)'
+  const side=left?'left':'right';
+  if(pin.dataset.side!==side)pin.dataset.side=side;
+  pin.style.transform='translate3d('+(Math.round(point[0])+(left?-26:26))+'px,'+Math.round(point[1])+'px,0) translate('+(left?'-100%':'0')+',-90%)'
  }
  // Called after the map has drawn its labels. Scale and world transform come
  // from that same frame, so zoom, aspect ratio and drag stay aligned.
@@ -545,6 +633,7 @@ export function createDirector(g,api,hud){
   const [x,y]=pt(v.x,v.z);
   if(x<0||y<0||x>w||y>h)return;
   c.save();
+  notes.paint(c,pt,sc,w,h,u,person,g.team,g.s.time,blocked);
   if(sc>=3&&u.foot){
    c.fillStyle='#65dfd2';c.strokeStyle='#101d28';c.lineWidth=1.5;
    for(let j=0;j+6<u.foot.length;j+=7){
@@ -584,18 +673,18 @@ export function createDirector(g,api,hud){
   const key=e.key,button=e.target.closest('button');
   if(key==='Escape'&&keydown('escape')){
    e.stopPropagation();e.preventDefault();
-   if(!box.hidden&&usingKeys)focusButton(el.Change);
+   if(!box.hidden&&usingKeys&&!el.Grid.contains(activeElement()))focusButton(el.Change);
    return
   }
   if(key==='Tab'){
-   e.stopPropagation();e.preventDefault();usingKeys=true;
+   e.stopPropagation();e.preventDefault();useKeyboard();
    const available=[...box.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length);
    const dest=available[available.indexOf(button)+(e.shiftKey?-1:1)]||toggle;
    focusButton(dest);return
   }
   if(!button)return;
-  if(key==='Enter'||key===' '&&usingKeys){
-   usingKeys=true;e.stopPropagation();
+  if(key==='Enter'||key===' '&&(usingKeys||button.matches(':focus-visible'))){
+   useKeyboard();e.stopPropagation();
    if(e.repeat){e.preventDefault();return}
    if(e.shiftKey&&button.dataset.unit!=null){
     e.preventDefault();inspect(Number(button.dataset.unit),true)
@@ -617,7 +706,7 @@ export function createDirector(g,api,hud){
    return
   }
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(key))return;
-  e.stopPropagation();e.preventDefault();usingKeys=true;
+  e.stopPropagation();e.preventDefault();useKeyboard();
   const parent=button.parentElement,group=parent===el.Grid||parent===el.Units||parent===el.Scopes||parent===el.Tabs?parent:box;
   const candidates=[...group.querySelectorAll('button')].filter(b=>b.getClientRects().length);
   const stride=group===el.Grid&&(key==='ArrowUp'||key==='ArrowDown')?3:1;
@@ -638,7 +727,8 @@ export function createDirector(g,api,hud){
   if(!inPlay()||g.mode||g.drag)return false;
   if(k==='insert'){togglePanel(true);return true}
   if(k==='escape'&&opened){
-   if(!el.Orders.hidden)commands(false);
+   if(person>=0&&el.PersonNav.getClientRects().length)el.AllPeople.click();
+   else if(!el.Orders.hidden)commands(false);
    else close();
    return true
   }

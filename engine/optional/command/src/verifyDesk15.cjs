@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: MIT
+const assert=require('node:assert/strict')
+const {packFoot}=require('./members.js')
+const {reviewTrack,reviewTick}=require('./review15.js')
+const {roster}=require('./hierarchy15.js')
+const {chronicle,makeRecord,addPump,rebuild}=require('./chronicle15.js')
+const {checkpoint,resumeCheckpoint,setAutonomy,matchEngine}=require('./match13.js')
+const {siegeConfig}=require('./siege.js')
+const B=require('./testSimulation.cjs')
+const config=siegeConfig(0,'quick'),s=B.init(config)
+const rec=makeRecord(config),cuts=chronicle(),track=reviewTrack(s)
+const cut=()=>structuredClone(checkpoint(B,s,0,false,track))
+const opening=cuts.remember(cut(),rec,{})
+const first=s.u.find(u=>!u.t&&!u.dead&&u.cap===14)
+assert(first)
+const original=packFoot(first,s.time)
+for(let i=5;i<original.length;i+=7)assert.equal(original[i],100)
+function send(o){
+ const n=B.order(s,0,o)
+ if(n)rec.orders.push({at:s.time,t:0,o:structuredClone(o)})
+ return n
+}
+const drain=()=>{let limit=512;while(B.pendingCount(s)){assert(limit-->0);B.pump(s);addPump(rec,s.time,0)}}
+const i=first.i,ids=[i]
+const a=s.u.filter(u=>!u.t&&!u.dead&&u!==first&&u.k===2&&B.P.clear(u.x,u.z,.6)).slice(0,3)
+assert.equal(a.length,3)
+const steps=a.map(({x,z},j)=>({x,z,mode:j%2?'push':'move',formation:'auto'}))
+const order={mode:'itinerary',action:'replace',ids,steps}
+assert.equal(send(order),1)
+const pin=cuts.remember(cut(),rec,{},'pin')
+assert.equal(pin.count,1)
+assert.equal(pin.at,0)
+let row=()=>B.perspective(s,0).u[i]
+const hidden=()=>B.perspective(s,1).u[i]
+assert.deepEqual(row().orders15,steps)
+assert.equal(hidden().orders15,undefined)
+const changed=row().orders15
+changed[0].x=NaN
+assert.deepEqual(row().orders15,steps)
+for(const bad of [[],[{...steps[0],x:Infinity}],[{...steps[0],mode:'fire'}],Array(9).fill(steps[1]),[...steps,{...steps[1],z:9000}]]){
+ assert.equal(send({...order,steps:bad}),0)
+ assert.deepEqual(row().orders15,steps)
+}
+assert.equal(B.order(s,1,order),0)
+assert.equal(send({...order,action:'pause'}),1)
+assert.equal(row().paused15,true)
+assert(!row().pending&&!row().path.length)
+assert.deepEqual(row().orders15,steps)
+assert.equal(hidden().paused15,undefined)
+assert.equal(send({...order,action:'resume'}),1)
+drain()
+assert(row().path.length>0)
+const branch=cuts.remember(cut(),rec,{},'pin')
+assert.equal(cuts.before(0),branch)
+assert(pin.world.s.u[i].pending)
+assert(!branch.world.s.u[i].pending)
+assert.equal(steps.length,row().orders15.length)
+for(let j=0;j<40;j++){B.step(s,.05,1);reviewTick(track,s)}
+assert.equal(send({mode:'hold',ids}),1)
+assert.equal(row().orders15,undefined)
+assert.equal(send({...order,action:'resume'}),0)
+for(let j=0;j<20;j++){B.step(s,.05,1);reviewTick(track,s)}
+const clone=structuredClone(opening.world)
+const replay=resumeCheckpoint(B,clone)
+const job=rebuild(B,clone,rec.orders,0,60,setAutonomy)
+while(!job.advance(4)){}
+assert.equal(job.head.next,rec.orders.length)
+assert.deepEqual(B.perspective(replay,0),B.perspective(s,0))
+assert.deepEqual(job.log,track)
+assert.equal(opening.world.s.time,0)
+const book=roster(B.perspective(s,0),0)
+assert.equal(book.root.units.length,60)
+assert.equal(book.common(ids).units[0].i,i)
+assert.equal(book.tree.has('u'+s.rules.size),false)
+assert(book.root.count.actors>0&&book.root.count.actors<=book.root.count.foot)
+cuts.fork(0,1);assert.equal(cuts.all().length,2)
+const old=B.init(siegeConfig(1,'realism'))
+const blue=roster(B.perspective(old,0),0),red=roster(B.perspective(old,1),1)
+assert.equal(red.root.units.length,156)
+assert.equal(blue.tree.get('brigade').children.length,3)
+assert.equal(blue.tree.get('p0').units.length,3)
+assert.equal(blue.tree.get('a0c1').units.length,12)
+const fake={...B,step(x,dt){x.time+=dt;if(x.time===.05)x.battle.phase++}}
+const worker=matchEngine(fake,siegeConfig())
+const reply=worker.perform({kind:'advance',n:3})
+assert.equal(reply.gate.s.time,.05)
+assert.equal(reply.gate.s.battle.phase,1)
+assert.equal(reply.gate.review15.at,.05)
+assert.equal(reply.save.review15.at,.15)
+console.log('PASS timeline, same-tick branches, private orders, march queue, replay equality, phase cut and hierarchy')

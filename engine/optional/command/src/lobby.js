@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import {$,mount,roomsEnabled,activeMenu,embedded} from './dom.js';
 import {isCampus} from './battlefield.js';
 import {rules} from './rules.js';
@@ -21,6 +22,9 @@ const pennant=svg('<path d="M7 28V4M7 5h18l-5 7 5 7H7Z" fill="currentColor" stro
 const clock=svg('<circle cx="16" cy="17" r="11.5"/><path d="M12 2h8m-4 4V2m0 7v9l5 2M25 8l2-2"/>',22);
 const sliders=svg('<path d="M3 8h7m5 0h14M3 16h15m5 0h6M3 24h5m5 0h16"/><circle cx="12.5" cy="8" r="2.5"/><circle cx="20.5" cy="16" r="2.5"/><circle cx="10.5" cy="24" r="2.5"/>',17);
 const north=svg('<path d="M16 3 5 29l11-6 11 6Z"/><path d="M16 3v20L5 29Z" fill="currentColor"/>',22);
+const expand=svg('<path d="M4 13V4h9m6 0h9v9m0 6v9h-9m-6 0H4v-9M12 16h8m-4-4v8" stroke-width="2.2"/>',19);
+const compass=svg('<circle cx="16" cy="16" r="11"/><path d="M16 0v7m0 18v7M0 16h7m18 0h7M11 21l3-7 7-3-3 7Z" stroke-width="2"/>',25);
+const play=svg('<path d="M5 6l10 10L5 26M16 6l10 10-10 10" stroke-width="3.2"/>',23);
 const choices=(key,label,items)=>`<div class="choices" role="group" aria-label="${label}" data-setting="${key}">${items.map(([id,caption])=>`<button data-value="${id}">${caption}</button>`).join('')}</div>`;
 const display=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
 const chapterHTML=best=>chapters.map((chapter,i)=>{
@@ -31,20 +35,20 @@ const chapterHTML=best=>chapters.map((chapter,i)=>{
 function layout(best,canBack){
  return `<article aria-label="演习设置">
  <header class="lobbyHeader">
-  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>雨过五山 <i></i> R14</small></div>
+  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>战前部署 <i></i> R15</small></div>
   <div class="modePick" data-setting="format" role="group" aria-label="对战模式">
    <button data-value="conquest">${nodes}<span><strong>全图占点</strong><small>九点同时开放</small></span></button>
-   <button data-value="breakthrough">${forward}<span><strong>分区攻防</strong><small>由西向东逐区推进</small></span></button>
+   <button data-value="breakthrough">${forward}<span><strong>分区攻防</strong><small>五区依次开放</small></span></button>
   </div>
  </header>
  <div class="lobbyScroll">
   <div class="lobbySetup">
-   <h3>指挥阵营 <span id="commander"></span></h3>
+   <h3><i>01</i>指挥阵营 <span id="commander"></span></h3>
    ${choices('team','指挥阵营',teams.map((name,i)=>[i,pennant+'<span>'+name+'</span>']))}
-   <h3>每方编制 <span id="orderBrief"></span></h3>
+   <h3><i>02</i>每方编制 <span id="orderBrief"></span></h3>
    ${choices('size','每方编制',[156,60,48,32,16].map(n=>[n,'']))}
    <p id="forces"></p>
-   <h3>作战风格</h3>
+   <h3><i>03</i>作战风格</h3>
    ${choices('doctrine','作战风格',Object.entries(DOCTRINES).map(([k,v])=>[k,v.name]))}
    <p id="docDesc"></p>
    <details class="moreOpt">
@@ -56,21 +60,24 @@ function layout(best,canBack){
     <p id="brief"></p>
    </details>
   </div>
-  <div class="storyPane">
-   <h3>单人战役 <span>独立章节 · 已通过 ${chapters.filter((_,i)=>best(i)).length} / ${chapters.length}</span></h3>
-   <div class="r9story"><div>${chapterHTML(best)}</div></div>
+  <div class="storyPane" id="storyPane15">
+   <h3>单人战役 <span>独立章节 ${chapters.filter((_,i)=>best(i)).length} / ${chapters.length}</span></h3>
    ${campaignMenuHTML()}
+   <div class="r9story"><div>${chapterHTML(best)}</div></div>
   </div>
  </div>
  <footer class="lobbyTools">
   <button id="resumeSolo" hidden><b>继续上局</b><span></span></button>
-  <div class="launch"><button id="frontHQ">立即开战</button><button id="startHQ">战前手绘部署</button></div>
-  <div class="quick">${canBack?'<button id="backHQ">返回当前演习</button>':''}<button id="hostHQ">双人局域网对抗</button><button id="demoHQ">观看演习示范</button><button id="tutorHQ">基础引导</button></div>
+  <div class="launch">
+   <button id="startHQ">${compass}<span><b>手动部署</b><small></small></span></button>
+   <button id="frontHQ">${play}<span><b></b><small></small></span></button>
+  </div>
+  <div class="quick"><button type="button" id="storyJump15" aria-controls="storyPane15">战役</button>${canBack?'<button id="backHQ">返回当前演习</button>':''}<button id="hostHQ">局域网对抗</button><button id="demoHQ">演习示范</button><button id="tutorHQ">基础引导</button></div>
  </footer>
  </article>
  <div class="preview" aria-label="作战简报">
   <div class="mapInfo">
-   <div class="corner"><i></i><span id="fieldTitle"></span>${terrain.revision?'<small id="terrainVersion" title="本局使用同版校园场景、地面与通路 · '+terrain.revision+'">'+(terrain.aerial?'地图':'地形简图')+' '+terrain.revision.slice(0,8).toUpperCase()+'</small>':''}</div>
+   <div class="corner"><i></i><span id="fieldTitle"></span><button id="mapExpand15" type="button" aria-pressed="false" aria-controls="planImage">${expand}<span>展开地图</span></button></div>
    <div class="missionName"><h2></h2><div class="lobbyClock">${clock}<span id="clockCaption"></span><strong id="missionTime"></strong></div></div>
    <p id="mandate" aria-live="polite"></p>
   </div>
@@ -81,7 +88,7 @@ function layout(best,canBack){
    <div class="scale"><i></i><span></span></div>
   </div>
   <div class="lobbyAtlas">
-   <div class="atlasHeading"><b id="atlasTitle"></b><small>点选查看部署</small></div>
+   <div class="atlasHeading"><b id="atlasTitle"></b><div class="mapRevision">${terrain.revision?'<small id="terrainVersion" title="本局使用同版校园场景、地面与通路 · '+terrain.revision+'">'+(terrain.aerial?'地图':'地形简图')+' '+terrain.revision.slice(0,8).toUpperCase()+'</small>':''}</div><small>点选预览</small></div>
    <div class="atlasTabs" role="group" aria-label="战区预览"></div>
    <div class="atlasReadout" aria-live="polite"></div>
   </div>
@@ -90,9 +97,9 @@ function layout(best,canBack){
 
 function objective(r,t){
  if(r.operation==='siege'){
-  const hold='每点稳固 '+r.holdTime+' 秒';
-  return t?'守至任一区时限结束，或耗尽蓝方兵力票。蓝方'+hold+' 后不可夺回。':
-   hold+'，全区稳固后向东推进，攻占 I 点即胜。超时或兵力票耗尽即败。'
+  const hold='稳固 '+r.holdTime+' 秒';
+  return t?'拖至本区超时或耗尽蓝方兵力票。蓝方'+hold+' 的点无法夺回。':
+   '每点'+hold+'，逐区向东推进至 I 点。超时或兵力票耗尽即败。'
  }
  if(r.mode==='eliminate')return '双方均无补员。迫使对方全部分队退出，或在时限内取得更多击退。';
  if(r.mode==='rotate')return '焦点从 A 开始，每 '+r.rotation+' 秒轮换。仅当前焦点计分，先得 '+r.target+' 分获胜。';
@@ -122,8 +129,25 @@ export function openLobby(current,canBack,best,storyConfig){
  if(!roomsEnabled())$('hostHQ').remove();
  else if(savedSeat())display('hostHQ','联机 · 恢复席位');
  const chart=briefingMap(box);
+ $('storyJump15').onclick=()=>{
+  $('storyPane15').scrollIntoView({block:'center'});
+  $('campaign13Open').focus({preventScroll:true})
+ };
+ // Expand the actual, interactive map. The atlas and the side shown stay put.
+ const focusMap=$('mapExpand15'),sheet=box.querySelector('article');
+ let scrollTop=0;
+ function expandMap(on){
+  if(on)scrollTop=box.scrollTop;
+  sheet.hidden=on;box.classList.toggle('fullChart15',on);
+  focusMap.setAttribute('aria-pressed',String(on));
+  focusMap.querySelector('span').textContent=on?'返回部署':'展开地图';
+  box.scrollTop=on?0:scrollTop;
+  focusMap.focus({preventScroll:true})
+ }
+ focusMap.onclick=()=>expandMap(!sheet.hidden);
  // The same groups work with a mouse, touch or a keyboard.
  box.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sheet.hidden){e.preventDefault();e.stopPropagation();expandMap(false);return}
   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   const set=e.target.closest('[data-setting],.atlasTabs');if(!set)return;
   const options=[...set.querySelectorAll('button:not([disabled]):not([hidden])')];
@@ -162,12 +186,12 @@ export function openLobby(current,canBack,best,storyConfig){
    const n=+b.dataset.value;b.hidden=(n>=60)!==battle;
    b.textContent=n===156?'拟真 · 2205 人':n===60?'快速 · 537 人':campus?['单连','两连','三连'][n/16-1]+' · '+n/16*138+' 人':n+' 队 / 方'
   }
-  display('commander',teams[side]+'指挥员');
+  display('commander',battle?side?'守至超时':'逐区推进':teams[side]+'指挥员');
   display('orderBrief',battle?'分批入场 · '+(long?'锁定 1×':'可加速'):r.stock?'预备补员 '+r.stock+' 次':'无补员');
-  display('forces',battle?'每方 '+r.armies+(long?' 个加强营':' 个加强连')+'，共 '+headcount(r)+' 人。全程最长 '+r.limit/60+' 分钟。':
-   mass?'步兵 '+r.armies*123+' 人，车组 '+r.armies*15+' 人，配车 '+r.armies*4+' 辆。双方共 '+headcount(r)*2+' 人。':
+  display('forces',battle?r.armies+(long?' 个加强营':' 个加强连')+'　·　每区 '+r.sectorTime/60+' 分钟　·　每点稳固 '+r.holdTime+' 秒':
+   mass?'步兵 '+r.armies*123+' 人　·　车组 '+r.armies*15+' 人　·　战车 '+r.armies*4+' 辆':
    '每方 '+r.size*3/4+' 辆战车，步兵 '+r.size+' 人。双方共 '+r.size*2+' 支分队。');
-  display('docDesc',doc.desc);
+  display('docDesc',config.doctrine==='balanced'?'各兵种均衡配置，适合初次指挥。':doc.desc);
   display('customSummary',difficulties[r.difficulty]+'对手 · '+(battle?'固定攻防规则':(campus?'全校':'湖区')+' · '+(r.mode==='eliminate'?'全歼':real?'实兵战损':'连续补员')));
   display('brief',battle?'分区攻防固定梯队、区域和胜负规则，可调整对手难度。':r.mode==='eliminate'?'全歼演习禁用补员。':campus&&real&&r.mode==='control'?'争夺或封锁中的据点不计入稳控。对方兵力低于 '+Math.ceil(headcount(r)*.35)+(mass?' 人':' 队')+' 可判胜。':
    r.stock?'每方可补员 '+r.stock+' 次，分队退出后 17 秒返回。':'分队退出后不再补员。');
@@ -177,10 +201,14 @@ export function openLobby(current,canBack,best,storyConfig){
   display('clockCaption',battle?'每区基础时限':'对局时限');
   display('missionTime',String((battle?r.sectorTime:r.limit)/60).padStart(2,'0')+':00');
   display('legendBlue',battle?'蓝方西门出发':'蓝方部署区');
-  display('legendRed',battle?'红方首批出发':'红方部署区');
+  display('legendRed',battle?'红方大本营':'红方部署区');
   $('frontHQ').hidden=!campus||r.mode!=='control';
-  display('frontHQ',battle?(side?'防守开战':'协同进攻开战'):'接管指挥 · 立即开战');
-  display('startHQ',battle?'攻防简报与部署':$('frontHQ').hidden?'进入战前部署':'战前手绘部署');
+  // Conquest sends a one-time opening order. It does not enable autonomy.
+  find('#frontHQ b').textContent=battle?'自动协同':'分线开战';
+  find('#frontHQ small').textContent=battle?'开战后可接管':'立即展开三线';
+  find('#startHQ small').textContent=battle?'读简报，先下令':'先下令，再开战';
+  $('frontHQ').title=battle?'立即开战，系统调度各队。手动下令只接管收到指令的分队。':'全军分线展开，航空巡查，开战后由你指挥。';
+  $('startHQ').title=battle?'查看攻防简报，选「手动部署」后先部署再开战。':'先在地图上选部队、下命令，准备好后再点开战。';
   chart.set(config)
  }
  for(const set of box.querySelectorAll('[data-setting]'))set.onclick=e=>{
@@ -194,8 +222,10 @@ export function openLobby(current,canBack,best,storyConfig){
  more.ontoggle=()=>{
   if(!more.open)return;
   const scroller=find('.lobbyScroll');
-  if(scroller.scrollHeight>scroller.clientHeight)scroller.scrollTop+=more.getBoundingClientRect().bottom-scroller.getBoundingClientRect().bottom+10;
-  else more.scrollIntoView({block:'nearest'})
+  if(scroller.scrollHeight>scroller.clientHeight){
+   const dy=more.getBoundingClientRect().bottom-scroller.getBoundingClientRect().bottom+10;
+   if(dy>0)scroller.scrollTop+=dy
+  }else more.scrollIntoView({block:'nearest'})
  };
  refresh();
  return new Promise(resolve=>{

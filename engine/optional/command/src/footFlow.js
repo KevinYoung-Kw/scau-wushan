@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: MIT
 import {escapeLanes,mergeAhead,sideLane} from './footTraffic.js';
-import {delegated} from './sectorCommand.js';
+import {available,delegated} from './sectorCommand.js';
 // Moving queues are local to the match. Look at the next part of the
 // current order only. A second order can send the squad back the other way.
 const sq=(x,z)=>x*x+z*z;
@@ -93,8 +94,12 @@ function exiting(P,v,{x,z,fx,fz}){
  }
  return false
 }
-function speedLimit(P,s,u,a,records){
+function speedLimit(P,s,u,a,records,drain){
  const {link,samples,merge}=a;
+ const p0=samples[0];
+ const through=!link.entry&&!link.single&&a.task&&u.mode==='push'&&available(s,u)&&
+  !merge?.exiting&&!(a.clearBy>s.time);
+ let blocked=false,backed=false;
  // Give the last members time to clear after their cursor leaves the link.
  let cap=link.entry>0&&a.clearBy>s.time?.24:Infinity;
  for(const v of s.u){
@@ -106,10 +111,14 @@ function speedLimit(P,s,u,a,records){
   if(dist>120**2)continue;
   let p=dist<=61**2&&project(P,samples,v);
   const other=records.get(v);
-  // Two single files can feed the same crowded junction from separate
-  // streets. Stage the farther file upstream. Only a connected approach
-  // counts, and the last few metres are always for clearing the exit.
+  // Check that a packed approach behind this file reaches its lane.
+  // A nearby parallel street, or an evacuation, cannot open the gate.
   const next=other?.merge;
+  if(through&&!blocked&&!backed&&next&&!next.exiting&&next.n>=16&&next.groups>=3&&dist<35**2&&
+     other.path===v.path&&available(s,v)&&
+     (u.x-v.x)*p0.fx+(u.z-v.z)*p0.fz>0&&
+     sq(next.x-u.x,next.z-u.z)<19**2&&P.segment(next.x,next.z,u.x,u.z,.4))backed=true;
+  // Stage the farther of two files approaching the same busy junction.
   if(merge&&merge.groups>=3&&merge.d>=12&&u.inFile&&next&&dist<40**2&&
      (next.d<merge.d||next.d===merge.d&&v.i<u.i)&&sq(merge.x-next.x,merge.z-next.z)<14**2&&
      P.segment(merge.x,merge.z,next.x,next.z,.32))a.meter=true;
@@ -131,6 +140,7 @@ function speedLimit(P,s,u,a,records){
   if(other&&dist<13**2)p.d=orderAlong(u,a,v,other)??p.d;
   if(p.d<-.2||p.d<=.2&&v.i>u.i)continue;
   const alignment=p.fx*Math.sin(v.yaw)+p.fz*Math.cos(v.yaw);
+  if(p.d<14&&alignment<.3)blocked=true;
   if(alignment<.3)continue; // Do not make oncoming files wait for each other.
   let n=0,tail=0;
   for(const m of v.men)if(m.hp){
@@ -142,8 +152,10 @@ function speedLimit(P,s,u,a,records){
   const gap=6+Math.min(15,n)*(link.single?1.23:.8)+Math.min(15,u.people)*.29+tail/n*.64;
   const pace=v.v*alignment+(p.d-gap)*.18;
   if(p.d<gap*.8)a.ahead++;
+  if(p.d<6||alignment<.6||v.engage>=0)blocked=true;
   cap=Math.min(cap,Math.max(0,pace))
  }
+ if(backed&&!blocked&&a.ahead>0&&a.ahead<=2)drain.add(u);
  return link.single&&link.entry>0&&a.clearBy>s.time?Math.min(cap,.14):cap
 }
 // Leave the mouth of the passage open for the first column to exit.
@@ -171,7 +183,7 @@ function shoulder(P,s,u,a,records){
  }
 }
 export function footFlow(P,nav){
- const records=new WeakMap(),refresh=[];
+ const records=new WeakMap(),refresh=[],drain=new Set();
  function update(s){
   if(!s.battle)return;
   escapeLanes(P,s);
@@ -229,12 +241,17 @@ export function footFlow(P,nav){
   // in which the roster is scanned must not reverse the right of way.
   for(const u of refresh){
    const a=records.get(u);
-   if(a.link)a.cap=speedLimit(P,s,u,a,records)
+   if(a.link)a.cap=speedLimit(P,s,u,a,records,drain)
   }
   for(const u of refresh){
    const a=records.get(u);
    if(a.merge){
-    if(sideLane(P,nav,s,u,a,records)){a.cap=Infinity;continue}
+    // Three files can fill an open junction without a narrow gate. Stage
+    // the incoming file before its front rank reaches the others. Keep
+    // the exit clear and reuse the existing timed release below.
+    const packed=!a.merge.exiting&&a.merge.d>=12&&a.merge.n>=16&&a.merge.groups>=3;
+    if(packed){a.meter=true;u.flowing=true}
+    if(!packed&&sideLane(P,nav,s,u,a,records)){a.cap=Infinity;continue}
     const t=s.time-a.mergeAt;
     // Match the moving tail after a short yield. Even if the crowd stays
     // put, release progressively instead of launching the next file into it.
@@ -253,6 +270,18 @@ export function footFlow(P,nav){
    // A same-direction file already in the throat cannot pull out and
    // retrace its steps without sending the tail back across the entrance.
    if(a.link&&(a.yielding||a.ahead>=2&&!a.meter&&a.link.entry>=12))shoulder(P,s,u,a,records);
+   // A squad already through the entrance can pull its leading
+   // ranks back into a packed approach on each stop. Use a slow
+   // pace only with a clear gap ahead and a short, cohesive column.
+   if(a.cap<.45&&drain.has(u)){
+    const p=a.samples[0];
+    let tail=0;
+    for(const m of u.men)if(m.hp){
+     if(m.avoid?.until>s.time||m.aiming||m.crawling){tail=u.people;break}
+     if((u.x-m.x)*p.fx+(u.z-m.z)*p.fz>18)tail++;
+    }
+    if(tail*4<u.people)a.cap=.45;
+   }
    // A common positive minimum speed compresses every queue into one
    // group. Let a follower stop, then release a short step if a leader
    // has not moved. The timeout is tied to displacement, not speed.
@@ -268,7 +297,7 @@ export function footFlow(P,nav){
     }
    }
   }
-  refresh.length=0
+  drain.clear();refresh.length=0
  }
  function pace(u,speed){
   if(u.engage>=0)return speed;

@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: MIT
 import './campaign13.css';
+import {practiceChapter,continuePractice,archivePanel,handover,comparePractice} from './campaignRoute15.js';
+import {briefDuty,dutyReport,dutyName,exactTime,awardText as stars} from './campaign13Debrief.js';
+import {reviewTime} from './review15.js';
 import {$} from './dom.js';
 import {chapters,complement} from './organization.js';
 import {campaignJournal} from './campaign13Journal.js';
@@ -25,8 +29,7 @@ const endings={
  relayrelay:'两批器材撑过了整夜。晨光照进来时，阿禾挨个关了中继灯。广播里传来三连的声音，清清楚楚。'
 };
 const nameFor={bus:'接人归队',relay:'运送器材'};
-const stars=(r,i)=>'★'.repeat(1+(strength(r)>=chapterCapacity(i)*.6)+(strength(r)>=chapterCapacity(i)*.85));
-const elapsed=seconds=>Math.floor(seconds/60)+'′'+String(seconds%60).padStart(2,'0')+'″';
+const practiceNote='分支推演 · 沿用原章规则，不改值班簿，不重复计奖。';
 const endText=book=>endings[book.rows.slice(0,2).map(r=>r.choice).join('')];
 const note=volatile=>volatile?'本地存储不可用。进度仅在本页保留，刷新后会丢失。':'本机自动存档，离开演习后从本章开头继续。';
 const actionButton=(id,label,primary=false)=>'<button type="button" id="'+id+'"'+(primary?' class="primary"':'')+'>'+label+'</button>';
@@ -47,8 +50,8 @@ function header(title,book){
 function logbook(book){
  return '<div class="c13Log">'+book.rows.map((r,i)=>
   '<div><strong>'+chapters[i].name+' <span>'+stars(r,i)+'</span></strong>'+
-  '<span>'+elapsed(r.seconds)+'　'+strength(r)+' 人在场</span>'+
-  '<span>'+(r.choice?nameFor[r.choice]:i===2?'交班':'待签字')+(honours[i].earned(r)?' · '+honours[i].name:'')+'</span></div>'
+  '<span>'+exactTime(r)+'　'+strength(r)+' 人在场 · 余料 '+r.supply+'</span>'+
+  '<span>'+(r.choice?nameFor[r.choice]:i===2?'交班':'待签字')+(honours[i].earned(r)?' · '+dutyName(r,i):r.duty15?' · 附记待补':'')+'</span></div>'
  ).join('')+'</div>'
 }
 function tally(row,start){
@@ -56,20 +59,21 @@ function tally(row,start){
   '<span><b>'+Math.max(0,strength(start)-strength(row))+'</b>本章退出</span>'+
   '<span><b>'+veterans(row)+'</b>老练分队</span><span><b>'+row.zones+'</b>稳控据点</span></div>'
 }
-function options(book){
+function options(book,practice=false){
  const i=book.rows.length-1;
- return '<div class="c13Sign">下一章 · '+chapters[i+1].name+'　<span>签字后即保存并进入下一章</span></div>'+
+ return '<div class="c13Sign">下一章 · '+chapters[i+1].name+'　<span>'+(practice?'继续推演，不写入值班簿':'签字后即保存并进入下一章')+'</span></div>'+
   '<div class="c13Options">'+['bus','relay'].map(k=>{
    const team=muster(choose(book,k));
    return '<button type="button" id="campaign13'+(k==='bus'?'Bus':'Relay')+'" data-campaign13-choice="'+k+'">'+
-    '<b>'+nameFor[k]+'　›</b><span>'+(k==='bus'?'补齐步兵，安排轮训':'各班补回一半缺额，余料折入物资')+'</span>'+
+    '<b>'+nameFor[k]+'　›</b><span>'+(k==='bus'?'补齐步兵，安排轮训':'补回一半步兵缺额，余料 '+book.rows[i].supply+' 折入 '+Math.min(20,Math.floor(book.rows[i].supply/4)))+'</span>'+
     '<strong>'+strength(team)+' 人出发　工程物资 '+team.supply+'</strong>'+
     '<span>提级 '+team.promoted.length+' 队，老练分队共 '+veterans(team)+' 队</span></button>'
   }).join('')+'</div><div class="c13Fine">车组均补齐。整队退出后资历清零，归队者保留资历。完成额外目标可多提级一队。</div>'
 }
-function bindOptions(root,book,launch,stale){
+function bindOptions(root,book,launch,stale,practiceConfig){
  for(const button of root.querySelectorAll('[data-campaign13-choice]'))button.onclick=()=>{
-  const config=journal.decide(book,button.dataset.campaign13Choice);
+  const choice=button.dataset.campaign13Choice;
+  const config=practiceConfig?continuePractice(practiceConfig,book,choice):journal.decide(book,choice);
   if(config)launch(config);else stale()
  }
 }
@@ -109,7 +113,7 @@ export function bindCampaignMenu(box,launch){
     '<div class="c13Btns">'+(confirm?actionButton('campaign13Confirm','替换并开新局',true):
      (!damaged&&status==='ready'?actionButton('campaign13Resume',!book?'开始值班':'继续第'+ordinal(book.rows.length)+'章',true):'')+
      (book||damaged?actionButton('campaign13Reset','重新开始'):'') )+
-    actionButton('campaign13Back',confirm?'取消':'返回备战')+'</div>';
+    actionButton('campaign13Back',confirm?'取消':'返回备战')+'</div>'+(!damaged&&!confirm?archivePanel(book):'');
    const stale=()=>render(null,'进度已在别处更新，请按最新记录继续。');
    const start=config=>{if(!config)return stale();dialog.close();launch(config)};
    const on=(id,fn)=>{const button=dialog.querySelector('#'+id);if(button)button.onclick=fn};
@@ -118,6 +122,9 @@ export function bindCampaignMenu(box,launch){
    on('campaign13Reset',()=>render(snapshot));
    on('campaign13Back',()=>confirm?render():dialog.close());
    if(!confirm&&status==='choice')bindOptions(dialog,book,start,stale);
+   for(const button of dialog.querySelectorAll('[data-campaign15-practice]'))button.onclick=()=>{
+    start(practiceChapter(book,Number(button.dataset.campaign15Practice),button.dataset.route))
+   };
    dialog.scrollTop=0;
    if(dialog.open)dialog.querySelector(confirm?'#campaign13Back':'button')?.focus({preventScroll:true})
   }
@@ -138,42 +145,46 @@ export function campaignBrief(config,s,{modal,close,setup,action}){
   (short.length?'<div class="c13Fine">缺员班组　'+short.join('　')+'</div>':'')+
   (roster.length?'<div class="c13Fine">老练分队　'+roster.join('　')+'</div>':'')+'</details>':'';
  modal('story','<div class="campaign13Card">'+header('雨夜值班簿 · '+c.name,book)+
-  '<p><time>'+watch[i]+'</time>　'+(last?travel[i][last.choice]:travel[0])+'</p>'+carry+
+  '<p><time>'+watch[i]+'</time>　'+(last?travel[i][last.choice]:travel[0])+'</p>'+(last?handover(last,start):'')+carry+
   '<div class="c13Task"><b>'+c.goal+'</b><p>时限 '+c.limit/60+' 分钟　·　'+strength(start)+' 人出发　·　少于 '+Math.ceil(chapterCapacity(i)*.35)+' 人判负</p>'+
-  '<p>'+c.tip+'</p><div class="c13Fine">额外记录「'+honours[i].name+'」　'+honours[i].goal+(i<2?'，下章多提级一队。':'。')+'</div></div>'+
-  '<div class="c13Fine">'+note(journal.read().volatile)+'</div><div class="c13Btns">'+
+  '<p>'+c.tip+'</p></div>'+briefDuty(i)+
+  '<div class="c13Fine">'+(config.campaignPractice15===true?practiceNote:note(journal.read().volatile))+'</div><div class="c13Btns">'+
   actionButton('storyGo','展开开战',true)+actionButton('back','自行部署')+actionButton('storyHome','返回备战')+'</div></div>');
  $('storyGo').onclick=()=>{close();action('front');action('pause')};
  $('back').onclick=close;$('storyHome').onclick=()=>{close();returnToLobby(setup)};
  return true
 }
 
-export function campaignEnd(config,s,{modal,setup,reset,report,startReplay,exportReplay,wasReplay}){
+export function campaignEnd(config,s,{modal,setup,reset,report,startReplay,exportReplay,wasReplay,orders,track,replayFrom}){
  if(!linked(config,s.rules))return false;
  if(wasReplay)replayScreens.add(s);
- const outcome=journal.settle(config,s,replayScreens.has(s));
+ const outcome=journal.settle(config,s,replayScreens.has(s),{orders,track});
  if(!outcome)return false;
- const {book,row,won,replay,active,volatile,valid}=outcome;
+ const {book,row,won,replay,active,volatile,valid,practice}=outcome;
+ const playable=active||practice&&!replay&&valid;
  const i=config.campaign13.rows.length,c=chapters[i],finished=won&&phase(book)==='complete';
- const award=honours[i].earned(row);
- const title=replay?'回放结束 · '+c.name:won?(finished?'清晨交班':c.name+'　'+stars(row,i)):'信号中断 · '+c.name;
- const decision=won&&active&&!finished;
- const caption=replay?'录像只读，值班簿未改动。':!valid?'章末记录不完整，保留原进度。':
+ const canRetry=won&&playable;
+ const title=replay?'回放结束 · '+c.name:practice?(won?'推演通过':'推演未通过')+' · '+c.name:won?(finished?'清晨交班':c.name+'　'+stars(row,i)):'信号中断 · '+c.name;
+ const decision=won&&playable&&!finished;
+ const caption=replay?'录像只读，值班簿未改动。':practice?practiceNote:!valid?'章末记录不完整，保留原进度。':
   !active?'进度已变更，本局未覆盖值班簿。':volatile?note(true):
   !won?'已保留本章出发编制。':finished?'三章成绩已记入本机值班簿。':'本章已存档，也可回到备战稍后再签字。';
- const msg=won?finished?endText(book):letters[i]:c.goal+'。'+c.tip;
+ const msg=won?finished?endText(book):letters[i]:c.goal+'。';
  modal('end','<div class="campaign13Card">'+header(title,book)+'<p>'+msg+'</p>'+
   tally(row,muster(config.campaign13))+
-  '<div class="c13Fine">'+elapsed(row.seconds)+'　'+(won?(award?'已记录':'未达成')+'「'+honours[i].name+'」':s.reason)+'</div>'+
-  (decision?options(book):finished?logbook(book):'')+'<div class="c13Fine" role="status" id="campaign13Status">'+caption+'</div>'+
-  '<div class="c13Btns">'+(!won&&active?actionButton('again','重试本章',true):'')+
-  actionButton('configure','返回备战',!decision&&(won||!active))+actionButton('replayBtn','回放本局')+actionButton('exportReplay','导出录像')+'</div>'+
+  (practice?comparePractice(config,row,won):'')+
+  '<div class="c13Fine">'+reviewTime(s.time)+'　工程余料 '+row.supply+(won?(practice||finished?('　'+stars(row,i)):''):'　'+s.reason)+'</div>'+
+  dutyReport(row,i,s,won,replay?undefined:replayFrom)+
+  (decision?options(book,practice):finished?logbook(book):'')+'<div class="c13Fine" role="status" id="campaign13Status">'+caption+'</div>'+
+  '<div class="c13Btns">'+(!won&&playable?actionButton('again','重试本章',true):'')+
+  (canRetry?actionButton('campaign15Retry','重演本章 · 不改档'):'')+actionButton('configure','返回备战',!decision&&(won||!playable))+actionButton('replayBtn','回放本局')+actionButton('exportReplay','导出录像')+'</div>'+
   '<details><summary>本章演习复盘</summary>'+report(s,0)+'</details></div>');
  if(decision)bindOptions($('modal'),book,reset,()=>{
   $('campaign13Status').textContent='进度已在别处更新，请返回备战查看值班簿。';
   for(const b of $('modal').querySelectorAll('[data-campaign13-choice]'))b.disabled=true
- });
- if(!won&&active)$('again').onclick=()=>reset(config);
+ },practice?config:null);
+ if(canRetry)$('campaign15Retry').onclick=()=>reset(practice?config:practiceChapter(book,i));
+ if(!won&&playable)$('again').onclick=()=>reset(config);
  $('configure').onclick=()=>returnToLobby(setup);$('replayBtn').onclick=startReplay;$('exportReplay').onclick=exportReplay;
  return true
 }

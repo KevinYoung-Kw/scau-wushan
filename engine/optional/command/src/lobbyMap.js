@@ -1,3 +1,4 @@
+import {fieldPlate} from './fieldPlate.js';
 import {advanceMap} from './advanceMap13.js';
 import {stages,stepName} from './breakthrough.js';
 import {boundsFor,frontFor,isCampus,LETTERS,pointsFor,provinces,sectorsFor} from './battlefield.js';
@@ -34,7 +35,7 @@ export function briefingMap(root){
   groups=groupsFor(r);
   heading.textContent=battle?'从西向东连续推进':campus?'三线部署':'湖区部署';
   const points=pointsFor(r);
-  canvas.setAttribute('aria-label',(battle?'蓝方由西向东进攻，红方首批从启林出发。':campus?'蓝方北侧，红方南侧。':'蓝方西侧，红方东侧。')+
+  canvas.setAttribute('aria-label',(battle?'蓝方从西门向东推进，红方从启林出发并在各区分批布防。':campus?'蓝方北侧，红方南侧。':'蓝方西侧，红方东侧。')+
     groups.map(ids=>ids.map(i=>LETTERS[i]+' '+points[i][2]).join('、')).join('，'));
   tabs.innerHTML=groups.map((ids,i)=>{
    const name=battle?stepName[i]:campus?provinces[i]:points[i][2];
@@ -90,7 +91,7 @@ export function briefingMap(root){
   scale.lastElementChild.textContent=grid+' m';
   ctx.fillStyle='#101d19';ctx.fillRect(0,0,w,h);
   if(map.naturalWidth){
-   ctx.save();ctx.globalAlpha=.91;ctx.drawImage(map,...bounds(boundsFor({field:'campus'})));ctx.restore()
+   ctx.save();ctx.globalAlpha=.91;ctx.drawImage(fieldPlate(map),...bounds(boundsFor({field:'campus'})));ctx.restore()
   }
   ctx.fillStyle='#091d1b58';ctx.fillRect(0,0,w,h);
   const fade=ctx.createLinearGradient(0,0,0,h);
@@ -110,7 +111,7 @@ export function briefingMap(root){
     const factor=team?1:-1,end=compact?y+factor*29:team?y+48:xy[0][1]-radius-42,pos=x+(team?compact?14:30:0);
     line([[x,y],[pos,end]],c,1.3);
     shape([[pos-4,end-4],[pos+4,end-4],[pos+4,end+4],[pos-4,end+4]],c,ink);
-    tag(team?(compact?'启林':'启林 · 红方首批'):(compact?'西门':'西门 · 蓝方出发'),pos,end+factor*13,c,'#0e1919f5',compact?11:12)
+    tag(team?(compact?'启林':'启林 · 红方大本营'):(compact?'西门':'西门 · 蓝方出发'),pos,end+factor*13,c,'#0e1919f5',compact?11:12)
    }else if(!campus){
     tag(team?'红方部署区':'蓝方部署区',x,y,c,'#0d1b19ed',compact?11:13)
    }else{

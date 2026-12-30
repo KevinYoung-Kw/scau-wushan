@@ -93,7 +93,7 @@ export function mapAir(c,g,pt,sc,canvas,lens,w,h){
  }
  c.restore()
 }
-export function skyLabels(c,g,f,P){
+export function skyLabels(c,g,f,P,queue){
  if(g.lab||g.big||!g.s.air?.length)return;
  c.save();
  const follow=g.s.air[f.rig.flight],target=g.s.u[follow?.mark];
@@ -115,7 +115,8 @@ export function skyLabels(c,g,f,P){
   const enemy=a.t!==g.team,color=enemy?'#ff987e':'#93e6ff';
   if(f.rig.d>450&&!enemy)continue;
   const name=airNames[a.k];
-  caption(c,x,y-10,(enemy?'敌 ':'')+name+' '+Math.ceil(a.hp)+'%',color);
+  const text=(enemy?'敌 ':'')+name+' '+Math.ceil(a.hp)+'%';
+  if(queue)queue(x,y,a,text,color);else caption(c,x,y-10,text,color);
   stroke(c,x-10,y+2,x+10,y+2,color,1.5)
  }
  if(aiming(g)&&g.pointer&&!g.pointer.map&&!g.drag){

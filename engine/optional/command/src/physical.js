@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+import {routeFiles} from './terrainRevision.js';
 import {armourGrid} from './timber.js';
 import {intersectFace} from './rayTriangle.js';
 import {unpackContact} from './contactData.js';
@@ -8,8 +10,9 @@ export function physics(bytes,pathBytes,{original=false}={}){
  const data=unpackContact(bytes);
  const {version,w,h,n,nt,x0,z0,x1,z1,bounds,H,cost,track,faces}=data;
  const foot=data.foot;
- const armour=original?track:armourGrid(data);
- const base=version===2?campusRoutes(data,pathBytes):null;
+ const files=routeFiles(bytes,pathBytes);
+ const armour=original||files.matched===false?track:armourGrid(data);
+ const base=version===2?campusRoutes(data,files.paths):null;
  const heavy=armour===track?base:campusRoutes({...data,track:armour});
  // Prepare the two modified profiles at campus load, before an armoured
  // reinforcement can request its first route mid-frame.
@@ -358,5 +361,5 @@ export function physics(bytes,pathBytes,{original=false}={}){
  // A pedestrian's room must be read from the foot layer, regardless of the
  // radius. clear() intentionally chooses the vehicle grid above 55 cm.
  const walkRoom=(x,z)=>foot[index(x,z)]>=240;
- return {height,route,clear,walkRoom,hit,bounds,segment,connected,airRise,armour:armour!==track};
+ return files.attach({height,route,clear,walkRoom,hit,bounds,segment,connected,airRise,armour:armour!==track});
 }

@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: MIT */
+#modal[data-panel="chain15"]>section{
+ width:min(1140px,97vw);max-width:none;max-height:min(95dvh,920px);overflow:auto;padding:0;
+ background:#14251ffb;color:#f3edd7;box-shadow:0 16px 70px #0009;border:1px solid #897c4f;
+ font:14px/1.5 "Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+#modal .chainPlate15{display:grid;gap:13px;padding:clamp(12px,2vw,22px);text-align:left;letter-spacing:.01em}
+#modal .chainPlate15 :is(header,header>div:last-child,footer,.tow15,nav,#places15,.state15,.tally15){
+ display:flex;align-items:center;gap:7px;flex-wrap:wrap
+}
+#modal .chainPlate15 :is(header,footer){justify-content:space-between}
+#modal .chainPlate15 h2{color:#f9dd95;font-size:23px;font-weight:700;letter-spacing:.08em;margin:0}
+#modal .chainPlate15 small{display:block;color:#bdcabf;line-height:1.5;font-size:12px}
+#modal .chainPlate15 button{
+ padding:6px 10px;margin:0;font-size:13px;line-height:1.35;font-weight:550;
+ color:#e9eee4!important;background:#273c32;border:1px solid #586c5b!important;border-radius:1px;
+ min-height:34px;cursor:pointer;box-shadow:none;white-space:normal;min-width:0
+}
+#modal .chainPlate15 button:is(:hover,:focus-visible,[aria-pressed=true]):enabled,
+#modal .chainPlate15 nav button:last-child{border-color:#e4c878!important;color:#fbe9af!important;background:#3d4630}
+#modal .chainPlate15 button:disabled{opacity:.42;cursor:default}
+#game #modal .chainPlate15 button.primary{background:#e9cb80!important;color:#16211b!important;padding:10px 18px;font-weight:750}
+#modal .chainPlate15 nav{border-block:1px solid #4f6047;padding:8px 0}
+#modal .chainPlate15 nav i{color:#bca468}
+#modal .chainPlate15 nav button{padding:4px 9px;min-height:31px}
+.tierGrid15{display:grid;grid-template-columns:minmax(138px,.8fr) minmax(290px,1.4fr) minmax(300px,2fr);gap:16px}
+.tierGrid15>*,.chainPlate15>*,#summary15{min-width:0}
+.tierGrid15>div{display:grid;gap:10px;align-content:start}
+#children15{display:grid;gap:6px;max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+#modal #children15 button{text-align:left;padding:10px}
+#modal #children15 small{margin-top:4px}
+#summary15>strong{font-size:16px;color:#e3cf9c}
+#summary15>div{margin-top:7px}
+#summary15 span{display:inline-block;font-size:12px;padding:2px 7px;background:#0e1b18}
+#summary15 .tally15 b{color:#94d4f7}
+#summary15 .state15 span{background:transparent;color:#d5c997;border-left:2px solid #8f8457}
+#summary15 .state15{max-height:93px;overscroll-behavior:contain;overflow:auto}
+#legs15{display:grid;gap:4px;overflow:auto;overscroll-behavior:contain;max-height:34dvh}
+#legs15 .empty15{padding:14px 10px;border:1px dashed #61705b;color:#b0beb5;line-height:1.8;font-size:13px}
+#legs15 [data-do=replace]{white-space:normal;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#legs15 .leg15{display:grid;grid-template-columns:17px auto minmax(0,1fr) 32px 32px 32px;gap:4px;align-items:center}
+#modal #legs15 button{padding:5px 6px}
+#modal #legs15 b{color:#eecd7f;text-align:center}
+#modal .chainPlate15 .tow15 small{flex:1}
+#routeMap15{position:relative;overflow:hidden;width:100%;aspect-ratio:1000 / 620;background:#162720;cursor:crosshair}
+#modal #routeMap15 img{position:absolute;opacity:.79;max-width:none;max-height:none;pointer-events:none}
+#routeMap15 svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#routeMap15 text{font:bold 25px monospace;text-anchor:middle;dominant-baseline:central}
+#modal #places15{gap:4px}
+#modal #places15 button{flex:1;padding:5px}
+#modal .chainPlate15 footer{border-top:1px solid #55604a;padding-top:12px}
+#notice15{color:#d7d3b9;max-width:72%;font-size:13px}
+@media(max-width:923px){
+ .tierGrid15{grid-template-columns:1fr 1fr}
+ .tierGrid15 aside{grid-column:1/-1}
+ #children15{grid-auto-columns:minmax(116px,1fr);grid-auto-flow:column;overflow-x:auto}
+}
+@media(max-width:678px){
+ #modal[data-panel="chain15"]>section{max-height:96dvh}
+ .tierGrid15{grid-template-columns:1fr;gap:11px}
+ #modal .chainPlate15{gap:10px}
+ #modal .chainPlate15 header small{display:none}
+ #modal .chainPlate15 nav{flex-wrap:nowrap;overflow-x:auto}
+ #modal .chainPlate15 nav button{flex:none}
+ #modal .chainPlate15 button{font-size:12px}
+ #notice15{max-width:100%}
+ #modal .chainPlate15 footer .primary{width:100%}
+ #modal #children15 button{padding:7px}
+}
+
+#modal #reserveMarch15:not([hidden]){text-align:left;font-size:12px;min-height:32px;width:100%;line-height:1.35}
+#modal #reserveMarch15[hidden]{display:none!important}
+#modal .chainPlate15 #notice15{max-width:min(70%,68ch)}
+@media(min-width:961px) and (min-height:660px){
+ #summary15 .state15{height:44px;align-content:start;row-gap:4px}
+ #summary15 .tally15{height:50px;overflow:auto;align-content:start}
+}
+@media(max-width:960px){#modal .chainPlate15 #notice15{max-width:100%}}

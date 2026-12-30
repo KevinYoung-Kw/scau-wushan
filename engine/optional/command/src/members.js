@@ -1,7 +1,9 @@
+import {evade,alertAt,warningFor} from './impact15.js';
 import {requestLink,restoreLink} from './formationLink.js';
+import {marchSignal} from './marchSignals15.js';
 import {shareLane,bypassFile} from './makeRoom.js';
-import {initSpacing,nextPlace,restPlace,privateFlags,succession} from './spacing.js';
-import {rejoin,routeOne} from './actorRoute.js';
+import {initSpacing,nextPlace,restPlace,workWatch,privateFlags,succession} from './spacing.js';
+import {turnBend,rejoin,routeOne} from './actorRoute.js';
 import {advance,sampleSpace} from './actorMotion.js';
 import {fits,changePose,muzzle,torso,coordinate,assignment,progress} from './squadMotion.js';
 import {cell,neighbours as offsets,claim,findPlace,maintain,checkEdge,notice} from './shelter.js';
@@ -64,7 +66,7 @@ export function enlist(P,u,s){
    useGrid:undefined,passAfter:undefined,stepAside:undefined,yieldAfter:undefined,vehicleSide:undefined,
    riseUntil:undefined,alertUntil:undefined,previousSpot:undefined,changes:undefined,uprightUntil:undefined,
    breatheUntil:undefined,sighting:undefined,strideUntil:undefined,highUntil:undefined,blindPost:undefined,
-   waitPlace:undefined,shoulder:undefined})
+   waitPlace:undefined,roomWait:undefined,fileWait:undefined,shoulder:undefined})
   if(s?.battle)initSpacing(u,u.men[j]);
  }
  if(s?.battle)succession(u)
@@ -106,9 +108,9 @@ export function packFoot(u,now,own=true){
    (p.avoid?16:0)|(p.help?32:0)|(p.relocating?128:p.aiming?64:0)|
    (p.cover?.arrived?256:0)|(p.pose===2?1024:p.pose===1?512:0)|
    (p.crawling?8192:0)|(p.cover?.peek?16384:0);
-  if(own)flags|=privateFlags(u,p)|(p.role===1?2048:p.role===2?4096:0);
+  if(own)flags|=privateFlags(u,p)|marchSignal(u,p,now)|(p.role===1?2048:p.role===2?4096:0);
   a.push(p.j,hundredths(p.x),hundredths(p.z),hundredths(p.yaw),
-   Math.round(10*p.speed),Math.ceil(100*p.hp*u.cap/u.maxHp),flags)
+   Math.round(10*p.speed),Math.min(100,Math.ceil(100*p.hp*u.cap/u.maxHp)),flags)
  }
  return a
 }
@@ -161,6 +163,12 @@ function think(P,s,u,m,enemies,danger,now,budget){
  if(m.cover&&(!permitted||onTask))m.cover=null;
  if(s.battle&&m.cover)maintain(P,s,u,m,enemies.find(e=>e.i===m.cover.enemy)||best,now);
  else if(m.cover&&(m.cover.until<now||sq(m.x-u.x,m.z-u.z)>14*14))m.cover=null;
+ if(danger?.raid){
+  m.post=m.cover=m.stepAside=m.reposition=null;m.shiftUntil=0;m.track=false;
+  m.avoid=evade(P,s,u,m,danger,now,budget);
+  m.tx=m.avoid.x;m.tz=m.avoid.z;m.alertUntil=now+.62;
+  return
+ }
  if(danger&&!onTask&&sq(danger.x-m.x,danger.z-m.z)<danger.radius**2){
   m.cover=null;const a=Math.atan2(m.z-danger.z,m.x-danger.x)+((m.j%3)-1)*.28;
   for(const k of [0,.8,-.8]){
@@ -233,6 +241,7 @@ function think(P,s,u,m,enemies,danger,now,budget){
  if(s.battle&&rejoin(P,u,m,now,budget))return;
  const towards=(target,x,z,flag)=>{
   if(!P.segment(m.x,m.z,x,z,.32))return false;
+  if(m.post?.workSite)m.post=null;
   m.tx=x;m.tz=z;m.look=Math.atan2(target.x-m.x,target.z-m.z);m.lookUntil=now+.7;m[flag]=true;return true
  };
  const b=u.workHere;
@@ -251,13 +260,18 @@ function think(P,s,u,m,enemies,danger,now,budget){
 
  if(patient&&m===u.medic&&!best&&towards(patient,patient.x+Math.sin(m.id),patient.z+Math.cos(m.id),'help'))return;
  // Individual reachable lookout positions persist while the squad is halted.
- if(s.battle&&(!u.path.length||u.engage>=0&&Math.abs(u.v)<.1)&&!u.jobSite&&!u.infil){
+ const watch=b&&workWatch(u,m,b,onTask);
+ if(m.post?.workSite&&!watch)m.post=null;
+ if(s.battle&&(!u.path.length||u.engage>=0&&Math.abs(u.v)<.1)&&(!u.jobSite||watch)&&!u.infil){
+  if(watch&&m.post?.workSite!==b.id)m.post=null;
   if(m.post&&sq(m.post.ax-u.x,m.post.az-u.z)>16)m.post=null;
   if(!m.post||now>m.post.until&&(!P.segment(m.x,m.z,m.post.x,m.post.z,.32)||!!best&&m.blockedUntil>now)){
-   m.post=restPlace(P,u,m,now,budget,best)
+   m.post=restPlace(P,u,m,now,budget,best,watch?b:null);
+   if(watch&&m.post)m.post.workSite=b.id
   }
   if(m.post){m.tx=m.post.x;m.tz=m.post.z;return}
-  if(sq(m.x-u.x,m.z-u.z)<16**2&&P.segment(m.x,m.z,u.x,u.z,.32)){
+  if(!watch&&best&&turnBend(P,u,m,now))return;
+  if(!watch&&sq(m.x-u.x,m.z-u.z)<16**2&&P.segment(m.x,m.z,u.x,u.z,.32)){
    m.tx=m.x;m.tz=m.z;return
   }
  }else m.post=null;
@@ -299,6 +313,9 @@ export function individuals(P,s,dt){
  const budget={route:null,places:7,edges:3,shifts:4,bins,claims:[new Map(),new Map()]};
  const now=s.time,foes=[[],[]],vehicles=[],alerts=[[],[]],infantry=[];
  for(const b of s.wg?.barrages||[])if(!b.done&&b.kind==='he')for(let i=0;i<2;i++)if(b.t!==i)alerts[i].push(b);
+ if(s.battle)for(const h of s.raids||[])if(!h.done&&h.until>=now){
+  alerts[1-h.t].push(alertAt(s,h))
+ }
  for(const u of s.u)if(!u.dead&&!u.out){
   if(s.sight[1-u.t]?.[u.i])foes[1-u.t].push(u);
   if(u.k!==2){vehicles.push(u);continue}
@@ -346,7 +363,7 @@ export function individuals(P,s,dt){
   }else u.patient=null;
   const near=vehicles.filter(v=>sq(v.x-u.x,v.z-u.z)<400);
   const threats=foes[u.t].filter(e=>sq(e.x-u.x,e.z-u.z)<(s.battle?84**2:72**2));
-  const danger=alerts[u.t].find(b=>sq(u.x-b.x,u.z-b.z)<44**2);
+  const hazard=alerts[u.t].find(b=>!b.raid&&sq(u.x-b.x,u.z-b.z)<44**2);
   const works=s.sites?.filter(b=>!b.built&&sq(u.x-b.x,u.z-b.z)<400);
   const march=s.rules.pace==='realism'?2.2:3.65;
   coordinate(s,u,now);
@@ -357,6 +374,7 @@ export function individuals(P,s,dt){
    Math.min(33,17+u.people*1.05):s.battle?17:18;
   let sheltered=0,lag=0;
   for(const m of u.men)if(m.hp){
+   const danger=(alerts[u.t].length&&warningFor(alerts[u.t],m,now))||hazard;
    if(now>=m.next||(danger&&m.warn!==danger.id)||(s.battle&&m.cover&&m.cover.epoch!==s.terrainEpoch)){
     m.warn=danger?.id;think(P,s,u,m,threats,danger,now,budget);
     if(s.battle){
@@ -369,7 +387,8 @@ export function individuals(P,s,dt){
       const active=!m.avoid&&!m.work&&!m.runner&&!m.help&&!m.track&&!m.cover?.arrived&&!m.cover?.peek;
       // Crawling has no lateral footwork. If another person blocks a
       // prolonged crawl, stand and let the walking controller sidestep.
-      if(was&&m.stuck>1.15&&(m.relocating||m.cover&&!m.cover.arrived)){
+      const jammed=m.rejoining&&m.stuck>1.55&&m.threat&&u.sup<34&&!m.avoid&&u.stance==='assault';
+      if(was&&m.stuck>1.15&&(m.relocating||m.cover&&!m.cover.arrived||jammed)){
        m.strideUntil=now+1.9;
        if(m.reposition)m.reposition.low=false
       }
@@ -379,7 +398,7 @@ export function individuals(P,s,dt){
        (was||!(m.nextLow>now)||m.pose===2)&&fits(P,m,{x:m.tx,z:m.tz});
       const low=active&&!m.rejoining&&!m.cover&&!m.relocating&&m.speed<.5&&d<1&&(m.threat||u.engage>=0||u.sup>5);
       m.crawling=!!crawl;
-      changePose(m,crawl?2:m.cover?.arrived?(m.cover.hidePose||1):low?1:0,now)
+      changePose(m,m.avoid?.pose?m.avoid.pose:crawl?2:m.cover?.arrived?(m.cover.hidePose||1):low?1:0,now)
      }
     }
    }

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 #prep #campaign13Open {
  display:flex;align-items:center;justify-content:space-between;gap:6px;
  width:100%;height:40px;min-height:40px;flex:none;padding:0 12px;
@@ -86,4 +87,76 @@
 @media (max-height:600px) {
  #prep #campaign13Desk,#modal section:has(>.campaign13Card){padding-block:12px;max-height:95vh;max-height:95dvh}
  .campaign13Card .c13Route {margin-bottom:6px}
+}
+
+.campaign13Card .c15Archive{margin:12px 0 0}
+.campaign13Card .archiveRow15{
+ display:grid;grid-template-columns:5.1em repeat(2,minmax(0,1fr));gap:6px;
+ border-top:1px solid #52604e77;padding:8px 0;align-items:center
+}
+.campaign13Card .archiveRow15>b{color:#ddcca0;font-size:13px;font-weight:500}
+#prep .campaign13Card .archiveRow15 button{
+ min-width:0;padding:7px 8px;margin:0;border:1px solid #74836b;background:#152118;
+ color:#dfebd9;letter-spacing:normal;white-space:normal;font-size:12px;
+ line-height:1.45;display:flex;flex-direction:column;gap:2px;align-items:flex-start
+}
+#prep .campaign13Card .archiveRow15 button:is(:hover,:focus-visible){color:white;border-color:#f0cd80;background:#344932}
+.campaign13Card .archiveRow15 span{font-size:11px;color:#c0cfb9}
+.campaign13Card .archiveRow15 strong{font-size:12px;color:#f5d787}
+.campaign13Card .practiceStats15,.campaign13Card .carry15{
+ background:#121f18ad;border-left:2px solid #a3945b;padding:8px 10px;margin:8px 0;
+ color:#d3e0d0;font-size:12px;font-variant-numeric:tabular-nums
+}
+.campaign13Card .practiceStats15{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 15px}
+.campaign13Card .practiceStats15 strong{grid-column:1/-1;color:#e7ca86}
+.campaign13Card .practiceStats15 span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px}
+@media(max-width:500px){
+ .campaign13Card .archiveRow15{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .campaign13Card .archiveRow15>b{grid-column:1/-1}
+ #prep .campaign13Card .archiveRow15 button{padding:7px 4px}
+}
+@media(max-width:350px){
+ .campaign13Card .archiveRow15,.campaign13Card .practiceStats15{grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* A single local chapter card. No global order or replay controls. */
+.campaign13Card .duty15 {
+ margin:9px 0 8px;padding:8px 12px;
+ border-left:3px solid #bb975e;background:#101d17bf;
+ color:#e0e8dc;font-size:13px;line-height:1.55;
+ font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.campaign13Card .dutyEarned15 {border-color:#91bc89}
+.campaign13Card .dutyTitle15,.campaign13Card .dutyReceipt15 {
+ display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;justify-content:space-between
+}
+.campaign13Card .dutyTitle15 b {font-size:14px;color:#ffe3a8}
+.campaign13Card .dutyEarned15 .dutyTitle15 b {color:#c0ebb4}
+.campaign13Card .dutyTitle15 span {color:#ded8bd;font-size:12px}
+#modal .campaign13Card .duty15 p {color:#dce7d8;font-size:13px;line-height:1.55;margin:4px 0}
+.campaign13Card .duty15 details {margin:3px 0 0;padding:3px 0 0;border:none}
+.campaign13Card .duty15 small,.campaign13Card .archiveRow15>small {
+ display:block;color:#bdcbb6;font-size:12px;line-height:1.5
+}
+.campaign13Card .archiveRow15>small {grid-column:1/-1}
+.campaign13Card .archiveRow15>b span {display:block;color:#e9c27c}
+.campaign13Card .dutyReceipt15 {
+ justify-content:flex-start;font-size:12px;border-top:1px solid #82926b52;
+ margin-top:5px;padding-top:5px;color:#dce7d8
+}
+#modal .campaign13Card .dutyReceipt15 .dutyTime15 {
+ display:inline-flex;width:auto;flex:none;min-height:32px;align-items:center;
+ padding:4px 8px;margin:0;border:1px solid #7d896e;background:#223322;
+ letter-spacing:normal;font:inherit;color:#f1d492;white-space:normal
+}
+#modal .campaign13Card .dutyReceipt15 .dutyTime15:is(:focus-visible,:hover) {
+ border-color:#ffd77b;color:#fff9e5;background:#34492e
+}
+@media(max-width:500px){
+ .campaign13Card .duty15 {padding:7px 9px}
+ .campaign13Card .dutyReceipt15 {gap:3px 7px}
+ #modal .campaign13Card .dutyReceipt15 .dutyTime15 {min-height:36px}
+ .campaign13Card .practiceStats15 {column-gap:8px}
+ .campaign13Card .practiceStats15 span {flex-direction:column}
 }

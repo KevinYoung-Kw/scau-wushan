@@ -1,7 +1,10 @@
-import {divert} from './footTraffic.js';
+// SPDX-License-Identifier: MIT
+import {relieveQueue,turnsIntoColumn} from './vehicleQueue.js';
+import {divert,trafficState,restoreTraffic} from './footTraffic.js';
+import {sightState,restoreSight} from './visibility.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
-import {aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
+import {freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
 // World-space positions in the original Five Hills scene. Four-unit platoons
@@ -190,6 +193,7 @@ export function deployment(P,equipment){
    if(!P.segment(...path.at(-1),...goal,m.r))return false;
    path.push(goal);
   }
+  if(u.k!==2&&cars.frames.get(u)?.following&&turnsIntoColumn(P,u,all,equipment,path[0]))return false;
   u.path.splice(0,skip,...path);
   attempts.set(u.path,tries+1);return true;
  }
@@ -333,6 +337,8 @@ export function deployment(P,equipment){
     if(pass!==null){history.scanned=other.i;history.scanAfter=now+2.5}
     if(pass){u.wait=0;return true}
    }
+   if(traffic.pocket&&freePocket(P,nav,traffic,all,equipment,hull,damage))return true;
+   if(traffic.queue&&relieveQueue(P,nav,traffic,cars.frames,all,equipment,hull,damage))return true;
    if(traffic.column&&u.engage<0&&other.engage>=0&&!u.manualOrder&&P.bounds&&P.route){
     const end=nav.active(u)?.end||u.path.at(-1);
     const pass=dist(point(u),end)>30&&aroundQueue(P,nav,u,all,other,equipment,end,true);
@@ -426,6 +432,19 @@ export function deployment(P,equipment){
    return true
   }
   const blocker=obstructionAt(nx,nz);
+  // A flank can catch a turning follower outside the forward forecast.
+  // Request room from the actual friendly obstruction, without issuing an order.
+  if(!fixed&&traffic?.march&&!reverse&&blocker?.t===u.t&&blocker.k!==2&&blocker.engage>=0&&u.wait>=.45){
+   const head=cars.frames.get(blocker);
+   if(head?.march===traffic.march)nudgeCrossing(P,nav,u,head,all,equipment[blocker.k],hull,damage,overlap)
+  }
+  // Confirm that rotation alone is blocked before requesting room.
+  if(!fixed&&traffic&&!reverse&&blocker?.t===u.t&&blocker.engage>=0&&u.wait>=5&&
+     Math.abs(delta)>.08&&obstructionAt(u.x,u.z)===blocker){
+   const h=cars.frames.get(blocker)?.history;
+   if(h){h.pivotBy=u.i;h.pivotUntil=traffic.now+.1}
+  }
+
   // A thin obstruction can be absent from the clearance grid. Do not
   // push a new turn every second while the same wall blocks all exits.
   if(fixed&&(u.wait||0)>=1.1){
@@ -517,8 +536,11 @@ export function deployment(P,equipment){
  const steering=[attempts,look,retreated,anchor,yielding,pivots,cars.memory,slips];
  function routeState(s){
   const record=nav.routeState(s);
-  record.travel=[];
-  for(const u of s.u)if(u?.path.length&&!u.dead&&!u.out){
+  record.travel=[];record.vehicleQueues=[];
+  record.traffic15=trafficState(s);
+  record.sight15=sightState(s);
+  for(const u of s.u)if(live(u)&&cars.queues.has(u))record.vehicleQueues.push([u,cars.queues.get(u)]);
+  for(const u of s.u)if(live(u)&&(u.path.length||flow.records.has(u)||steering.some(m=>m.has(u.path)))){
    const p=u.path;
    record.travel.push([u,flow.records.get(u),steering.map(m=>m.get(p)),p.filter(x=>reverseEnds.has(x))])
   }
@@ -526,14 +548,17 @@ export function deployment(P,equipment){
  }
  function restoreRoutes(s,record){
   nav.restoreRoutes(s,record);
+  restoreTraffic(s,record?.traffic15);
+  restoreSight(P,s,record?.sight15);
   for(const u of s.u)if(u){
-   flow.records.delete(u);
+   flow.records.delete(u);cars.queues.delete(u);
    for(const map of steering)map.delete(u.path);
    for(const x of u.path)reverseEnds.delete(x)
   }
+  for(const [u,q] of record?.vehicleQueues||[])if(live(u)&&s.u[u.i]===u)cars.queues.set(u,q);
   for(const [u,lane,values,ends] of record?.travel||[]){
    if(!live(u)||s.u[u.i]!==u)continue;
-   if(lane?.path===u.path)flow.records.set(u,lane);
+   if(lane)flow.records.set(u,lane);
    values.forEach((v,i)=>{if(v!==undefined)steering[i].set(u.path,v)});
    for(const p of ends)reverseEnds.add(p)
   }

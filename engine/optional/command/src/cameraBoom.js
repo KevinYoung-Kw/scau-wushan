@@ -5,8 +5,8 @@ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x));
 const range=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
 export function cameraBoom(P){
- let extra=0,reach=1;
- function reset(){extra=0;reach=1}
+ let extra=0,reach=1,linger=0,lastClear=0;
+ function reset(){extra=0;reach=1;linger=lastClear=0}
  // The movement grid includes a clearance margin. A camera pivot in that
  // margin is still outside unless a real wall separates it from the street.
  const offsets=[1,0,-1,0,0,1,0,-1,1,1,-1,1,1,-1,-1,-1,2,0,-2,0,0,2,0,-2];
@@ -18,7 +18,7 @@ export function cameraBoom(P){
   }
   return false
  }
- function solve(at,eye,d,dt,damage,snap=false){
+ function solve(at,eye,d,dt,damage,snap=false,floor=null){
   if(snap)reset();
   if(d>205){reset();return 1}
   const step=clamp(dt,0,.05);
@@ -29,14 +29,57 @@ export function cameraBoom(P){
   // When pulling back towards the map, lift over the facade instead of
   // keeping the eye stuck at street level until the last pixel clears.
   const influence=Math.max(smooth((d-12)/19),smooth((3.8-distance)/2.8));
-  const wanted=direct?influence*clamp(Math.acos(clamp((distance-.86)*Math.cos(pitch)/d,0,1))-pitch,0,1.553-pitch):0;
+  let wanted=direct?influence*clamp(Math.acos(clamp((distance-.86)*Math.cos(pitch)/d,0,1))-pitch,0,1.553-pitch):0;
+  if(d<35&&pitch<1.23){
+   // Check the low silhouette as well. A railing that intercepts the
+   // line to a knee but not to a helmet must not swing the boom through
+   // 70 degrees every time the selected soldier changes posture.
+   const low=floor==null?at.y:Math.min(at.y,floor);
+   const dx=(eye.x-at.x)/Math.cos(pitch),dz=(eye.z-at.z)/Math.cos(pitch);
+   const castAt=(v,y=low)=>P.hit(at.x,y,at.z,at.x+dx*Math.cos(v),y+d*Math.sin(v),at.z+dz*Math.cos(v),damage);
+   const near=low<at.y-.005?castAt(pitch):direct;
+   if(near||direct){
+    // First find a shallow, unobstructed interval. Distinct objects
+    // can overlap on screen, so always check the final optical axis.
+    let lo=pitch,hi=0;
+    for(let n=0;n<4;n++){
+     const v=Math.min(1.445,pitch+.0875*(1<<n));
+     if(!castAt(v)){hi=v;break}
+     lo=v;if(lo>=1.445)break
+    }
+    if(hi){
+     for(let n=0;n<4;n++){
+      const v=(lo+hi)*.5;
+      if(castAt(v))lo=v;else hi=v
+     }
+     const lift=Math.min(1.465,hi+.032)-pitch;
+     if(direct||lift<.53){
+      wanted=lift*(1-smooth((d-26)/9))+wanted*smooth((d-26)/9);
+      if(wanted>=lastClear||linger<=0){lastClear=wanted;linger=.24}
+     }
+    }
+   }
+  }
+  if(linger>0){
+   linger-=step;
+   wanted=Math.max(wanted,lastClear*(1-smooth((d-26)/9)))
+  }
   extra=snap?wanted:extra+(wanted-extra)*(1-Math.exp(-step*(wanted>extra?11:5.5)));
   if(extra<.0001)extra=0;
   let block=direct;
   if(extra){
    const angle=Math.min(1.553,pitch+extra),q=Math.cos(angle)/Math.max(.0001,Math.cos(pitch));
    eye.x=at.x+(eye.x-at.x)*q;eye.z=at.z+(eye.z-at.z)*q;eye.y=at.y+Math.sin(angle)*d;
-   block=cast()
+   block=cast();
+   if(block&&extra<wanted&&d<26&&wanted<.78){
+    // Walking into a low rail used to collapse a nine metre follow
+    // shot to half a metre, and only then start lifting the camera.
+    const upper=Math.min(1.5,pitch+wanted),delta=Math.cos(upper)/Math.cos(angle);
+    const peek={x:at.x+(eye.x-at.x)*delta,y:at.y+Math.sin(upper)*d,z:at.z+(eye.z-at.z)*delta};
+    if(!P.hit(at.x,at.y,at.z,peek.x,peek.y,peek.z,damage)){
+     extra=upper-pitch;eye.x=peek.x;eye.y=peek.y;eye.z=peek.z;block=null
+    }
+   }
   }
   // The previous proportional minimum put the lens through a nearby wall
   // at long focal distances. Use a world-space margin, even at full zoom.

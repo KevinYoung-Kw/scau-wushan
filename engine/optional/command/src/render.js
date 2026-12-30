@@ -1,3 +1,4 @@
+import {fieldPlate} from './fieldPlate.js';
 import {cameraBoom} from './cameraBoom.js';
 import {advance,fieldPitch,fieldFov,shiftPivot,smooth,createCameraMove,followTurn} from './zoom.js';
 import {boundsFor} from './battlefield.js';
@@ -15,7 +16,7 @@ import * as T from 'three'
 import {makeFX} from './vfx.js'
 import {makeDemolition} from './demolition.js'
 import {dressRoads} from './roads.js'
-import {photographic} from './optics.js'
+import {photographic,shotDistrict} from './optics.js'
 import {fieldSky} from './fieldSky.js'
 import {visualGround} from './visualGround.js'
 import {makeUnit,releaseUnitAssets} from './units.js'
@@ -58,7 +59,7 @@ export function createField(view,P,{session,horizon}={}){
   pos.setY(i,P.height(x,z)-2.25);
   uv.setXY(i,(x+1600)/3200,1-(z+1152)/1984)
  }
- const image=new T.TextureLoader().load(assetURL('radar.webp'));
+ const image=new T.TextureLoader().load(assetURL('radar.webp'),t=>{t.image=fieldPlate(t.image)});
  image.colorSpace=T.SRGBColorSpace;
  const base=new T.Mesh(relief,new T.MeshBasicMaterial({map:image,color:0xb6c5b7,toneMapped:false}));
  base.name='Wushan / distant terrain';base.renderOrder=15;base.visible=false;sc.add(base);
@@ -79,8 +80,9 @@ export function createField(view,P,{session,horizon}={}){
    entry.frame=frame;
    return entry.members;
  }
- const timber=fallingTrees(view,P),grove=createGrove(view,P),quality=photographic(view),weather=fieldSky(view.sky,view.finish?.finish?.material),
-   roads=dressRoads(view,P), damage=makeDemolition(view,P),fx=makeFX(view,P);
+ const stageShot=shotDistrict(view.landscape?.models);
+ const timber=fallingTrees(view,P),grove=createGrove(view,P),quality=photographic(view),weather=fieldSky(view.sky,view.finish?.finish?.material,view,P),
+   roads=dressRoads(view,P), damage=makeDemolition(view,P),fx=makeFX(view,P,ground);
  let campus=null;
  const zones=Array.from({length:9},()=>{
   let positions=[];
@@ -107,7 +109,8 @@ export function createField(view,P,{session,horizon}={}){
    o.position.y+=.009+clamp((front+rear)*.5-y,-.078,.108);
    // The footprint stays tangent to the road while the sprung mass moves.
    const q=suspension(obj,u,clock,o.rotation.x,o.rotation.z,damped);
-   obj.update(dt,u.v,gun,u.flash/.16,clock,distance,q,ground.height)
+   obj.update(dt,u.v,gun,u.flash/.16,clock,distance,q,ground.height);
+   fx.muzzle(u,obj.muzzle)
  }
  let framing=0,banking=0,lookDown=0,shake=0,lastBlast=0,watched=null,watchHeight=1.45;
  function draw(game,dt){
@@ -158,7 +161,7 @@ export function createField(view,P,{session,horizon}={}){
   if(!flying&&selected&&!plane&&rig.follow>=0){
    const subject=watched||selected;
    rig.x=subject.x;rig.z=subject.z;
-   if(rig.tracking)rig.angle+=followTurn(orbit,diff(subject.yaw+.49,rig.angle),rig.d,dt);
+   if(rig.tracking)rig.angle+=followTurn(orbit,diff(game.observer15?.angle??subject.yaw+.49,rig.angle),rig.d,dt);
    else orbit.rate=0
   }else orbit.rate=0;
 
@@ -180,19 +183,22 @@ export function createField(view,P,{session,horizon}={}){
   let pitch=clamp(rig.tilt+lift,.115,1.545);
   if(framing>0)pitch+=(lookDown-pitch)*framing;
   if(fall)pitch+=Math.min(1,fall.q*3)*(.71+.19*fall.q-pitch);
-  const level=ground.height(x,z),fresh=reset||floorY==null||!flying&&(followed!==rig.follow||changeWatch);
+  // Losing a followed prone figure must not instantly raise the eye by
+  // a metre. Preserve the last public framing until the crane lifts.
+  const detached=game.observer15?.lost;
+  const level=ground.height(x,z),fresh=reset||floorY==null||!flying&&!detached&&(followed!==rig.follow||changeWatch);
   if(fresh||fall||plane||Math.abs(level-floorY)>20)floorY=level;
   else floorY+=(level-floorY)*(1-Math.exp(-dt*18));
   if(fresh)boom=1;
   followed=rig.follow;
-  const height=selected?.k!==2?1.45:watched?.pose===4?.43:watched?.pose===3?.86:watched?.pose===2?.95:1.1;
+  const height=detached&&d<30?watchHeight:selected?.k!==2?1.45:watched?.pose===4?.43:watched?.pose===3?.86:watched?.pose===2?.95:1.1;
   watchHeight=fresh?height:watchHeight+(height-watchHeight)*(1-Math.exp(-dt*8));
   let h=fall?fall.y:plane?plane.y+(plane.k===2?1.08:1.86):floorY+watchHeight,target=new V(x,h,z);
   let eye=new V(-Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),-Math.cos(angle)*Math.cos(pitch)).multiplyScalar(d).add(target);
   // A free close-up of a squad deserves the same protection as a follow.
   // Keep the unrestricted overview when the pivot itself is inside a roof.
   if(!plane&&!lab&&(selected&&!flying||d<=205&&lens.outside(target,s.damage))){
-   boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens)
+   boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens,watched?floorY+.41:null)
   }else{lens.reset();boom=1}
   resetLens=false;
   eye.y=Math.max(ground.height(eye.x,eye.z)+.8,eye.y);
@@ -212,7 +218,8 @@ export function createField(view,P,{session,horizon}={}){
   }else shake=0;
   const aspect=innerWidth/innerHeight,fov=fieldFov(d,aspect);
   view.frameFrom({eye:eye.toArray(),target:aim.toArray(),fov});
-  const forward=all&&d>=450?s.u[game.selected?.[0]]:null;
+  quality.subject(d);
+  const forward=all&&d>=450?(game.observer15&&selected?selected:s.u[game.selected?.[0]]):null;
   // Widen the host's existing foliage cutaway with the lens distance.
   // Only the camera-to-subject cone is affected. Keep cover behind the
   // subject, shadow maps, gameplay visibility and collision untouched.
@@ -221,7 +228,7 @@ export function createField(view,P,{session,horizon}={}){
   if(plane)view.commandFocus=[x,P.height(x,z),z,0];
   drops.draw(s,plane);
   aircraft.draw(lab?null:[...(s.air||[]),...(s.sky||[])],s.time,eye,game.quality);
-  crowd.draw(s,eye,dt,reset,game.quality==='low',shown,aim,{fov,aspect,far:cam.far});
+  crowd.draw(s,eye,dt,reset,game.quality==='low',shown,aim,{fov,aspect,far:cam.far,muzzle:fx.muzzle,team:game.team,lab:game.lab});
   for(let u of s.u){
    if((u.people!=null&&u.k===2)||!shown(u,lab))continue;
    const group=actors(u,size),sin=Math.sin(u.yaw),cos=Math.cos(u.yaw);
@@ -267,10 +274,10 @@ export function createField(view,P,{session,horizon}={}){
   ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);
   let e=ray.ray.origin,p=ray.ray.at(Math.max(600,cam.far*1.8),new V());return P.hit(e.x,e.y,e.z,p.x,p.y,p.z,damage)
  }
- function glide(x,z,d,angle=0,pitch=.45,follow=-1){
+ function glide(x,z,d,angle=0,pitch=.45,follow=-1,seconds=0){
    if(rig.flight>=0)return go(x,z,d,angle,pitch,follow);
    stopZoom();
-   move.start(x,z,d,angle,pitch,follow);
+   move.start(x,z,d,angle,pitch,follow,seconds);
    view.landscape.prepareArrival([x,P.height(x,z),z])?.catch(()=>{})
  }
  function go(x,z,d,angle=0,pitch=.45,follow=-1){
@@ -282,7 +289,7 @@ export function createField(view,P,{session,horizon}={}){
  let disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;
-  ground.dispose();crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
+  stageShot();ground.dispose();crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
   const trash=new Set();
   for(const pool of pools)for(const entry of pool)if(entry){
    entry.group.removeFromParent();
@@ -303,5 +310,5 @@ export function createField(view,P,{session,horizon}={}){
   if(saved.focus===undefined)delete view.commandFocus;else view.commandFocus=saved.focus;
   cam.far=saved.far;cam.fov=saved.fov;cam.updateProjectionMatrix();
  }
- return {rig,groundHeight:ground.height,prepareInfantry:crowd.prepare,lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,glide,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats}
+ return {rig,stageShot,groundHeight:ground.height,prepareInfantry:crowd.prepare,get travelling(){return move.active},lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,glide,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats,effects:fx.stats}
 }

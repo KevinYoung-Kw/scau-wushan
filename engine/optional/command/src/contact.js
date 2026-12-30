@@ -80,6 +80,8 @@ export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
  if(changed){
   m.foe=v.i;m.victim=q.j;m.life=v.cycles||0;m.steadyAt=now+.24+.045*(m.id%5);
  }
+ // The marker can lose its view one update before individual contact ends.
+ if(s.battle&&u.mode==='push'&&u.path.length&&d<12**2)u.closeUntil=now+2;
  u.contactAt=now+1;m.focusUntil=now+.95;m.aiming=true;m.look=Math.atan2(q.x-m.x,q.z-m.z);m.lookUntil=now+.85;
  if(d<36**2&&u.mode==='push')u.brakeUntil=now+.68;
  if(!m.cover&&m.shiftUntil>now&&m.shiftTo&&
@@ -147,4 +149,19 @@ export function waitForSpace(s,u,pass){
  }
  u.queueStart=u.waitLine=0;
  return false
+}
+
+// A squad can reach a bend across the lane from a contact. Its route
+// marker has a view before its members do. Let a supported group pass
+// the bend when the existing leg runs beside, not into, that contact.
+export function passContact(s,u,e){
+ if(!s.battle||!u.men||!u.path.length||u.mode!=='push'||u.stance!=='assault'||u.sup>=36||
+    u.people<4||u.lock>=0||u.safe||u.aa||u.infil||u.jobSite||u.waitLine>s.time||
+    s.tasks?.[u.i]?.duty!=='入点')return false;
+ const dx=e.x-u.x,dz=e.z-u.z,D=dx*dx+dz*dz;
+ if(D>22**2||D<14**2)return false;
+ const b=u.bound,covered=b?.go&&s.time-b.start>1.4;
+ if(!covered&&!(u.contactAt<s.time-1.25))return false;
+ const [x,z]=u.path[0],ax=x-u.x,az=z-u.z,v=ax*ax+az*az;
+ return v>.01&&(ax*dz-az*dx)**2>=12**2*v
 }

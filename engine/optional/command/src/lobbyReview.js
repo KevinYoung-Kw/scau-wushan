@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: MIT
+import {deadlineLine,ticketLine} from './frontStatus13.js';
+import {debrief} from './reviewBrief15.js';
+import {reviewTime as fmt} from './review15.js';
 import {LETTERS,isCampus} from './battlefield.js';
 import {stages,stepName} from './breakthrough.js';
 import {chapters,expanded,headcount,measure} from './organization.js';
@@ -7,20 +11,20 @@ import './lobbyReview.css';
 
 const teams=['蓝方','红方'];
 const safe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
 const real=r=>isCampus(r)&&r.mode==='control'&&r.exercise==='real';
 const held=(s,t)=>s.zones.filter(z=>z.team===t&&!z.contest&&!(z.closed>s.time)).length;
+const points=x=>Math.round(x*1000)/1000;
 const doctrine=(s,t)=>DOCTRINES[validDoctrine(s.doctrines?.[t])].name;
 const stat=(label,value)=>`<div><span>${label}</span><strong>${value}</strong></div>`;
 const mode=r=>r.chapter!=null?chapters[r.chapter]?.name:r.operation==='siege'?'分区攻防':r.mode==='rotate'?'轮换焦点':r.mode==='eliminate'?'全歼演习':isCampus(r)?'全图占点':'宁荫湖争夺';
 
 function stateLine(s,t){
  const r=s.rules,b=s.battle,men=measure(s.u.filter(u=>u.t===t));
- if(b)return stat('推进至',stepName[b.phase])+stat('蓝方稳固',s.zones.filter(z=>z.secured).length+' / '+s.zones.length)+stat('剩余兵力票',b.tickets??'—');
+ if(b)return stat('终局区段',stepName[b.phase])+stat('蓝方稳固',s.zones.filter(z=>z.secured).length+' / '+s.zones.length)+stat('蓝方余票',b.tickets??'—');
  const us=expanded(r)?stat('我方在场',men.men+' 人'):stat('我方在场',men.groups+' 队');
  if(r.mode==='eliminate')return stat('我方击退',s.kills[t])+stat('敌方击退',s.kills[1-t])+us;
  if(real(r))return stat('我方稳控',held(s,t)+' / '+s.zones.length)+stat('对方稳控',held(s,1-t)+' / '+s.zones.length)+us;
- return stat('我方积分',Math.round(s.score[t]))+stat('对方积分',Math.round(s.score[1-t]))+us
+ return stat('我方积分',points(s.score[t]))+stat('对方积分',points(s.score[1-t]))+us
 }
 
 function sectorStrip(s){
@@ -41,20 +45,21 @@ function comparison(s,t){
  };
  const pair=(name,key)=>row(name,a[key]??0,b[key]??0);
  return `<div class="compare"><div class="versus"><b>${teams[t]} · ${doctrine(s,t)}</b><span>战果对比</span><b>${teams[foe]} · ${doctrine(s,foe)}</b></div>
-  ${row(real(s.rules)?'参考积分':'积分',Math.round(s.score[t]),Math.round(s.score[foe]),true)}
+  ${s.battle?row('退场分队',a.losses,b.losses,true):real(s.rules)?row('终局稳控',held(s,t),held(s,foe),true):row('积分',points(s.score[t]),points(s.score[foe]),true)}
   ${row('击退分队',s.kills[t],s.kills[foe])}${pair('夺控次数','captures')}${pair('侦察上报','reports')}${pair('地面射击','shots')}
   ${isCampus(s.rules)?pair('航空投放','drops')+pair('击落直升机','airKills')+pair('防空拦截','intercepts'):''}
  </div>`
 }
 
 function trendChart(s){
- const history=s.history;if(!history||history.length<2)return '';
+ if(!s.history||s.history.length<2)return '';
+ const history=s.history.slice();history[history.length-1]={...history.at(-1),t:s.time};
  // Siege waves can last longer than the retained rolling history.
  const first=history[0].t,last=history.at(-1).t,span=Math.max(1,last-first);
  const active=!!s.battle&&history.every(p=>Number.isFinite(p.u0)&&Number.isFinite(p.u1)),base=active?'u':'s';
  const peak=Math.max(1,...history.map(p=>Math.max(p[base+0],p[base+1])));
  const line=t=>history.map(p=>(4+(p.t-first)/span*352).toFixed(1)+','+(76-70*p[base+t]/peak).toFixed(1)).join(' ');
- const label=active?'在场分队变化':'积分趋势';
+ const label='留存采样 · '+(active?'在场分队':'积分');
  return `<figure class="chartBox"><figcaption>${label}<span><b class="blue">蓝方</b> <b class="red">红方</b></span></figcaption>
   <div><span>${peak}</span><svg viewBox="0 0 360 82" preserveAspectRatio="none" role="img" aria-label="${label}，从 ${fmt(first)} 至 ${fmt(last)}">
   <path d="M4 6H356 M4 41H356 M4 76H356" stroke="#d0dcc43b" stroke-dasharray="4 4"/>
@@ -68,7 +73,7 @@ function observations(s,t){
  if(s.battle){
   const left=stages[s.battle.phase].filter(i=>!s.zones[i].secured);
   const text=left.length?left.map(i=>LETTERS[i]).join('、')+' 尚未稳固。':'已突破全部五区。';
-  add('进度',stepName[s.battle.phase]+' · '+text+' 蓝方累计消耗 '+(s.battle.spent??0)+' 票。')
+  add('进度',stepName[s.battle.phase]+' · '+text+' 蓝方累计损失 '+(s.battle.spent??'—')+' 人。')
  }else if(real(r)){
   const intact=Math.round(count.men*100/Math.max(1,headcount(r)));
   const clock=s.wg?.holdClock?.[t]??0;
@@ -96,15 +101,9 @@ function leaders(s){
  }).join('')}</div></div>`
 }
 
-function timeline(s,t){
- const commands=Array.isArray(s.commandLog?.[0])?s.commandLog[t]:s.commandLog;
- const lines=[...s.timeline,...(commands||[]).map(e=>({...e,mine:true}))].sort((a,b)=>a.at-b.at);
- if(!lines.length)return '';
- return `<details class="logFold"><summary>演习记录 <span>${lines.length} 条</span></summary>
- <div class="milestones" tabindex="0">${lines.map(e=>`<p><time>${fmt(e.at)}</time><span>${e.mine?'我方 · ':''}${safe(e.text)}</span></p>`).join('')}</div></details>`
-}
-
-export function report(s,t){
+export function report(s,t,options){
+ const review=debrief(s,t,options),ids=s.battle?stages[s.battle.phase]||[]:[];
+ const deadline=s.battle?deadlineLine(s,ids)||ticketLine(s,ids,t):'';
  const result=s.win===2?'演习战平':s.win===t?'演习获胜':'演习失利';
  const role=s.battle?t?'防守':'进攻':'指挥员';
  return `<div class="review" data-team="${t}">
@@ -112,8 +111,9 @@ export function report(s,t){
    <h2>${result}</h2><p>${safe(s.reason)}</p></div>
    <div class="reviewSummary">${stateLine(s,t)}</div>
   </header>
-  ${sectorStrip(s)}
-  <div class="reviewBody">${comparison(s,t)}<div class="insights">${trendChart(s)}${observations(s,t)}${leaders(s)}</div></div>
-  ${timeline(s,t)}
+  ${options?.fork||''}${sectorStrip(s)}${deadline?'<p class="sectorEnd15">'+safe(deadline)+'</p>':''}${review.focus}
+  ${s.battle?review.chart+review.ledger:''}
+  <div class="reviewBody">${comparison(s,t)}<div class="insights">${s.battle&&review.chart?'':review.chart||trendChart(s)}${observations(s,t)}${leaders(s)}</div></div>
+  ${review.logs}
  </div>`
 }

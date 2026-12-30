@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT */
+.review .sectorEnd15{display:block;margin:7px 0 0;padding:8px 12px;border-left:2px solid #eaca84;background:#c49c3e14;color:#f3d999;font-size:13px;line-height:1.55}
 /* Only the initial briefing and post-match report change the overlay's priority. */
 #modal:has(>section>:is(.review,#siegeGo,#storyGo,.campaign13Card)){
  z-index:180;background:#050f0b9e;
@@ -141,3 +143,103 @@
  #modal .review .chartBox svg{height:62px}
  #modal .review .mvpBox{margin-top:10px}
 }
+
+/* R15 debrief. All rules are scoped to an existing review, including
+   those nested in the campaign card. Keep the game's action row visible. */
+#modal .review{font-variant-numeric:tabular-nums;overscroll-behavior:contain}
+#modal .review time{white-space:nowrap}
+#modal .review :is(.trend15,.ledger15,.focus15){margin:13px 0 0}
+#modal .review .focus15{
+ display:flex;align-items:center;justify-content:space-between;gap:8px 16px;
+ border-left:3px solid var(--brass);background:linear-gradient(100deg,#655c323f,#0c181376);
+ padding:10px 12px
+}
+#modal .review .focus15>div:first-child{flex:auto;min-width:0}
+#modal .review .focus15 h3{font-size:15px;margin:0 0 3px;letter-spacing:.025em}
+#modal .review .focus15 p{font-size:12px;color:#e5ebde}
+#modal .review .meter15{height:5px;position:relative;background:#101b13;margin:8px 0;max-width:530px}
+#modal .review .meter15::before{content:"";display:block;width:var(--peak);height:100%;background:var(--blue)}
+#modal .review .meter15::after{content:"";position:absolute;left:clamp(0px,var(--end),100% - 2px);top:-2px;height:9px;width:2px;background:#fff0bf;box-shadow:0 0 0 1px #48370d}
+#modal .review :is(.focusActions15,.rowOps15,.burst15,.ledgerHead15){
+ display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap
+}
+#modal .review .focusActions15{flex-shrink:0}
+#modal .review .focusActions15:empty{display:none}
+#modal .review button:is([data-review-at],[data-review-retry]){
+ border:1px solid #c7b37670;background:#182820;color:#f2daa4;line-height:1.3;
+ min-height:34px;min-width:0;border-radius:1px;margin:0;font-size:12px;
+ letter-spacing:normal;font-weight:500;padding:5px 9px
+}
+#modal .review button[data-review-retry]{color:#fff4da;background:#88342a;border-color:#cb9363}
+#modal .review button:is([data-review-at],[data-review-retry]):is(:hover,:focus-visible){
+ color:white;border-color:#f6d889;background:#56502d
+}
+#modal .review .trend15 figcaption{flex-wrap:wrap;gap:2px 8px}
+#modal .review .trend15 figcaption span{color:#d7e6d1;font-size:12px;letter-spacing:normal}
+#modal .review .trend15 svg{min-width:0;min-height:64px;background:#0c19135c}
+#modal .review .trend15 footer{align-items:center;flex-wrap:wrap}
+#modal .review .trend15 footer span{font:11px "Microsoft YaHei UI",sans-serif}
+#modal .review .ledgerHead15{justify-content:space-between;color:#bbcfb7;font-size:12px;margin-bottom:5px}
+#modal .review .ledgerHead15 h3{margin:0}
+#modal .review :is(.ledgerCols15,.sector15>summary){
+ display:grid;grid-template-columns:minmax(52px,1fr) minmax(72px,1.4fr) repeat(3,minmax(32px,1fr));
+ align-items:center;min-height:33px;gap:3px;text-align:right;padding:2px 10px 2px 6px;
+ font-size:13px;letter-spacing:normal
+}
+#modal .review .ledgerCols15{min-height:24px;color:#b6cbb6;font-size:12px}
+#modal .review .ledgerCols15 span:first-child,#modal .review .sector15 b{text-align:left}
+#modal .review .sector15{border:0;margin:0;padding:0;border-top:1px solid var(--line13);background:#0d19146b}
+#modal .review .sector15>summary{cursor:pointer;list-style:none}
+#modal .review .sector15>summary::-webkit-details-marker{display:none}
+#modal .review .sector15>summary:is(:hover,:focus-visible),#modal .review .sector15[open]>summary{background:#fbe38810}
+#modal .review .sector15 b::before{content:"＋";font-size:11px;color:var(--brass);margin-right:3px}
+#modal .review .sector15[open] b::before{content:"−"}
+#modal .review .sector15>summary span:nth-child(4){color:#b3dfb4}
+#modal .review .sector15 strong{color:var(--blue)}
+#modal .review .sector15>div{padding:6px 12px 11px}
+#modal .review .rowOps15{margin-top:7px;color:var(--brass)}
+#modal .review .burst15{margin-top:8px;justify-content:space-between}
+#modal .review .burst15 b{font-weight:600;color:var(--brass)}
+#modal .review .ledger15 p{font-size:12px}
+#modal .review .milestones p{align-items:center}
+#modal .review .milestones p>span{overflow-wrap:anywhere;min-width:0}
+#modal .review .milestones button[data-review-at]{min-height:29px;padding:4px 9px;flex:none}
+#modal .review .milestones button time{color:inherit}
+#modal .review .compare .result strong{font-size:clamp(18px,3.2cqi,27px)}
+
+@container(max-width:700px){
+ #modal .review .focus15{align-items:stretch;flex-direction:column}
+ #modal .review .focusActions15>*{flex:1 1 auto}
+ #modal .review .focusActions15 button{min-height:39px}
+ #modal .review .sector15>summary{min-height:40px}
+ #modal .review .rowOps15 button[data-review-at],#modal .review .milestones button[data-review-at]{min-height:36px}
+}
+@container(max-width:425px){
+ #modal .review .focus15{padding:8px 9px}
+ #modal .review .focus15 h3{font-size:14px}
+ #modal .review .trend15 footer span{display:none}
+ #modal .review :is(.ledgerCols15,.sector15>summary){font-size:12px;padding-inline:3px;gap:1px}
+ #modal .review .ledgerHead15{gap:1px 6px}
+ #modal .review .milestones p{gap:8px;padding-inline:1px}
+ #modal .review .milestones button[data-review-at]{padding-inline:5px}
+}
+@media(max-width:390px){
+ #modal section:has(>.review){padding-inline:10px}
+ #modal section:has(>.review)>button{padding-inline:3px}
+}
+@media(max-height:480px){
+ #modal section:has(>.review){max-height:97dvh;padding-block:8px}
+ #modal section:has(>.review)>button{min-height:34px}
+ #modal section:has(>.review)>.r9dispatch{max-height:21dvh;overflow:auto}
+}
+
+#modal .review .curves15{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#modal .review .curves15 .trend15 footer span{font-size:11px}
+@container(max-width:680px){
+ #modal .review .curves15{grid-template-columns:minmax(0,1fr);gap:0}
+}
+
+#modal .review button[data-review-at]:has(small){flex-wrap:wrap;line-height:1.25;gap:2px 6px}
+#modal .review button[data-review-at] small{font-size:11px;color:#baC8b9}
+
+#modal .review p.reviewHint15{margin:0 0 6px;font-size:12px;color:#c0d1c0}

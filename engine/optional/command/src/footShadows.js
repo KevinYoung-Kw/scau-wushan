@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import * as T from 'three';
 // The cast shadow has only a few texels under a boot. A second, much
 // shorter penumbra follows the supporting sole. The whole crowd shares a
@@ -38,16 +39,17 @@ export function footShadows(scene,P){
  }
  function add(p,actor){
   if(n>=capacity||p.d>=61)return;
-  const {x,y,z}=p,yaw=actor?p.heading:p.yaw,fade=Math.min(1,(61-p.d)/16);
+  const {x,y,z}=p,yaw=actor?actor.feet.yaw:p.yaw,fade=Math.min(1,(61-p.d)/16);
   const prone=actor?actor.prone:+(p.pose===4),knee=actor?actor.knee:+(p.pose===3);
   sn=Math.sin(yaw);cs=Math.cos(yaw);
-  grade=P.height(x+sn*.5,z+cs*.5)-P.height(x-sn*.5,z-cs*.5);
-  side=P.height(x+cs*.5,z-sn*.5)-P.height(x-cs*.5,z+sn*.5);
+  // Reuse the rig's support plane, including its lateral slope.
+  grade=actor?actor.feet.grade:P.height(x+sn*.5,z+cs*.5)-P.height(x-sn*.5,z-cs*.5);
+  side=actor?actor.feet.cross:P.height(x+cs*.5,z-sn*.5)-P.height(x-cs*.5,z+sn*.5);
   patch(x,y,z,1.06+.42*prone,1.26+1.42*prone+.39*knee,(.41+.09*prone+.067*knee)*fade);
   if(!actor||p.d>26)return;
   const strength=Math.min(1,(26-p.d)/7);
   for(const f of actor.feet){
-   const toe=.048+.094*prone;
+   const toe=f.contact;
    patch(f.wx+sn*toe,f.y+grade*toe,f.wz+cs*toe,.385,.635-.23*prone,.68*f.weight*strength)
   }
   if(prone>.1)patch(x+sn*.43,y+grade*.43,z+cs*.43,1.05,.78,.35*prone*strength)

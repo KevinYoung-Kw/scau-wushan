@@ -69,37 +69,63 @@ export function postRoom(P,x,z){
  for(const [dx,dz] of spokes)if(P.segment(x,z,x+dx,z+dz,.4))n++;
  return n
 }
+const grid=()=>({layers:[new Map(),new Map()],rows:[],due:0,used:0});
+function insert(f,i,t,x,z){
+ const layer=f.layers[t];
+ const X=Math.round(x/6),Z=Math.round(z/6),k=X*4096+Z;
+ const dx=x-X*6,dz=z-Z*6;
+ for(const offset of offsets){
+  const r=d2(dx-offset[1]*6,dz-offset[2]*6);
+  if(r>=12*12)continue;
+  const id=k+offset[0];
+  let v=layer.get(id);
+  if(!v){
+   v=f.rows[f.used]||(f.rows[f.used]={n:0,size:0,owners:[]});f.used++;
+   v.n=v.size=0;layer.set(id,v)
+  }
+  const w=r<64?1:.46;
+  // Members of one file are consecutive. Append its contribution once
+  // per cell and reuse the short rows on the next occupancy refresh.
+  const list=v.owners;v.n+=w;
+  if(v.size&&list[v.size-2]===i)list[v.size-1]+=w;
+  else{list[v.size++]=i;list[v.size++]=w}
+ }
+}
+// A route reads the last occupancy sample, not necessarily this tick's
+// positions. Preserve the exact ordering and coordinates, not the expanded
+// density layers or their navigation caches.
+export function trafficState(s){
+ const f=maps.get(s);
+ if(f)return {due:f.due,people:f.people.slice(0,f.length)}
+}
+export function restoreTraffic(s,saved){
+ maps.delete(s);
+ if(!saved)return;
+ const {people,due}=saved,f=grid();
+ f.people=people;f.length=people.length;f.due=due;
+ for(let k=0;k<people.length;k+=3)insert(f,Math.floor(people[k]/2),people[k]%2,people[k+1],people[k+2]);
+ maps.set(s,f)
+}
 function cells(s){
  let f=maps.get(s);
- if(!f)maps.set(s,f={layers:[new Map(),new Map()],rows:[],due:0});
+ if(!f)maps.set(s,f=grid());
  if(s.time<f.due)return f.layers;
  f.due=s.time+.48;
  for(const layer of f.layers)layer.clear();
- let used=0;
+ f.used=0;f.length=0;
  for(const u of s.u){
   if(u.dead||u.out||!u.men)continue;
-  const layer=f.layers[u.t];
   for(const p of u.men)if(p.hp){
-   const X=Math.round(p.x/6),Z=Math.round(p.z/6),k=X*4096+Z;
-   const dx=p.x-X*6,dz=p.z-Z*6;
-   for(const offset of offsets){
-    const r=d2(dx-offset[1]*6,dz-offset[2]*6);
-    if(r>=12*12)continue;
-    const id=k+offset[0];
-    let v=layer.get(id);
-    if(!v){
-     v=f.rows[used]||(f.rows[used]={n:0,size:0,owners:[]});used++;
-     v.n=v.size=0;layer.set(id,v)
-    }
-    const w=r<64?1:.46;
-    // Members of one file are consecutive. Append its contribution once
-    // per cell and reuse the short rows on the next occupancy refresh.
-    const list=v.owners;v.n+=w;
-    if(v.size&&list[v.size-2]===u.i)list[v.size-1]+=w;
-    else{list[v.size++]=u.i;list[v.size++]=w}
+   if(!f.people||f.length+3>f.people.length){
+    const more=new Float64Array(Math.max(384,f.length*2));
+    if(f.people)more.set(f.people);
+    f.people=more
    }
+   f.people[f.length++]=2*u.i+u.t;f.people[f.length++]=p.x;f.people[f.length++]=p.z;
+   insert(f,u.i,u.t,p.x,p.z)
   }
  }
+ f.people??=new Float64Array();
  return f.layers
 }
 function others(cell,id){
@@ -211,9 +237,10 @@ export function sideLane(P,nav,s,u,row,records){
  u.passUntil=s.time+4;u.reroutedAt=s.time;u.wait=u.waitLine=u.queueStart=0;
  u.detours=(u.detours||0)+1;return true
 }
-export function footCost(s,u,P,trailKey,trailHeat){
+export function footCost(s,u,P,trailKey,trailHeat,resume=false){
  if(!s.battle||u.k!==2)return null;
- const map=cells(s)[u.t];
+ // Rebinding an existing search must not trigger a new occupancy sample.
+ const map=(resume&&maps.get(s)?.layers||cells(s))[u.t];
  // Prefer approaches with room for more than a single file. A constricted
  // crossing remains usable if it is the only way to the destination.
  const penalty=(n,tight)=>Math.min(46,Math.max(0,n-2)*3.4)+(tight?7:0);
@@ -256,6 +283,30 @@ function ahead(u,map,end){
  }
  return site
 }
+// Reject a proposed detour when a nearby friendly file is about to
+// traverse the very same edge in reverse. Keep the current route and
+// the normal retry interval. Neither file has to stop for this check.
+function reverseEntry(s,u,path){
+ for(const v of s.u){
+  if(v===u||v.t!==u.t||v.dead||v.out||v.hidden||!v.men||v.infil||v.jobSite||
+     !v.path?.length||d2(v.x-u.x,v.z-u.z)>40**2)continue;
+  let left=18,last=[u.x,u.z];
+  for(let i=0;i+1<path.length;i++){
+   const a=path[i],b=path[i+1];
+   left-=length(last,a);if(left<0)break;
+   last=a;
+   if(length(a,b)<1)continue;
+   let other=18,prev=[v.x,v.z];
+   for(let j=0;j+1<v.path.length;j++){
+    const c=v.path[j],d=v.path[j+1];
+    other-=length(prev,c);if(other<0)break;
+    if(d2(a[0]-d[0],a[1]-d[1])<.01**2&&d2(b[0]-c[0],b[1]-c[1])<.01**2)return true;
+    prev=c
+   }
+  }
+ }
+ return false
+}
 export function divert(P,nav,s,u,lane){
  if(lane?.side?.until>s.time&&lane.path===u.path)return;
  // Do not redirect a file already inside the link or a group pulling off
@@ -296,7 +347,7 @@ export function divert(P,nav,s,u,lane){
    if(d2(last[0]+(p[0]-last[0])*f-site.x,last[1]+(p[1]-last[1])*f-site.z)<r*r)return false;
    last=p
   }
-  return true
+  return !reverseEntry(s,u,path)
  };
  const resume=u.gridArc?.end===end&&u.gridArc.until>=s.time;
  let route=resume?null:P.footRoute?.(...start,...goal,.4,{heat});

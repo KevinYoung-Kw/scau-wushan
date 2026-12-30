@@ -45,6 +45,17 @@ export function perspective(s,team){
   if(!own)return row;
   if(a.occupying){row.occupying=a.occupying;row.claimZone=a.claimZone}
   if(a.manualOrder)row.manualOrder=true;
+  if(!dead&&(a.march15||a.paused15)){
+   row.orders15=(a.march15||a.paused15).map(p=>({...p}));
+   if(a.paused15)row.paused15=true;
+   if(a.serial15)row.serial15=a.serial15;
+   if(a.blocked15)row.blocked15=true
+  }
+  if(dead&&!out&&a.later15){
+   row.orders15=a.later15.steps.map(p=>({...p}));row.later15=true;
+   row.serial15=a.later15.serial;
+   if(a.later15.paused)row.paused15=true
+  }
   if(a.heldBack)row.heldBack=true;
   if(a.entry)row.entry=a.entry;
   if(a.jobSite)row.jobSite=a.jobSite;

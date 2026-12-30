@@ -31,8 +31,8 @@ export function sectorGate(t,p){
 }
 export function entryPoint(r,slot,t,p){
  const wing=4*r.brigades,local=slot%wing;
- // First red wave leaves the sports ground. The other platoons are
- // allocated to forward defensive sectors, as shown in the briefing.
+ // First-platoon pads are by the sports ground. In quick defence one
+ // scout squad per company already starts at a forward platoon pad.
  const hq=t===1&&p===0&&local<(r.pace==='realism'?3:4);
  const pads=hq?gates[stages.length]:sectorGate(t,p);
  return [...pads[3*(local%12)+Math.floor(slot/wing)]]

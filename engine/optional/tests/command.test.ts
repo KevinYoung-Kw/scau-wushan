@@ -83,3 +83,72 @@ test('command / retain track detail and release its index',()=>{
 test('command / precompile instanced campus paint without adding scene objects',()=>{
   return load('../command/src/verifyWarm14.cjs')()
 })
+
+test('command / march orders, replay checkpoints and the seat record',()=>{
+  load('../command/src/verifyDesk15.cjs')
+  load('../command/src/verifyMarchWatch15.cjs')
+  load('../command/src/verifyAdmission15.cjs')
+  load('../command/src/verifyResume15.cjs')
+})
+test('command / observer distance, camera occlusion and public order receipts',()=>{
+  load('../command/src/verifyObserver15.cjs')
+  load('../command/src/verifyForeground15.cjs')
+  load('../command/src/verifySolar15.cjs')
+  load('../command/src/verifyAccount15.cjs')
+  load('../command/src/verifyTrace15.cjs')
+})
+test('command / personal space, approaching ranks and a narrow turnout',()=>{
+  load('../command/src/verifyStaging15.cjs')
+  load('../command/src/verifyRelief15.cjs')
+  load('../command/src/verifyJunction15.cjs')
+  load('../command/src/verifyThrough15.cjs')
+  load('../command/src/verifyCrossing15.cjs')
+  load('../command/src/verifyPocket15.cjs')
+  load('../command/src/verifyRimYield15.cjs')
+  load('../command/src/verifyVacate15.cjs')
+  load('../command/src/verifyMarch15.cjs')
+  load('../command/src/verifyDrop15.cjs')
+  load('../command/src/verifyTightYield15.cjs')
+  load('../command/src/verifyDelayedPass15.cjs')
+  load('../command/src/verifySpacing15.cjs')
+  load('../command/src/verifyShortBend15.cjs')
+  load('../command/src/verifyBodyBrake15.cjs')
+  load('../command/src/verifyReturnRetry15.cjs')
+  load('../command/src/verifyCornerStep15.cjs')
+  load('../command/src/verifyAlt15.cjs')
+  load('../command/src/verifyEdgeShoulder15.cjs')
+  load('../command/src/verifySweep15.cjs')
+})
+test('command / stalled corners, contact spacing and public warning responses',()=>{
+  return load('../command/src/verifyContact15.cjs')
+})
+test('command / per-foot contact on steps, ramps and during a prone turn',()=>{
+  return load('../command/src/verifyCoverMotion15.cjs')
+})
+test('command / deformation and planted boots on moving and stopped rigs',()=>{
+  return load('../command/src/verifyMotion15.cjs')
+})
+test('command / equipment continuity, posture and visible reactions',()=>{
+  return load('../command/src/verifyWardrobe15.cjs')
+})
+test('command / impact placement, field memory, mist and contact budgets',()=>{
+  return load('../command/src/verifyEffects15.cjs')
+})
+test('command / positional audio, paused clock and listener visibility',()=>{
+  return load('../command/src/verifySound15.cjs')
+})
+test('command / delegate to first infantry contact and review the opening',()=>{
+  return load('../command/src/verifyOpening15.cjs')()
+})
+test('command / section review, resource carry and campaign retry',()=>{
+  load('../command/src/verifyReview15.cjs')
+  load('../command/src/verifyFork15.cjs')
+  load('../command/src/verifyCampaignDuty15.cjs')
+  load('../command/src/verifyMember15.cjs')
+  load('../command/src/verifyWorkWatch15.cjs')
+  load('../command/src/verifyDefence15.cjs')
+  load('../command/src/verifyCampaign15.cjs')
+})
+test('command / release transient warmup materials and keep stable renderer bindings',()=>{
+  return load('../command/src/verifyWarm15.cjs')()
+})

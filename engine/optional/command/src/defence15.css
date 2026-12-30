@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: MIT */
+body.hoi-mode #hud #log13 #defence15{border-left:1px solid var(--stroke)!important;gap:8px}
+body.hoi-mode #hud #log13 #defence15 b{color:var(--lit);font-weight:650}
+body.hoi-mode #hud #log13 #defence15 small{display:none}
+@media(max-width:760px){
+ body.hoi-mode #hud #log13:has(#defence15:not([hidden])) :is(#front13Hint,#ticker13){display:none}
+ body.hoi-mode #hud #log13 #defence15:not([hidden]){display:grid;gap:0;padding:0 4px;font-size:11px;line-height:1.1}
+ body.hoi-mode #hud #log13 #defence15 span{display:none}
+ body.hoi-mode #hud #log13 #defence15 small{display:block;font-size:10px}
+}

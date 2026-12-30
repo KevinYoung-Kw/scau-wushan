@@ -1,3 +1,4 @@
+import {admissionShortfall} from './defence15.js';
 import {commandBar} from './commandBar13.js';
 import {createDirector} from './director.js';
 import {frontIds} from './breakthrough.js';
@@ -274,7 +275,7 @@ export function createHOI(g,api){
   const meter=$('plaPhase'),tickets=s.battle?.tickets;
   meter.classList.toggle('hasTickets',tickets!=null);
   meter.classList.toggle('lastTickets',tickets!=null&&tickets<=s.battle.capacity*.25);
-  meter.title=tickets==null?'':'蓝方每损失 1 人扣 1 票，归零即败。突破补 '+s.battle.bonus+' 票，上限 '+s.battle.capacity+'。';
+  meter.title=tickets==null?'':'蓝方每损失 1 人扣 1 票，归零即败。'+(s.battle.phase===4?'最后一区不再补票。':'本区突破最多补 '+s.battle.bonus+' 票，余票上限 '+s.battle.capacity+'。');
   if(tickets!=null)meter.style.setProperty('--remaining',(100*tickets/s.battle.capacity)+'%');
   $('plaPhase').textContent=wg?.phase||'实兵对抗中';
 
@@ -327,7 +328,8 @@ export function createHOI(g,api){
    $('mNext').textContent=b.op?'渗透 '+('ABCDEFGHI'[b.op.zone])+' · '+b.op.state+' '+Math.floor(b.op.progress)+'/8 秒':b.alarm>=0?'警报 · '+('ABCDEFGHI'[b.alarm])+' 信标异常':(t&&b.defence?'累计进场 '+b.arrived+'/'+b.defence[b.phase]+' 人　':'已进场 '+b.arrived+' 人　')+(b.queued?b.queued+' 队待补位':b.waiting?'下批约 '+b.next+' 秒':'后备 '+b.reserves+' 人');
    if(b.ledger&&!b.op&&!(b.alarm>=0)){
     const l=b.ledger;
-    const arrival=l.admissionPending?'可进 '+l.admission+' 人 · '+l.nextReleaseIn+' 秒后增额':
+    const short=admissionShortfall(s,t);
+    const arrival=short?'本区余 '+short.left+' 人名额 · 最小待进分队需 '+short.min+' 人':l.admissionPending?'可进 '+l.admission+' 人 · '+l.nextReleaseIn+' 秒后增额':
      b.waiting?t&&l.admission===0?'本段已满':b.next?'下批约 '+b.next+' 秒':'等待补位':'';
     $('mNext').textContent='待进 '+l.due+' 人 · 补员池 '+l.reserve+' 人'+(arrival?' · '+arrival:'')
    }

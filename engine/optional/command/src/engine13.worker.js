@@ -1,12 +1,23 @@
+import {seekSlice} from './seek15.js';
 import {physics} from './physical.js';
 import {installInfantry} from './infantry.js';
 import {exercise} from './sim.js';
 import {matchEngine} from './match13.js';
 import {packView} from './simulationChannel.js';
 
-let B,engine,version;
+let B,engine,version,opening=false,requested=false;
 const base=[];
 self.onmessage=({data})=>{
+ if(data.take15){if(opening)requested=true;return}
+ if(data.locate15){
+  try{
+   const P=physics(data.bytes,data.paths);
+   if(data.nav)installInfantry(P,data.nav);
+   opening=data.opening15===true;requested=false;
+   seekSlice(exercise(P),data,message=>postMessage(message),()=>false,()=>requested)
+  }catch(e){postMessage({error:e.message})}
+  return
+ }
  const {id,gen,op}=data;
  try{
   const start=performance.now();

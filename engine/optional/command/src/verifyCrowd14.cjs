@@ -261,3 +261,84 @@ console.log('PASS short bypass, blocked entry and blocked exit');
  }
  console.log('PASS narrow exit on both axes and fully sealed gap')
 }
+
+// A late returner is nearly touching a settled guard. Both shoulders are
+// blocked here but there is room a few metres ahead. Preserve both orders.
+{
+ const {shareLane}=require('./makeRoom.js');
+ const {sampleSpace,advance}=require('./actorMotion.js');
+ const actor=(id,x)=>({id,x,z:0,tx:x,tz:0,team:0,vx:0,vz:0,speed:0,yaw:0,pose:0,
+  tight:true,stamina:1,energy:1,interval:3,stuck:0,next:.4});
+ function lane(){
+  const u={t:0,x:8,z:0,heading:0,path:[],mode:'hold',engage:-1};
+  const m=actor(16,0),q=actor(3,-1.45);
+  m.post={x:0,z:0,arrived:true};
+  Object.assign(q,{rejoining:true,tx:40,stuck:3});
+  const ctx={bins:new Map(),claims:[new Map(),new Map()]};
+  function refresh(){
+   ctx.bins.clear();ctx.claims[0].clear();
+   for(const p of [m,q]){
+    const k=cell(p.x,p.z);p.nextInBin=ctx.bins.get(k);ctx.bins.set(k,p)
+   }
+  }
+  refresh();
+  const P={sealed:false,height:()=>0,hit:()=>null,
+   clear(x,z){return Math.abs(z)<=.54+(this.sealed?0:Math.max(x,0)*.55)},
+   segment(x,z,X,Z,r){
+    assert.equal(r,.32);
+    return this.clear(x,z)&&this.clear(X,Z)&&(x*X>=0||this.clear(0,z-x*(Z-z)/(X-x)))
+   }};
+  const tryAt=now=>shareLane(P,u,m,now,ctx);
+  return {P,u,m,q,ctx,refresh,tryAt}
+ }
+ for(const change of [a=>a.u.manualOrder=true,a=>a.u.engage=3,a=>a.m.aiming=true,
+  a=>a.m.threat=true,a=>a.m.cover={},a=>a.q.team=1,a=>a.q.stuck=1,a=>a.q.threat=true,
+  a=>a.P.sealed=true,a=>{const leg=a.P.segment.bind(a.P);a.P.segment=(...v)=>v[2]<6&&leg(...v)}]){
+  const a=lane(),p=a.m.post;change(a);a.tryAt(0);
+  assert.equal(a.m.post,p,'moved a guarded post or chose a dead end')
+ }
+ for(const change of [a=>a.P.sealed=true,a=>a.u.manualOrder=true,a=>a.u.engage=2]){
+  const a=lane();a.tryAt(0);
+  assert(a.m.post?.givingWay);
+  change(a);sampleSpace(a.P,a.u,a.m,a.ctx.bins);
+  assert.deepEqual([a.m.tx,a.m.tz],[0,0],'continued after cancellation')
+ }
+ const {P,u,m,q,ctx,refresh,tryAt}=lane(),line={...u,x:40,path:[[48,0]]};
+ tryAt(0);
+ const target=m.post;
+ assert(target?.givingWay&&target.x>1.4&&!target.arrived);
+ assert(ctx.claims[0].get(cell(target.x,target.z)).some(p=>p.id===m.id));
+ let closest=Infinity;
+ for(let tick=1;tick<=220;tick++){
+  const now=tick/20;refresh();
+  for(const [b,p] of [[u,m],[line,q]]){
+   const {x,z}=p;
+   if(tick%8===1){if(p===m)tryAt(now);sampleSpace(P,b,p,ctx.bins)}
+   advance(P,b,p,now,.05,ctx.bins,[],[],2.2,1,0,(b.x-x)**2+z*z);
+   assert(P.segment(x,z,p.x,p.z,.32)&&Math.hypot(p.x-x,p.z-z)<.122);
+   closest=Math.min(closest,Math.hypot(m.x-q.x,m.z-q.z))
+  }
+ }
+ assert(closest>=.8&&q.x>10&&m.post===target&&target.arrived,'failed to clear and settle');
+ assert.deepEqual(line.path,[[48,0]]);assert.deepEqual(u.path,[]);
+ console.log('PASS occupied shoulder, stable release, blocked lane, contact and manual hold')
+}
+
+// A raster corner may block a direct step to the other person. Only use
+// the physical brake on the same floor with no intervening wall.
+{
+ const {advance}=require('./actorMotion.js');
+ function approach(level,wall){
+  const m={team:0,id:4,x:0,z:0,vx:0,vz:0,tx:20,tz:0,tight:true,
+   stamina:1,energy:1,interval:3,pose:0,rejoining:true,yaw:0};
+  const guard={team:0,id:5,x:.82,z:0,post:{arrived:true},interval:3};
+  const bins=new Map([[cell(guard.x,guard.z),guard]]);
+  const u={t:0,x:42,z:0,engage:-1,path:[]};
+  const P={height:x=>x>.75?level:0,hit:()=>wall,segment:(x,z,X)=>X<.75};
+  for(let k=1;k<=6;k++)advance(P,u,m,k/20,.05,bins,[],[],2.2,1,0,42**2);
+  return m.x
+ }
+ assert(approach(0,false)<=.021);
+ assert(approach(3,false)>.2&&approach(0,true)>.2);
+ console.log('PASS contact brake near a corner without pressure across walls or floors')
+}

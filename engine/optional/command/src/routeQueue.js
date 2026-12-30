@@ -1,3 +1,4 @@
+import {legDone,maxLegs} from './marchOrders15.js';
 import {footCost,postRoom} from './footTraffic.js';
 import {destination} from './sectorSpace.js';
 import {delegated} from './sectorCommand.js';
@@ -102,16 +103,20 @@ export function routeQueue(P,equipment){
  function cancel(s,u){
   const q=context(s);
   if(u.pending)q.jobs[u.t]=q.jobs[u.t].filter(job=>job.u!==u);
+  if(u.march15)delete u.march15;
+  if(u.paused15)delete u.paused15;
+  if(u.serial15)delete u.serial15;
+  if(u.blocked15)delete u.blocked15;
   u.flowing=false;u.scanTraffic=u.nextArc=0;u.gridArc=null;
   u.waitLine=u.lineAt=u.queueStart=u.passUntil=u.nextTry=0;u.reroutedAt=-100;
   u.pending=false;u.regroup=false;u.routeFailed=false;groups.delete(u);motion.delete(u);
  }
  // Geometry for a batch is based on a common origin, even when its path
  // searches span multiple frames. A batch token never spans two commands.
- function enqueue(s,units,x,z,form='auto',queue=false,mode='move'){
+ function enqueue(s,units,x,z,form='auto',queue=false,mode='move',record=false){
   const q=context(s),back=mode==='return';
   if(back)queue=false;
-  const group=units.filter(u=>live(u)&&(!queue||u.path.length<(s.rules?.field==='campus'?512:106)&&q.jobs[u.t].filter(j=>j.u===u).length<8));
+  const group=units.filter(u=>live(u)&&(!record||!queue||(u.march15?.length||0)<maxLegs)&&(!queue||u.path.length<(s.rules?.field==='campus'?512:106)&&q.jobs[u.t].filter(j=>j.u===u).length<8));
   if(!group.length||!back&&(!Number.isFinite(x)||!Number.isFinite(z)||!group.some(u=>P.clear(x,z,equipment[u.k].r))))return [];
   const list=q.jobs[group[0].t],start=u=>queue&&(list.findLast(j=>j.u===u)?.dest||u.path.at(-1))||point(u);
   const n=group.length,ax=group.reduce((a,v)=>a+start(v)[0]/n,0),az=group.reduce((a,v)=>a+start(v)[1]/n,0);
@@ -143,6 +148,11 @@ export function routeQueue(P,equipment){
      if(task)delete task.handoff
     }
     const job={u,dest,batch,depth,across,mode,joint,queue,back,carry};
+    if(record&&!back){
+     if(u.paused15)delete u.paused15;
+     const tag={x,z,mode,formation:form};
+     (u.march15??=[]).push(tag);job.tag15=tag
+    }
     u.pending=true;u.routeFailed=false;
     q.jobs[u.t].push(job);accepted.push(u.i);
    }
@@ -153,9 +163,12 @@ export function routeQueue(P,equipment){
  // the next available slot. Lane sampling, retries and returns use this too.
  function* plan(job,s,q){
   const {u,batch,queue,back,joint}=job,{units,x,z,form}=batch;
-  const origin=queue&&u.path.at(-1)||point(u),r=equipment[u.k].r;
+  // A suspended search can outlive a move, a re-task or a new obstacle.
+  // Keep its exact inputs and cursor; never replay a search to reconstruct it.
+  const resume=job.cursor15;
+  const origin=resume?.origin||queue&&u.path.at(-1)||point(u),r=equipment[u.k].r;
   const layer=q.heat[u.t];
-  const foot=footCost(s,u,P,key,k=>heatAt(layer,k,s.time));
+  const foot=footCost(s,u,P,key,k=>heatAt(layer,k,s.time),!!resume);
   const opts={heat:(px,pz)=>heatAt(layer,key(px,pz),s.time)+(foot?foot(px,pz):0)};
   if(foot?.vertex)opts.vertexHeat=foot.vertex;
   function grid(a,b,options){
@@ -167,96 +180,116 @@ export function routeQueue(P,equipment){
    }
   }
   function* find(a,b){
-   if(u.k===2&&P.footRoute){
+   if(!cursor.grid&&u.k===2&&P.footRoute){
     const path=yield ()=>{q.recast++;return P.footRoute(...origin,a,b,r,opts)};
     if(path?.length)return path;
    }
-   return yield ()=>grid(a,b,opts);
+   cursor.grid=true;
+   const result=yield ()=>grid(a,b,opts);
+   cursor.grid=false;
+   return result;
   }
   // The player assigned an area, not a single parking space. A replenished
   // slot first attempts its former post on the same objective. A replacement
   // cannot evict a friendly already occupying it.
-  const a=s.tasks?.[u.i],goal=s.zones?.[a?.zone];
-  const standing=!back&&goal&&x===goal.x&&z===goal.z&&!u.evading?a:null;
-  let centre=job.dest;
-  if(standing&&units.length===1){
-   const prev=standing.post;
-   if(prev&&prev.zone===a.zone&&!u.routeFailed)centre=[prev.x,prev.z];
-   else if(form==='auto'&&u.k===3){
-    const len=Math.hypot(origin[0]-x,origin[1]-z)||1;
-    centre=[x+25*(origin[0]-x)/len,z+25*(origin[1]-z)/len]
-   }
+  if(!resume){
+   const a=s.tasks?.[u.i],goal=s.zones?.[a?.zone];
+   const standing=!back&&goal&&x===goal.x&&z===goal.z&&!u.evading?a:null;
+   job.cursor15={origin,standing,goal,centre:job.dest,index:0,attempts:0}
   }
-  if(!back&&form==='column'&&job.depth<0&&P.clear(x,z,r)){
-   const lane=yield* find(x,z);
-   if(lane?.length){
-    let left=-job.depth,last=lane.at(-1);
-    for(let i=lane.length-2;i>=-1;i--){
-     const p=i<0?origin:lane[i],d=dist(last,p);
-     if(d>.01&&left<=d){
-      centre=[last[0]+(p[0]-last[0])*left/d,last[1]+(p[1]-last[1])*left/d];break;
-     }
-     left-=d;last=p;
+  const cursor=job.cursor15,{standing,goal}=cursor;
+  if(!cursor.ranges){
+   let centre=cursor.centre;
+   if(!cursor.lane&&standing&&units.length===1){
+    const prev=standing.post;
+    if(prev&&prev.zone===standing.zone&&!u.routeFailed)centre=[prev.x,prev.z];
+    else if(form==='auto'&&u.k===3){
+     const len=Math.hypot(origin[0]-x,origin[1]-z)||1;
+     centre=[x+25*(origin[0]-x)/len,z+25*(origin[1]-z)/len]
     }
    }
+   if(cursor.lane||!back&&form==='column'&&job.depth<0&&P.clear(x,z,r)){
+    cursor.lane=true;cursor.centre=centre;
+    const lane=yield* find(x,z);
+    if(lane?.length){
+     let left=-job.depth,last=lane.at(-1);
+     for(let i=lane.length-2;i>=-1;i--){
+      const p=i<0?origin:lane[i],d=dist(last,p);
+      if(d>.01&&left<=d){
+       centre=[last[0]+(p[0]-last[0])*left/d,last[1]+(p[1]-last[1])*left/d];break;
+      }
+      left-=d;last=p;
+     }
+    }
+   }
+   if(joint&&form==='auto'&&u.k===2&&P.footCover)centre=P.footCover(...centre,10,opts)||centre;
+   const sector=standing&&s.battle&&u.k===2&&standing.sector!=null;
+   if(sector){
+    const saved=standing.post;
+    centre=saved?.zone===standing.zone&&!standing.retries?[saved.x,saved.z]:destination(P,s,u,standing,goal,r)||centre
+   }
+   const reserved=[];
+   for(const a of s.u){
+    if(!live(a)||a.t!==u.t||a===u)continue;
+    if(units.includes(a)&&q.jobs[a.t].some(j=>j.batch===batch&&j.u===a))continue;
+    let pos=a.path.at(-1)||point(a);
+    // A vehicle still far from its route endpoint cannot reserve the few
+    // walkable spots on a narrow objective. Keep its actual hull protected.
+    if(sector&&standing.directPost&&a.k!==2&&(pos[0]-a.x)**2+(pos[1]-a.z)**2>120**2)pos=point(a);
+    if(Math.abs(centre[0]-pos[0])<90&&Math.abs(centre[1]-pos[1])<90)
+     reserved.push([pos[0],pos[1],u.k===2&&a.k===2?(s.battle?13.6**2:9):7.3**2]);
+   }
+   // Automatic vehicle groups share one frontage. A late arrival takes an
+   // open position off the congested bend; the driver may close in again once
+   // a berth opens. Never redirect an explicit player coordinate or a return.
+   const vehiclePost=standing&&s.battle&&standing.autoSector&&u.k!==2&&!u.manualOrder;
+   const retry=vehiclePost&&automaticDriver(s,u,standing,job.mode,queue)?standing.retries||0:0;
+   const depth=vehiclePost&&(!standing.post||retry)&&vehicleSupport(P,s,u,goal,r,reserved,retry);
+   if(depth)centre=depth;
+   // Prefer wide spacing. A crowded objective still needs a legal destination.
+   // Keep resting groups off a narrow link when the assigned sector has a
+   // nearby clearing. Relax the requirement before giving up on a legal post.
+   const staging=sector&&standing.duty!=='入点'&&!standing.relayPost;
+   const direct=sector&&standing.directPost&&standing.duty==='入点';
+   const ranges=direct?[10**2,8.2**2,7.5**2]:standing&&s.battle&&u.k===2?[13.6**2,10**2,8.2**2]:[Infinity];
+   Object.assign(cursor,{centre,sector,reserved,retry,staging,ranges});
   }
-  if(joint&&form==='auto'&&u.k===2&&P.footCover)centre=P.footCover(...centre,10,opts)||centre;
-  const sector=standing&&s.battle&&u.k===2&&standing.sector!=null;
-  if(sector){
-   const saved=standing.post;
-   centre=saved?.zone===a.zone&&!standing.retries?[saved.x,saved.z]:destination(P,s,u,standing,goal,r)||centre
-  }
-  const reserved=[];
-  for(const a of s.u){
-   if(!live(a)||a.t!==u.t||a===u)continue;
-   if(units.includes(a)&&q.jobs[a.t].some(j=>j.batch===batch&&j.u===a))continue;
-   let pos=a.path.at(-1)||point(a);
-   // A vehicle still far from its route endpoint cannot reserve the few
-   // walkable spots on a narrow objective. Keep its actual hull protected.
-   if(sector&&standing.directPost&&a.k!==2&&(pos[0]-a.x)**2+(pos[1]-a.z)**2>120**2)pos=point(a);
-   if(Math.abs(centre[0]-pos[0])<90&&Math.abs(centre[1]-pos[1])<90)
-    reserved.push([pos[0],pos[1],u.k===2&&a.k===2?(s.battle?13.6**2:9):7.3**2]);
-  }
-  // Automatic vehicle groups share one frontage. A late arrival takes an
-  // open position off the congested bend; the driver may close in again once
-  // a berth opens. Never redirect an explicit player coordinate or a return.
-  const vehiclePost=standing&&s.battle&&standing.autoSector&&u.k!==2&&!u.manualOrder;
-  const retry=vehiclePost&&automaticDriver(s,u,standing,job.mode,queue)?standing.retries||0:0;
-  const depth=vehiclePost&&(!standing.post||retry)&&vehicleSupport(P,s,u,goal,r,reserved,retry);
-  if(depth)centre=depth;
-  let attempts=0;
-  // Prefer wide spacing. A crowded objective still needs a legal destination.
-  // Keep resting groups off a narrow link when the assigned sector has a
-  // nearby clearing. Relax the requirement before giving up on a legal post.
-  const staging=sector&&standing.duty!=='入点'&&!standing.relayPost;
-  const direct=sector&&standing.directPost&&standing.duty==='入点';
-  const ranges=direct?[10**2,8.2**2,7.5**2]:standing&&s.battle&&u.k===2?[13.6**2,10**2,8.2**2]:[Infinity];
+  const {centre,sector,reserved,retry,staging,ranges}=cursor;
+  let index=0;
   for(const limit of ranges)for(const [dx,dz] of standing&&s.battle?extended:spiral){
    if(back&&(dx||dz)||units.length===1&&!standing&&Math.hypot(dx,dz)>18)break;
+   // The pending candidate already passed its clearance checks. Only new
+   // candidates consult the current geometry and objective assignment.
+   if(++index<cursor.index)continue;
    const a=centre[0]+dx,b=centre[1]+dz;
-   if(sector){
-    const d=(a-x)**2+(b-z)**2;
-    if(standing.duty==='入点'?d>(s.rules.radius-2)**2:d<(s.rules.radius+1)**2)continue;
-   }
-   if(!P.clear(a,b,r))continue;
-   if(!back&&reserved.some(([x,z,min])=>(a-x)**2+(b-z)**2<Math.min(min,limit)))continue;
-   if(sector&&standing.directPost&&!P.segment(a,b,x,z,r))continue;
-   if(sector&&standing.duty==='入点'&&P.hit(a,P.height(a,b)+1.7,b,x,P.height(x,z)+1.7,z,s.damage))continue;
-   if((attempts>=2||sector)&&P.connected&&!P.connected(...origin,a,b,r))continue;
-   if(staging&&limit>8.2**2&&postRoom(P,a,b)<(limit>10**2?6:4))continue;
-   const path=yield* find(a,b);
-   if(path?.length){
-    layTrail(layer,s.time,origin,path);
-    return path;
-   }
-   if(++attempts>=(retry?2:3)){
-    // Last resort: an unweighted search can resolve a heavily congested junction.
-    if(u.k!==2&&!retry){
-     const direct=yield ()=>grid(a,b);
-     if(direct?.length){layTrail(layer,s.time,origin,direct);return direct}
+   if(index!==cursor.index){
+    if(sector){
+     const d=(a-x)**2+(b-z)**2;
+     if(standing.duty==='入点'?d>(s.rules.radius-2)**2:d<(s.rules.radius+1)**2)continue;
     }
-    return null;
+    if(!P.clear(a,b,r))continue;
+    if(!back&&reserved.some(([x,z,min])=>(a-x)**2+(b-z)**2<Math.min(min,limit)))continue;
+    if(sector&&standing.directPost&&!P.segment(a,b,x,z,r))continue;
+    if(sector&&standing.duty==='入点'&&P.hit(a,P.height(a,b)+1.7,b,x,P.height(x,z)+1.7,z,s.damage))continue;
+    if((cursor.attempts>=2||sector)&&P.connected&&!P.connected(...origin,a,b,r))continue;
+    if(staging&&limit>8.2**2&&postRoom(P,a,b)<(limit>10**2?6:4))continue;
+    cursor.index=index;
    }
+   if(!cursor.direct){
+    const path=yield* find(a,b);
+    if(path?.length){
+     layTrail(layer,s.time,origin,path);
+     return path;
+    }
+    if(++cursor.attempts<(retry?2:3))continue;
+   }
+   // Last resort: an unweighted search can resolve a heavily congested junction.
+   if(u.k!==2&&!retry){
+    cursor.direct=true;
+    const direct=yield ()=>grid(a,b);
+    if(direct?.length){layTrail(layer,s.time,origin,direct);return direct}
+   }
+   return null;
   }
   return null;
  }
@@ -266,6 +299,10 @@ export function routeQueue(P,equipment){
   advanceHeat(q,s);
   for(const u of s.u){
    if(!live(u)){if(u&&(u.pending||u.regroup||groups.has(u)))cancel(s,u);continue}
+   if(u.march15&&!u.path.length){
+    const links=groups.get(u);
+    if(links){for(const leg of links)legDone(u,leg.tag15);groups.delete(u)}
+   }
    u.regroup=false;active(u);
    // Temporarily detach stationary members from the speed reference.
    // Ordinary turns, pauses and short waits keep the original spacing.
@@ -317,6 +354,7 @@ export function routeQueue(P,equipment){
     if(!task&&!queue&&!job.back&&['push','move'].includes(mode)&&!u.jobSite&&!u.infil&&(u.recoveries||0)<3){
      u.retryOrder={goal:job.dest,command:mode,at:s.time+.4+.21*(u.i%4)}
     }
+    legDone(u,job.tag15);
     q.failed++;u.routeFailed=true;continue
    }
    q.completed++;u.routeFailed=false;delete u.retryOrder;
@@ -327,7 +365,7 @@ export function routeQueue(P,equipment){
    const append=queue&&u.path.length;
    let links=append?groups.get(u)||[]:[];
    if(append&&!links.length)links.push({joint:false,end:u.path.at(-1),mode:u.mode});
-   links.push({batch,joint,end:path.at(-1),mode});
+   links.push({batch,joint,end:path.at(-1),mode,...(job.tag15?{tag15:job.tag15}:{})});
    groups.set(u,links);
    Object.assign(u,{path:queue?[...u.path,...path]:path,mode:append?u.mode:mode,lock:-1,breach:null,wait:0});
   }
@@ -345,7 +383,7 @@ export function routeQueue(P,equipment){
   const links=groups.get(u);
   if(!links||!u.path.length)return;
   while(links.length>1&&!u.path.includes(links[0].end)){
-   links.shift();u.mode=links[0].mode;
+   legDone(u,links.shift().tag15);u.mode=links[0].mode;
   }
   return links[0];
  }
@@ -390,8 +428,8 @@ export function routeQueue(P,equipment){
  }
  // Clone this record and s together. Job batches share unit references,
  // and the identity of an endpoint in u.path selects the current order.
- // Search generators hold closures over the old match. Restart only those
- // unfinished searches from their job arguments after restoring a save.
+ // Only plain data crosses a save boundary. Rebind the current search
+ // to this match at its next yield. Older saves have no saved cursor.
  function routeState(s){
   const q=context(s);
   const jobs=q.jobs.map(team=>team.map(({gen,next,...job})=>job));

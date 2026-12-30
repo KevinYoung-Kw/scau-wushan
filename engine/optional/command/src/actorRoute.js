@@ -135,8 +135,11 @@ export function routeOne(P,request,now){
  // still has a legal approach. Use the next scheduled request, never a
  // second search on this tick, and only for this local return.
  const local=!out&&P.footRoute&&d>16**2&&d<=95**2;
+ const wait=m.roomWait;
+ const delayed=local&&next&&wait&&now-wait.since>=15&&now-wait.last<.6&&
+  !u.manualOrder&&u.engage<0&&sq(m.x-wait.x,m.z-wait.z)<1.5**2;
  const failed=m.localMiss,end=local?u.path.at(-1):null;
- const retry=local&&failed&&now<failed.until&&failed.gx===end?.[0]&&failed.gz===end?.[1]&&
+ const retry=local&&failed&&(!failed.turn||delayed)&&now<failed.until&&failed.gx===end?.[0]&&failed.gz===end?.[1]&&
   sq(m.x-failed.x,m.z-failed.z)<3**2&&sq(x-failed.tx,z-failed.tz)<16**2;
  const graph=!out&&P.footRoute&&(d>95**2&&!m.useGrid||retry&&now>=failed.at);
  // A rounded clearance test can pass at the corner of a fieldwork even
@@ -173,9 +176,12 @@ export function routeOne(P,request,now){
   }
  }
  m.useGrid=!!graph&&!local&&!route?.length;
- if(local&&!route?.length){
+ // The grid can keep returning the same one-step corner. If the next
+ // leg never sticks, let the next scheduled search try the foot graph.
+ const turn=delayed&&!graph&&route?.length>1&&distance(m,route[0])<1.35**2&&distance(m,route[1])>8**2;
+ if(local&&(!route?.length||turn)){
   if(graph){failed.at=now+6;failed.until=now+12}
-  else if(!retry)m.localMiss={x:m.x,z:m.z,tx:x,tz:z,gx:end?.[0],gz:end?.[1],at:m.searchAfter,until:now+6}
+  else if(!retry)m.localMiss={x:m.x,z:m.z,tx:x,tz:z,gx:end?.[0],gz:end?.[1],at:m.searchAfter,until:now+6,turn:!!turn}
  }else if(failed)m.localMiss=null;
  if(route?.length&&nextBend(P,m,route,now)){
   m.searchAfter=now+.7;
@@ -301,4 +307,35 @@ export function rejoin(P,u,m,now,budget){
  if(!routeTarget(P,u,m,now,budget))return false;
  if(!passQueue(P,u,m,budget))shoulder(P,u,m,now,budget);
  return true
+}
+
+// A moving formation records a bend before the last member reaches it.
+// At a halt, a trailing member may repeatedly choose the same point less
+// than one step away. Advance through the actual connected bend instead.
+export function turnBend(P,u,m,now){
+ if(!u.path?.length||u.engage<0||u.mode!=='push'||u.stance!=='assault'||u.sup>=42||
+    u.infil||u.jobSite||u.safe||m.post||m.cover||m.avoid||m.reposition||m.returnPath||m.stepAside||
+    m.focusUntil>now||m.shiftUntil>now||!(m.blockedUntil>now)||!(m.retry>=3)||u.bound?.go===false||
+    m.nextTurn>now||u.turnAfter>now||Math.abs(u.v)>.14||sq(u.x-m.x,u.z-m.z)>14**2||
+    sees(P,m,u.x,u.z))return false;
+ const trail=u.trail;
+ for(let j=trail.length-1;j>=Math.max(0,trail.length-12);j--){
+  const t=trail[j];
+  if(!sees(P,m,t.x,t.z))continue;
+  if(sq(m.x-t.x,m.z-t.z)>3.2**2)return false;
+  const path=[];
+  let last=t;
+  for(let i=j+1;i<=trail.length&&i<j+8;i++){
+   const p=trail[i]||u;
+   if(!sees(P,last,p.x,p.z))break;
+   path.push([p.x,p.z]);last=p
+  }
+  if(!path.length||m.stuck>1.1)return false;
+  if(sq(m.x-t.x,m.z-t.z)>.055**2)path.unshift([t.x,t.z]);
+  if(!nextBend(P,m,path,now))return false;
+  m.nextTurn=now+5.5;u.turnAfter=now+1.2;
+  m.rest=Math.max(m.rest||0,now+1.3);
+  return true
+ }
+ return false
 }

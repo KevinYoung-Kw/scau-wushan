@@ -1,5 +1,3 @@
-#hud #hoiDeck .sTitle #ordersOpen13{height:23px;padding:0 5px;color:#ffe4a0;border:1px solid #c9ad6e7d;background:#383b25;font-size:12px;letter-spacing:.5px;white-space:nowrap}
-#hud #hoiDeck .sTitle #ordersOpen13:is(:hover,:focus-visible){background:#665425;color:#fff}
 #modal section:has(>#orders13){width:min(574px,96vw);max-height:94dvh;padding:17px 20px;background:linear-gradient(155deg,#243629 0%,#101e18 80%)!important;border:1px solid #e2c58266;border-top:3px solid #d6b36c!important}
 #orders13{line-height:1.6;font-size:14px;text-align:left;color:#eef2e7}
 #modal #orders13 button{margin:0;padding:6px 10px;color:#f5e9cd;min-height:31px;height:auto;font-size:13px;background:#22372a;border:1px solid #bea06075;white-space:nowrap}
@@ -25,4 +23,66 @@
  #modal #orders13 button{padding:5px 6px;font-size:12px}
  #orders13 .ordFoot small{font-size:11px}
 }
-@media(max-width:1090px){#hud #hoiDeck .sTitle #hoiAirStat{display:none}}
+
+/* The guide scrolls its rows only. Keep the return action and the topic in view. */
+#hud #modal:is([data-panel=help],[data-panel=siege])>section:has(>:is(#orders13,#brief13)){
+ background:linear-gradient(130deg,#213531,#142222 81%)!important;border:1px solid #788164!important;
+ border-top:2px solid #d3b272!important;padding:18px 21px;overscroll-behavior:contain;
+}
+#hud #modal #orders13{
+ display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+ max-height:calc(100dvh - 66px);font-size:14px;line-height:1.55;
+}
+#hud #modal #orders13 #ordPages{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#687c68 transparent}
+#hud #modal #orders13 .ordTask{background:#13231f;color:#efcf86;margin:10px 0}
+#hud #modal #orders13 .ordRow{padding:9px 4px 9px 0}
+#hud #modal #orders13 .ordRow b{font-weight:650}
+#hud #modal #orders13 .ordRow small{font-size:13px;color:#c4d4cb}
+#hud #modal #orders13 .ordFoot{margin-top:8px}
+#hud #modal :is(#orders13,#brief13) button{background:#233533!important;border-color:#617767!important}
+#hud #modal :is(#orders13,#brief13) button[aria-pressed=true],#hud #modal #brief13 footer button.primary{
+ background:#edcf8e!important;border-color:#ffe1a1!important;color:#172522!important
+}
+#hud #modal #brief13 .pace13 button[aria-pressed=true] small{color:#4c482f}
+#hud #modal #orders13 .ordTabs button{margin:0}
+#hud #modal :is(#orders13,#brief13) button:is(:hover,:focus-visible):not(:disabled){background:#415540!important;color:#fff4d6!important;border-color:#e8c378!important}
+#hud #modal #brief13 .pace13 button[aria-pressed=true]:is(:hover,:focus-visible) small{color:inherit}
+#hud #modal #brief13 header{margin-bottom:14px}
+#hud #modal #brief13 .facts13{margin:16px 0}
+#hud #modal #brief13 ol{margin-bottom:11px}
+#hud #modal #brief13 .briefMuster15{
+ display:flex;flex-wrap:wrap;gap:5px 17px;color:#e8f2eb;font-size:13px;line-height:1.5;margin:10px 0;
+}
+#hud #modal #brief13 .briefMuster15>div{display:flex;gap:7px;flex-direction:row-reverse;align-items:baseline}
+#hud #modal #brief13 .briefMuster15 b{color:#addfff;font-weight:650}
+#hud #modal #brief13[data-side="1"] .briefMuster15 b{color:#ffb39f}
+#hud #modal #brief13 .briefGoal{margin-bottom:5px}
+#hud #modal #brief13 footer{
+ position:sticky;bottom:-1px;z-index:2;gap:7px;background:#162523;padding:10px 0 1px;
+}
+#hud #modal #brief13 footer button{min-width:0}
+#hud #modal #brief13 #siegeGo{border-color:#ceaf70!important;color:#ffe7b0!important}
+@media(max-width:550px),(max-height:645px){
+ #hud #modal:is([data-panel=help],[data-panel=siege])>section:has(>:is(#orders13,#brief13)){padding:11px 12px}
+ #hud #modal #orders13{max-height:calc(100dvh - 51px)}
+ #hud #modal #orders13 .ordRow{padding:7px 4px 7px 0}
+ #hud #modal #orders13 .ordRow small{font-size:12px}
+ #hud #modal #orders13 .ordTask{padding:7px 9px;margin-block:6px}
+ #hud #modal #orders13 .ordTask span{font-size:12px}
+ #hud #modal #orders13 .ordTabs button{padding-inline:4px}
+ #hud #modal #brief13 .facts13{margin:10px 0}
+ #hud #modal #brief13 .briefMuster15{font-size:12px;gap:3px 10px}
+ #hud #modal #brief13 .briefMuster15>div{gap:3px}
+ #hud #modal #brief13 footer button{padding-inline:5px;font-size:12px}
+ #hud #modal #brief13 ol{margin-bottom:7px}
+ #hud #modal #brief13 .briefHelp{margin:7px 0}
+}
+@media(max-height:440px){
+ #hud #modal #orders13 .ordTask span,#hud #modal #orders13 .ordFoot small{display:none}
+ #hud #modal #orders13 .ordTask{margin-block:4px;padding:4px 8px}
+ #hud #modal #orders13 .ordTabs{margin-bottom:0}
+ #hud #modal #orders13 .ordFoot{margin-top:5px;justify-content:flex-end}
+ #hud #modal #orders13 .ordRow{padding-block:5px}
+ #hud #modal #brief13 footer{padding-block:5px}
+ #hud #modal #brief13 .briefHelp{font-size:11px}
+}

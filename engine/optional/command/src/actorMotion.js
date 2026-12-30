@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+import {opening} from './lowSpace.js';
 import {mix} from './sectorSpace.js';
 import {exert} from './spacing.js';
 import {cell,neighbours} from './shelter.js';
@@ -6,11 +8,36 @@ const sq=(x,z)=>x*x+z*z;
 const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const limit=(v,k)=>Math.max(-k,Math.min(k,v));
 
+// A rising walking surface can intersect the waist ray at a grid seam.
+// Use the existing brake only. Neither steering pressure nor walkability
+// transfers across the obstruction.
+export function bodyBrake(P,m,q,h,y,close){
+ const rise=Math.abs(h-y);
+ if(rise>=.64||rise>=.32&&!close)return false;
+ const hit=P.hit(m.x,h+.78,m.z,q.x,y+.78,q.z);
+ if(!hit)return rise<.32;
+ if(!close||!hit.solid||!(Math.abs(hit.ny)>.96))return false;
+ const back=P.hit(q.x,y+.78,q.z,m.x,h+.78,m.z);
+ if(!back?.solid||!(hit.ny*back.ny<-.92)||Math.abs(hit.y-back.y)>.015)return false;
+ if(P.hit(m.x,h+1.06,m.z,q.x,y+1.06,q.z)||P.hit(m.x,h+.20,m.z,q.x,y+.20,q.z))return false;
+ const a=P.hit(m.x,h+1.06,m.z,m.x,h,m.z),b=P.hit(q.x,y+1.06,q.z,q.x,y,q.z);
+ return !!(a?.solid&&b?.solid&&a.ny>.96&&b.ny>.96&&Math.abs(a.y-b.y)<.20)
+}
+
 // Sample the footprint ahead only at the actor's own decision cadence.
 // Steering is local to reachable ground. A person in the next parallel
 // lane must not shove this actor backwards through a railing.
 export function sampleSpace(P,u,m,bins){
  m.flowX=m.flowZ=0;m.entering=false;
+ // Keep the close-range brake and gait. A broad crowd push can send a
+ // guard straight back into the very person they are making room for.
+ const p=m.post;
+ if(p?.givingWay&&!p.arrived&&m.tx===p.x&&m.tz===p.z){
+  if(u.manualOrder||u.engage>=0||m.threat||m.stuck>2.25||!P.segment(m.x,m.z,p.x,p.z,.32)){
+   takePost(m,p,m.next)
+  }
+  return
+ }
  if(m.post?.arrived||m.aiming||m.work||m.help||m.runner||m.avoid||m.cover||m.crawling||
     m.rejoining&&sq(m.tx-m.x,m.tz-m.z)<3.3**2)return;
  const key=cell(m.x,m.z);
@@ -29,6 +56,10 @@ export function sampleSpace(P,u,m,bins){
  // bend. A broad crowd nudge can hide that bend behind the same wall on
  // every decision. Keep the local spacing and body brake in advance().
  if(m.tight&&m.rejoining&&m.returnPath?.length)return;
+ // A detached walker crossing another formation should follow the
+ // checked return leg. Keep ordinary separation from nearby bodies.
+ if(m.rejoining&&u.path.length&&!u.manualOrder&&u.engage<0&&!m.threat&&
+    sq(m.x-u.x,m.z-u.z)>40**2)return;
  let x=0,z=0,count=0;
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
   for(let p=bins.get(key+i*4096+j);p;p=p.nextInBin){
@@ -175,6 +206,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const approach=!m.crawling&&d>.48&&(m.reposition||m.cover&&!m.cover.arrived&&!m.cover.peek);
  if(approach){m.look=Math.atan2(dx,dz);m.lookUntil=now+dt}
  const pivot=approach&&m.speed<.35&&Math.abs(delta(m.look,m.yaw))>1;
+ // The elbows can pull obliquely during a crowded drop. Reserve space
+ // with the actual body bearing, but keep braking along the legal crawl.
+ if(!m.crawling&&m.pullYaw!=null)m.pullYaw=null;
+ const lean=m.crawling&&d>.25&&(m.poseReady>now||m.pullYaw!=null&&d>1.14)?opening(P,m,bins,nx,nz):0;
+ if(lean&&m.pullYaw==null)m.pullYaw=m.yaw;
  const paused=pivot||m.crawling&&m.poseReady>now||!m.avoid&&m.riseUntil>now;
  if(fixed||paused||resting&&!near.length&&!works?.length){
   m.speed=m.vx=m.vz=0;
@@ -183,6 +219,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
   if(fixed&&post&&!post.arrived&&d<.42&&d2<17**2&&!m.aiming&&!m.cover&&!m.role&&
      !m.rejoining&&!m.work&&!m.runner&&!m.help)takePost(m,post,now);
   if(!m.crawling)lookAround(u,m,now,dt);
+  else if(lean)m.yaw+=limit(delta(Math.atan2(dx,dz)+lean,m.yaw),dt*1.86);
   exert(m,dt,march);
   return
  }
@@ -194,6 +231,16 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const job=m.work||m.help||m.runner;
  const transit=!m.aiming&&!job&&!m.crawling&&!m.cover&&!m.avoid&&
   (m.rejoining||d>1.05&&(u.path.length>0||d2>14**2));
+ // A far straggler can circle behind another file or a work crew.
+ // Time real displacement without retaining references to other people.
+ const old=m.fileWait;
+ let delayed=false;
+ if(m.rejoining&&transit&&d2>40**2&&!m.threat&&!m.role&&!u.manualOrder&&u.engage<0&&
+    u.path.length&&!u.pending&&!u.safe&&!u.infil&&!u.jobSite&&u.stance==='assault'){
+  if(!old||now-old.last>dt*1.5||sq(old.x-m.x,old.z-m.z)>5**2){
+   m.fileWait={x:m.x,z:m.z,last:now,since:now}
+  }else{old.last=now;delayed=now-old.since>=15}
+ }else if(old)m.fileWait=null;
  const file=transit&&(u.inFile||u.flowing||m.tight);
  // Crossing a constrained link. Keep the separate doorway behaviour
  // when the guide is on open ground but a few walkers are still in transit.
@@ -220,15 +267,17 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     // Crossing a grid corner can toggle walkability each tick. At arm's
     // length keep the physical brake if both bodies share the same floor
     // and no actual wall separates them. Do not add cross-wall pressure.
-    // In a doorway the file and the returning actors already yield to
-    // each other. A second stop here can lock both sides of the corner.
-    // Keep a last-resort body brake at a raster corner, subject to the
-    // same floor and physical-wall checks as a normal approach.
+    // At an inside corner a grid cell can hide a guard's body or
+    // an incoming file from steering, even on one unobstructed floor.
     const overlapping=crossing&&len<.8**2;
-    const approaching=!m.rejoining&&!q.rejoining&&!u.inFile&&len<1.06**2;
+    const approaching=len<1.06**2&&(!m.rejoining&&!q.rejoining&&!u.inFile||
+     own&&!u.manualOrder&&!m.threat&&(m.rejoining&&q.post?.arrived||
+     u.engage<0&&u.inFile&&(m.rejoining||q.rejoining)));
     if((overlapping||approaching)&&len<clearance*clearance){
      const h=P.height(m.x,m.z),y=P.height(q.x,q.z);
-     if(Math.abs(h-y)<.32&&!P.hit(m.x,h+.78,m.z,q.x,y+.78,q.z)){
+     const close=overlapping&&own&&!u.manualOrder&&u.engage<0&&!m.pose&&!q.pose&&
+      !m.work&&!q.work&&!m.aiming&&!q.aiming&&!m.cover&&!q.cover&&!m.avoid&&!q.avoid;
+     if(bodyBrake(P,m,q,h,y,close)){
       nearest=q;clearance=Math.sqrt(len)
      }
     }
@@ -257,7 +306,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    const along=q.vx*nx+q.vz*nz;
    const headOn=along<-.3||((q.tx-q.x)*nx+(q.tz-q.z)*nz<-.7&&along<.12);
    const obstacle=q.aiming&&!q.relocating||q.cover?.arrived||q.post?.arrived||q.pose&&!q.crawling;
-   const pass=headOn||obstacle||!file&&m.stuck>1.1;
+   // Let the returning walker use the existing pass. Keep the worker or
+   // neighbouring file on task and keep the body brake after sliding.
+   const alternate=delayed&&m.tight&&own&&q.work&&(m.id>>4)!==(q.id>>4)&&
+    !q.cover&&!q.aiming&&!q.avoid&&!q.post?.arrived&&ahead>0&&Math.abs(cross)<1.5;
+   const pass=headOn||obstacle||alternate||!file&&m.stuck>1.1;
    if(ahead>0&&Math.abs(cross)<(pass?.86:1.09)&&!job){
     // Match the person in front. The following actor never pushes the
     // leading actor backwards. Opposite flows each keep to their right.
@@ -343,11 +396,15 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  if(m.crawling){
   m.lookUntil=0;
   if(d>.25){
-   const to=Math.atan2(dx,dz);
-   m.yaw+=limit(delta(to,m.yaw),dt*2.25);
-   const scale=Math.max(0,Math.min(1,(Math.cos(delta(to,m.yaw))-.58)*2.4));
+   const to=Math.atan2(dx,dz),last=m.pullYaw??m.yaw;
+   const pull=last+limit(delta(to,last),dt*2.25);
+   if(m.pullYaw!=null){
+    m.yaw+=limit(delta(pull+lean,m.yaw),dt*2.25);
+    m.pullYaw=lean||Math.abs(delta(pull,m.yaw))>.001?pull:null
+   }else m.yaw=pull;
+   const scale=Math.max(0,Math.min(1,(Math.cos(delta(to,pull))-.58)*2.4));
    const along=Math.max(0,vx*nx+vz*nz)*scale;
-   vx=Math.sin(m.yaw)*along;vz=Math.cos(m.yaw)*along
+   vx=Math.sin(pull)*along;vz=Math.cos(pull)*along
   }else vx=vz=0
  }
  integrate(P,m,dt,vx,vz,pace,nx,nz,m.crawling?0:Math.min(forward,vx*nx+vz*nz),nearest);
@@ -355,8 +412,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  m.stuck=d>.37&&progress<.22?(m.stuck||0)+dt:0;
  if(post&&!m.aiming&&!job&&!m.avoid&&!m.role&&!m.cover&&!m.rejoining){
   if(blocked)m.post=null;
-  else if(!post.arrived&&m.speed<.36&&d2<17**2&&
-          (d<.42||m.stuck>1.55&&clearance>1.65)){
+  // Settle a short shoulder step where the guard actually reached.
+  // Do not chase the same spot through the following file.
+  else if(!post.arrived&&d2<17**2&&
+          (m.speed<.36&&(d<.42||m.stuck>1.55&&clearance>1.65)||
+           post.settleAt!=null&&now>=post.settleAt&&clearance>=.80)){
    takePost(m,post,now)
   }
  }

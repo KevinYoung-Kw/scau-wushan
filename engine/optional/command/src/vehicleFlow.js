@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+import {arrival,stranded,watchQueue} from './vehicleQueue.js';
 import {delegated} from './sectorCommand.js';
 import {shoulder,turnout} from './vehicleTurnout.js';
 // Rebuild the short driving forecast before moving any hull. Each side
@@ -43,11 +45,12 @@ function occupied(P,a,b){
  return front
 }
 function constrain(a,b,kind,gap,lead=0){
- const stop=kind==='merge'?4.6:kind==='opposite'?2.7:4.1;
+ const final=kind==='follow'&&gap<5.5&&b.parked&&a.arrival===b.arrival;
+ const stop=final?1.4:kind==='merge'?4.6:kind==='opposite'?2.7:4.1;
  // A moving queue opens roughly one second of extra headway. Approach
  // a stationary line with a braking envelope, without a minimum crawl.
  const room=gap-stop;
- const cap=Math.max(0,Math.min(Math.sqrt(lead*lead+8*Math.max(0,room)),(room+1.24*lead)/2.1));
+ const cap=Math.max(0,Math.min(final?.9:Infinity,Math.sqrt(lead*lead+8*Math.max(0,room)),(room+1.24*lead)/2.1));
  if(cap>=a.cap)return;
  a.cap=cap;a.gap=gap;a.kind=kind;a.other=b.u
 }
@@ -88,7 +91,7 @@ function pair(P,a,b){
  constrain(wait,go,'merge',d-wait.m.length*.5-go.m.r)
 }
 export function vehicleFlow(P,nav,equipment){
- const frames=new WeakMap(),memory=new WeakMap();
+ const frames=new WeakMap(),memory=new WeakMap(),queues=new WeakMap();
  function update(s){
   const lanes=[[],[]];
   for(const u of s.u){
@@ -96,12 +99,20 @@ export function vehicleFlow(P,nav,equipment){
    const rolling=memory.get(u.path)?.go>s.time;
    const row=trace(u,equipment[u.k],nav.active(u)?.end||u.path.at(-1),rolling);
    row.sight=s.sight?(s.sight[u.t]||[]):null;
+   // Close up slowly behind a stranded crew on this same objective.
+   if(u.v<1.1){
+    row.arrival=arrival(s,u);
+    row.parked=row.arrival&&stranded(s,u,row.arrival)
+   }
    for(const other of lanes[u.t])pair(P,row,other);
    lanes[u.t].push(row);frames.set(u,row)
   }
   for(const lane of lanes)for(const a of lane){
    const {u,other}=a;
-   if(!u.path.length&&u.engage<0)continue;
+   if(!u.path.length&&u.engage<0){
+    if(queues.has(u))watchQueue(s,a,queues);
+    continue
+   }
    let history=memory.get(u.path);
    if(!history)memory.set(u.path,history={next:0,tries:0,by:-1});
    a.history=history;a.now=s.time;
@@ -116,6 +127,9 @@ export function vehicleFlow(P,nav,equipment){
      b.u.v<.5&&sq(b.u.x-other.x,b.u.z-other.z)<24**2);
     a.column=waiting||packed
    }
+   if(queues.has(u)||a.kind==='follow')watchQueue(s,a,queues);
+   if(a.relief)a.relief.memory=memory;
+   if(u.v<.5&&onMarch(s,u))a.march=s.zones[s.tasks[u.i].zone];
    if(!other||a.cap>.9||u.v>1.1){
     history.by=-1;
     continue
@@ -126,7 +140,8 @@ export function vehicleFlow(P,nav,equipment){
    a.held=s.time-history.at;
    if(a.held>2.5&&a.kind==='follow'&&a.gap<5.5&&u.v<.45&&!u.pending&&other.engage>=0){
     const head=frames.get(other);
-    if(!head.waiter||a.gap<head.waiter.gap)head.waiter=a
+    if(!head.waiter||a.gap<head.waiter.gap)head.waiter=a;
+    if(other.routeFailed&&a.march&&a.held>=4)a.pocket=queuedShooter(s,a,memory)
    }
    // A nose-to-nose pair may have different routes: only the one
    // facing the conflict must make room for the other driver's turn.
@@ -160,7 +175,8 @@ export function vehicleFlow(P,nav,equipment){
  function clearLane(s,u,e){
   const a=frames.get(u),h=a?.history;
   const task=s.tasks?.[u.i];
-  if(!h||!s.battle||!e||u.pending||u.lock>=0||u.lostLinkAt||u.routeFailed||
+  if(!h||!s.battle||!e||u.pending||u.lock>=0||u.lostLinkAt||
+     u.routeFailed&&!(h.file&&h.go>s.time&&(u.path[0]===h.file||u.path[0]===h.apron&&u.path[1]===h.file))||
      (u.mode!=='push'&&u.mode!=='hold')||
      task?.autoSector!==true||!delegated(s,u)||
      memory.get(u.path)!==h||s.sight&&s.sight[u.t]?.[e.i]!==1)return false;
@@ -171,6 +187,13 @@ export function vehicleFlow(P,nav,equipment){
   const standOff=(e.k===2?38:48)+20*wear;
   if(u.sup>=50||sq(e.x-u.x,e.z-u.z)<standOff**2)return false;
   if(h.go>s.time)return true;
+  if(h.crossUntil>s.time&&!(h.rest>s.time)&&onMarch(s,u)){
+   const w=s.u[h.crossBy];
+   if(w&&w.t===u.t&&w.entryAt===h.crossLife&&w.engage<0&&onMarch(s,w)&&s.tasks[w.i].zone===task.zone){
+    h.go=s.time+6;h.rest=h.go+2;return false
+   }
+  }
+  if(!a.waiter&&h.pivotUntil>s.time&&!(h.rest>s.time)&&clearPivot(s,u,h))return false;
   if(!a.waiter||h.rest>s.time)return false;
   // A firing follower cannot use a shoulder while stopped. Its rolling
   // window lasts only eight seconds, so a ten-second delay can repeat forever.
@@ -191,5 +214,55 @@ export function vehicleFlow(P,nav,equipment){
   // Include this lead's path in the next common forecast before starting.
   return false
  }
- return {update,frames,memory,clearLane}
+ return {update,frames,memory,queues,clearLane}
+}
+
+// A rear corner can hit a firing ally even without a queue. Limit the
+// request to an isolated pair on the same task and diverging routes.
+function clearPivot(s,u,h){
+ const v=s.u[h.pivotBy],task=s.tasks[v?.i];
+ if(!v||v.t!==u.t||v.dead||v.out||v.hidden||v.v>.1||v.wait<5||v.engage>=0||v.contact>=0||
+    v.lock>=0||v.lostLinkAt||v.pending||v.mode!=='push'||task?.autoSector!==true||
+    task.zone==null||task.zone!==s.tasks[u.i].zone||!delegated(s,v)||u.mode!=='push'||u.v>.1)return false;
+ const recedes=(a,b)=>{
+  const p=a.path[0];if(!p)return false;
+  const x=p[0]-a.x,z=p[1]-a.z,d=Math.hypot(x,z);
+  return d>=2&&(a.x-b.x)*x+(a.z-b.z)*z>.5*Math.hypot(a.x-b.x,a.z-b.z)*d
+ };
+ if(!recedes(u,v)||!recedes(v,u))return false;
+ const space=4*sq(u.x-v.x,u.z-v.z);
+ for(const w of s.u)if(w&&w!==u&&w!==v&&w.t===u.t&&w.k!==2&&!w.dead&&!w.out&&!w.hidden&&
+    sq(w.x-v.x,w.z-v.z)<space)return false;
+ h.go=s.time+1.5;h.rest=h.go+5;return true
+}
+
+// Keep local traffic adjustments out of close support positions and
+// explicitly issued or queued orders.
+function onMarch(s,u){
+ const task=s.tasks?.[u.i],zone=s.zones?.[task?.zone];
+ return s.battle&&zone&&task?.autoSector===true&&task.kind==='zone'&&!task.duty&&
+  task.held==null&&task.handoff==null&&u.mode==='push'&&u.path.length&&u.sup<35&&
+  !u.dead&&!u.hidden&&!u.out&&!u.pending&&!u.routeFailed&&!u.retryOrder&&!u.lostLinkAt&&
+  u.lock<0&&u.contact<0&&!(u.contactAt>s.time||u.brakeUntil>s.time)&&
+  !u.serial15&&!u.march15&&!u.paused15&&delegated(s,u)&&
+  sq(u.x-zone.x,u.z-zone.z)>100**2
+}
+
+// A delegated convoy on a long transfer can encounter a failed shooter
+// between orders. Require a real follower and other waiting crews bound
+// for the same objective before opening a passing pocket.
+function queuedShooter(s,a,memory){
+ const {u,other:v,march:zone}=a,h=memory.get(v.path),task=s.tasks?.[v.i];
+ if(!zone||!h||h.pocketAfter>s.time||!v.routeFailed||v.path.length||v.mode!=='hold'||
+    v.v>.01||v.pending||v.retryOrder||v.t!==u.t||v.lock>=0||v.contact>=0||v.sup>=35||
+    v.serial15||v.march15||v.paused15||v.lostLinkAt||v.brakeUntil>s.time||v.contactAt>s.time||
+    task?.kind!=='zone'||task.autoSector!==true||task.zone!==s.tasks[u.i].zone||task.post||
+    task.duty||task.handoff!=null||task.held!=null||!task.retries||!delegated(s,v)||
+    sq(v.x-zone.x,v.z-zone.z)<100**2||u.engage!==v.engage||s.sight?.[v.t]?.[v.engage]!==1)return;
+ let count=0;
+ for(const w of s.u){
+  if(!w||w===u||w===v||w.t!==v.t||w.k===2||w.v>.3||w.engage>=0||
+     !(w.waitLine>s.time)||sq(w.x-v.x,w.z-v.z)>50**2||!onMarch(s,w)||s.tasks[w.i].zone!==task.zone)continue;
+  if(++count>=2)return {s,h,zone,foe:v.engage}
+ }
 }

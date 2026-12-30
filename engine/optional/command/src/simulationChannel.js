@@ -141,7 +141,7 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
   function slice(){
    if(current!==gen)return;
    try{
-    core??=matchEngine(B,config,backup);
+    core??=matchEngine(B,config,backup?structuredClone(backup):undefined);
     const end=performance.now()+9;
     while(index<history.length){
      core.perform(history[index++],true);
@@ -151,10 +151,11 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
      sent??=queue.shift();
      const m=core.perform(sent.op);
      if(m.save)m.save=structuredClone(m.save);
+     if(m.gate)m.gate=structuredClone(m.gate);
      complete(m);
      if(gen!==current)return
     }
-    stop();onFallback(core.s,core.auto)
+    stop();onFallback(core.s,core.auto,core.track)
    }catch(e){stop();onError(e)}
   }
   setTimeout(slice,0)

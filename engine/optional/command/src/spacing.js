@@ -132,7 +132,16 @@ export function nextPlace(P,u,m,now,cs,sn,best,ctx){
 
 // Claim a place once. The search includes other friendly squads, nearby
 // bodies, and an axial fallback for single-file paths.
-export function restPlace(P,u,m,now,ctx,best){
+// Helpers and firing actors have already chosen their destinations. A
+// blocked escort can watch from a nearby post until the detail moves on.
+export function workWatch(u,m,b,onTask){
+ return b.id===u.jobSite&&!b.built&&!u.manualOrder&&!u.pending&&!u.safe&&!u.infil&&
+  u.mode==='hold'&&!u.path.length&&u.engage<0&&!m.role&&!m.avoid&&!m.cover&&
+  !m.rejoining&&!m.aiming&&!m.work&&!m.runner&&!m.help&&(!onTask||m.threat)&&
+  (m.post?.workSite===b.id||m.stuck>2.35&&(m.tx-m.x)**2+(m.tz-m.z)**2>1)
+}
+
+export function restPlace(P,u,m,now,ctx,best,site){
  const X=Math.cos(u.heading),Z=Math.sin(u.heading);
  const ax=u.x+X*m.lateral+Z*m.behind,az=u.z-Z*m.lateral+X*m.behind;
  const book=ctx.claims[u.t];
@@ -144,6 +153,13 @@ export function restPlace(P,u,m,now,ctx,best){
  let high=-Infinity,post=null;
  function tryAt(x,z){
   const d=(x-u.x)**2+(z-u.z)**2;
+  // Keep the full walk on one side of the unfinished footprint.
+  if(site){
+   const w=site.dx+.84,h=site.dz+.84;
+   if((x-m.x)**2+(z-m.z)**2>4.25**2||Math.abs(x-site.x)<w+.35&&Math.abs(z-site.z)<h+.35||
+      !(Math.min(x,m.x)>=site.x+w||Math.max(x,m.x)<=site.x-w||
+        Math.min(z,m.z)>=site.z+h||Math.max(z,m.z)<=site.z-h))return
+  }
   if(d>16.5**2||!P.segment(u.x,u.z,x,z,.32)||!P.segment(m.x,m.z,x,z,.32))return;
   const gap=postGap(book,ctx.bins,m,x,z);
   if(gap<1.35**2)return;
@@ -159,6 +175,14 @@ export function restPlace(P,u,m,now,ctx,best){
   }
  }
  tryAt(m.x,m.z);
+ if(site&&high<6){
+  // A tool crew can occupy the usual formation slot. Check the near
+  // shoulder before looking farther along the approach.
+  for(let j=0;j<8;j++){
+   const a=u.heading+j*Math.PI/4;
+   tryAt(m.x+Math.cos(a)*2.3,m.z+Math.sin(a)*2.3)
+  }
+ }
  if(high<15.8)tryAt(ax,az);
  for(let j=1;j<=15&&high<15.8;j++){
   const n=m.id*17+j*911,a=mix(n+4)*6.283,r=mix(n+54);

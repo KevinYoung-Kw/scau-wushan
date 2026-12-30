@@ -1,3 +1,4 @@
+import {fieldPlate} from './fieldPlate.js';
 import {sectorAtlas} from './sectorAtlas13.js';
 import {$} from './dom.js';
 import {assetURL} from './assets.js';
@@ -18,7 +19,7 @@ export function drawOverview(c,map,s){
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=col;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])
  }
  function terrain(x,y,w,h,l,n,r,b){
-  ctx.drawImage(map,(l+1600)*map.naturalWidth/3200,(n+1152)*map.naturalHeight/1984,(r-l)*map.naturalWidth/3200,(b-n)*map.naturalHeight/1984,x,y,w,h)
+  ctx.drawImage(fieldPlate(map),(l+1600)*map.naturalWidth/3200,(n+1152)*map.naturalHeight/1984,(r-l)*map.naturalWidth/3200,(b-n)*map.naturalHeight/1984,x,y,w,h)
  }
  box(0,0,W,H,ink);
  terrain(0,118,W,1984*scale,left,-1152,right,832);
@@ -67,7 +68,7 @@ export function drawOverview(c,map,s){
  label('阶段时限',687,1350,24,gold);label('每区 '+s.rules.sectorTime/60+' 分钟，节余最多带入 '+(s.rules.pace==='realism'?4:3)+' 分钟，超时红胜',687,1397,23);
  line(1242,1336,1242,1413,'#3e5558');
  label('蓝方兵力票',1288,1350,24,gold);
- label('初始 '+s.battle.capacity+' 票，每区补 '+s.battle.bonus+' 票，耗尽即败',1288,1397,23)
+ label('初始 '+s.battle.capacity+' 票，'+(s.battle.grants?'依次补 '+s.battle.grants.join('/'):'每区补 '+s.battle.bonus)+' 票，耗尽即败',1288,1397,23)
 }
 
 export function overview(g,P){
@@ -83,7 +84,7 @@ export function overview(g,P){
  let detailed=false,snap;
  function show(){
   if(!root.open||!snap)return;
-  if(detailed)sectorAtlas(canvas,map,snap,g.team,P);else drawOverview(canvas,map,snap);
+  if(detailed)sectorAtlas(canvas,fieldPlate(map),snap,g.team,P);else drawOverview(canvas,map,snap);
   detail.textContent=detailed?'全校路线':'本区详图';
   canvas.setAttribute('aria-label',detailed?'当前防区、地面障碍和己方路线':'五山攻防全线图，从西向东推进至大本营');
   status.textContent='第 '+(snap.battle.phase+1)+' 区　·　'+(g.room?'联机不暂停，图示为打开时的状态':'看图期间暂停计时')

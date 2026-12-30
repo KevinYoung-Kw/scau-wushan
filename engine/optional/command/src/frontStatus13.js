@@ -2,6 +2,76 @@
 // actual credited presence. A flag click is a camera command, never an order.
 const names='ABCDEFGHI';
 const pct=x=>Math.max(0,Math.min(100,Math.floor(x*100)));
+// The two objectives can be secured concurrently. Display the bottleneck,
+// not a sum and not a prediction. No estimate uses unseen unit positions.
+// A closed zone cannot accumulate hold credit until it reopens. New
+// occupation and interruptions can only consume more time than this bound.
+const ticks=seconds=>Math.round(seconds*20);
+const seconds=n=>String(n/20);
+// The tick on which the lock expires can already credit presence.
+function clockBudget(z,hold,time){
+ const credited=z.team===0?ticks(Math.max(0,Math.min(hold,z.held||0))):0;
+ const lock=Math.max(0,Math.ceil(((z.closed||0)-time)*20-1e-6)-1);
+ const sustain=ticks(hold)-credited;
+ return {credited,sustain,lock,need:sustain+lock}
+}
+export function holdMargin(s,ids){
+ const b=s.battle,hold=s.rules.holdTime;
+ if(!b||s.rules.pace!=='realism'||!(hold>0)||b.overtimeAt!=null)return null;
+ const left=ticks(b.deadline-s.time);
+ let tight,need=0;
+ for(const i of ids){
+  const z=s.zones[i];
+  if(!z||z.secured)continue;
+  const a=clockBudget(z,hold,s.time);
+  if(a.need>need){tight=z;need=a.need}
+ }
+ const margin=left-need;
+ if(!tight||!Number.isFinite(margin)||margin>ticks(hold))return null;
+ const lost=margin<0,delta=Math.abs(margin);
+ // Keep the clock, its tooltip and the after-action report on the same tick.
+ const key=names[tight.i],short=key+(lost?'缺':'余')+seconds(delta)+'秒';
+ const why=key+' 点至少还需 '+seconds(need)+' 秒，'+
+  (lost?'已比时限多 '+seconds(delta)+' 秒':'最多还能耽搁 '+seconds(delta)+' 秒')+
+  '。未计移动、夺控与争夺。本区到时结算，余票不能换时间。';
+ return {short,lost,why}
+}
+
+// The seat-specific field count is distinct from the public loss budget.
+// Ticket exhaustion is resolved before awarding the last tick of hold.
+export function ticketLine(s,ids,team){
+ const b=s.battle;
+ if(!b||s.win!==1||s.reason!=='进攻方兵力票耗尽'||b.tickets!==0)return '';
+ const own=team===0&&b.ledger?.field>0?'在场仍有 '+b.ledger.field+' 人。':'';
+ const lost=Number.isSafeInteger(b.spent)?'蓝方累计损失 '+b.spent+' 人，':'';
+ let line=lost+'兵力票已用尽。'+own+'每损失 1 人扣 1 票，补员不返票。';
+ if(!(s.rules.holdTime>0))return line;
+ for(const i of ids){
+  const z=s.zones[i];if(!z||z.secured||z.team!==0)continue;
+  const a=clockBudget(z,s.rules.holdTime,s.time);
+  if(a.sustain>0)line+=names[i]+' 点已控制，稳固 '+seconds(a.credited)+' / '+s.rules.holdTime+
+    ' 秒，还差 '+seconds(a.sustain)+' 秒。'
+ }
+ return line
+}
+
+// Show current credit, even if the team's highest reading was much earlier.
+export function deadlineLine(s,ids){
+ const b=s.battle,hold=s.rules.holdTime;
+ if(!b||s.win!==1||s.rules.pace!=='realism'||!(hold>0)||!(s.time>=b.deadline-1e-6)||
+    s.reason!=='防守方守住第 '+(b.phase+1)+' 区')return '';
+ const flags=[];
+ for(const i of ids){
+  const z=s.zones[i];if(!z||z.secured)continue;
+  const a=clockBudget(z,hold,s.time);
+  const state=z.team===0?'蓝方已控制，稳固 '+seconds(a.credited)+' / '+hold+' 秒':'蓝方未控制';
+  const lock=z.closed>s.time?'，仍封锁 '+seconds(Math.ceil((z.closed-s.time)*20-1e-6))+' 秒':z.contest?'，仍在争夺':'';
+  flags.push(names[i]+' 点 · '+state+lock+'，至少还需 '+seconds(a.need)+' 秒')
+ }
+ if(!flags.length)return '';
+ const tickets=Number.isFinite(b.tickets)?'蓝方余 '+b.tickets+' 票，余票不能换时间。':'';
+ return '本区到时。'+flags.join('。')+'。'+tickets
+}
 export function flagState(s,z,t){
  const key=names[z.i],hold=s.rules.holdTime;
  const secured=!!z.secured,closed=z.closed>s.time,ours=t===z.team;

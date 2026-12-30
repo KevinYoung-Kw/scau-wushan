@@ -16,21 +16,28 @@ const alphabet='ABCDEFGHI';
 export function initSiege(s,terrain){
  if(!siege(s.rules))return;
  const r=s.rules,stock=headcount(r)*r.cycles;
- // Breakthrough credits are capped at the initial balance. In realism
- // four full awards add a loss margin of two squads per crossing over
- // one defending establishment. No one is spawned by a ticket award.
- const realistic=r.pace==='realism',capacity=realistic?1125:420;
+ // Equal sector credits never spawn troops or raise the cap. Only new
+ // campaigns take this schedule. Restored battles keep their original
+ // terms, including graduated credits and legacy flat allowances.
+ const realistic=r.pace==='realism',capacity=realistic?1260:420;
+ const grants=realistic?[300,300,300,300]:null;
  // Hold half a company back from the two middle approaches for the
  // last sector. Unused admissions carry over. The total stays unchanged.
  const defence=realistic?[510,930,1350,1770,2205]:[179,358,448,626,1074];
- s.battle={tickets:capacity,capacity,defence,bonus:realistic?300:315,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ s.battle={tickets:capacity,capacity,defence,...(grants?{grants}:{}),bonus:grants?grants[0]:315,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
  // Count approaches on the unmodified terrain once per match. A temporary
  // work, a passing unit or a new room cannot reshuffle the whole formation.
  if(terrain?.segment)s.battle.openGround=s.zones.map(z=>openSurface(terrain,z));
  if(terrain?.segment)s.battle.approaches=s.zones.map(z=>postRoom(terrain,z.x,z.z));
  for(const z of s.zones){z.team=1;z.bar=-1}
  for(const u of s.u){
-  const local=u.slot%(r.brigades*4),block=r.pace==='realism'?u.group%17:local>>2;
+  // Quick defence only. Exchange the call-up times of each company's
+  // two nine-person scout squads. The second platoon's scout starts
+  // forward, the first platoon's scout waits. Keep their actual slots,
+  // home pads, headcounts and the total deployment schedule unchanged.
+  const slot=u.slot%(r.brigades*4);
+  const local=u.t&&!realistic?(slot===1?6:slot===6?1:slot):slot;
+  const block=realistic?u.group%17:local>>2;
   let at=(block&&u.t?(r.pace==='realism'?6:4):0)+(r.pace==='realism'?[0,18,40,65,96,127,160,195,232,272,312,355,400,450,510,570,72]:[0,14,39,70,24])[block]+(block?u.army*2+(r.pace==='realism'&&local<48?local%3:local%4)*1.35:0);
   // Attacker has shorter reinforcement intervals. The defence releases
   // follow-on companies by line, with a timed fallback during a long siege.
@@ -51,7 +58,7 @@ export function siegeView(s,t){
  const b=s.battle;if(!b)return;
  const a=b.ops[t],now=s.time,alert=b.ops[1-t];
  const wait=s.u.filter(u=>u.t===t&&u.dead&&!u.out).sort((a,b)=>a.dead-b.dead);
- return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
+ return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,...(b.grants?{grants:b.grants.slice()}:{}),spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
   queued:wait.filter(u=>u.heldBack).length,waiting:wait.length,next:Math.ceil(wait.find(u=>!u.heldBack)?.dead||0),cool:Math.max(0,Math.ceil(b.intel[t]-now)),
   op:a?{zone:a.zone,id:a.id,progress:Math.floor(a.progress*10)/10,state:a.state}:null,alarm:alert?.progress>3?alert.zone:-1}
 }
@@ -260,6 +267,7 @@ export function battleResult(s,dt,finish,record){
    if(credit)record(s,'突破补充 +'+credit+' 兵力票 · 剩余 '+b.tickets)
   }
   b.phase++;b.hold=0;
+  if(b.grants)b.bonus=b.grants[b.phase]??0;
   if(s.rules.pace==='realism')b.phaseStartedAt=s.time;
   // Minutes earned by a fast breakthrough can cover part of a later crossing.
   // Recompute from elapsed game time, so no second is minted or spent twice.

@@ -2,6 +2,8 @@
 // Decode the campus exterior baked for this exact build. Only the regional
 // background uses these faces. The original interactive pages remain in front.
 import * as T from 'three';
+import {overviewPanels} from './campusPanels.js';
+import {distantBays} from './distantBays.js';
 import {shell} from '../../breakout/skyline.ts';
 import {bayVertex} from '../../../src/view/skylineBays.ts';
 
@@ -42,15 +44,7 @@ const fragmentShader=`
    float tag=floor(ink.a*255.+.5);
    vec3 ambient=mix(vec3(.063,.091,.152),vec3(.38,.415,.51),day)*(.94+.32*up);
    vec3 lit=base*(ambient+vec3(.83,.78,.66)*light);
-   // Only panels identified by the campus author receive window bays.
-   if(panel.z<0.){
-     vec2 uv=abs(fract(panel.xy)-vec2(.5,.53));
-     vec2 aa=clamp(fwidth(panel.xy)*.54,vec2(.003),vec2(.31));
-     vec2 glass=1.-smoothstep(vec2(.285,.28)-aa,vec2(.285,.28)+aa,uv);
-     float window=glass.x*glass.y*step(0.,panel.y)*step(panel.y,mod(-panel.z,8.));
-     vec3 reflection=vec3(.084,.156,.22)*(.4+.6*day);
-     lit=mix(lit,reflection,window*.82);
-   }
+   ${distantBays}
    if(tag==6.){
      float rim=pow(1.-abs(dot(n,eye/max(.001,d))),3.);
      lit=mix(lit,vec3(.085,.158,.226)*(.4+.6*day),.36)+(.04+.16*rim)*haze;
@@ -74,6 +68,7 @@ const fragmentShader=`
 
 export function buildings(view,archive,uniforms,stats,damage){
  const geometry=shell(T,{keep:g=>g},archive.raw);
+ overviewPanels(view.landscape,geometry);
  const material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,side:T.DoubleSide});
  damage.bindHorizon(material);
  const mesh=new T.Mesh(geometry,material);

@@ -1,3 +1,6 @@
+import {holdMargin} from './frontStatus13.js';
+import {fieldPlate} from './fieldPlate.js';
+import {createFieldTags15} from './fieldTags15.js';
 import {drawObstacles} from './obstacleUI.js';
 import {gameReach} from './contact.js';
 import {frameCampus} from './zoom.js';
@@ -186,8 +189,11 @@ export function ui(g,f,P,B,bytes){
  let bitmap,closed=false;
  // Decode once at full resolution while the field loads. The radar samples
  // just its own world rectangle even at high zoom.
- if(typeof createImageBitmap==='function')map.decode().then(()=>createImageBitmap(map)).then(img=>{
-  if(closed)img.close();else bitmap=img
+ if(typeof createImageBitmap==='function')map.decode().then(()=>{
+  const photo=fieldPlate(map);
+  return photo===map?createImageBitmap(map):photo
+ }).then(img=>{
+  if(closed)img.close?.();else bitmap=img
  }).catch(()=>{});
  const canvas=$('overlay'),radar=$('radar'),pen=canvas.getContext('2d'),mc=radar.getContext('2d');
  let lens={x:-601,z:-128,scale:1},pins=[],mapPins=[],next=0,lastLog='',hoverMap=null;
@@ -534,7 +540,7 @@ export function ui(g,f,P,B,bytes){
    // The source albedo is 4000×2480 pixels while its footprint is 3200×1984 m.
    const kx=map.naturalWidth/3200,ky=map.naturalHeight/1984;
    mc.globalAlpha=full?.85:big?.68:.82;
-   if(dx>0&&dy>0)mc.drawImage(bitmap||map,sx*kx,sy*ky,dx*kx,dy*ky,x+sx*sc,y+sy*sc,dx*sc,dy*sc);
+   if(dx>0&&dy>0)mc.drawImage(bitmap||fieldPlate(map),sx*kx,sy*ky,dx*kx,dy*ky,x+sx*sc,y+sy*sc,dx*sc,dy*sc);
    mc.globalAlpha=1
   }
   dimMap(w,h,pt,big);
@@ -784,11 +790,13 @@ export function ui(g,f,P,B,bytes){
    drawGridRulers(mc,pt,sc,bounds,full,w,h);
   }
  }
+ const fieldTags=createFieldTags15({$,box,line,ring,colors});
  function field(){
   let [w,h]=ctx(canvas,pen),d=f.rig.d,far=d>30;
   pins=[];if(g.big)return;
-  skyLabels(pen,g,f,P);if(f.rig.flight>=0)return;
   const campus=isCampus(g.s),range=Math.max(144,d*1.38);
+  const tags=campus&&d>470&&!g.lab&&f.rig.flight<0?fieldTags.begin(w,h):null;
+  skyLabels(pen,g,f,P,tags?.air);if(f.rig.flight>=0)return;
   const near=u=>!campus||dist(u,f.rig)<range;
   const proj=(x,z,add=.5)=>f.project(x,f.groundHeight(x,z)+add,z);
   for(const b of g.s.wg?.barrages||[]){
@@ -799,7 +807,9 @@ export function ui(g,f,P,B,bytes){
     const a=j*Math.PI/20,p=proj(b.x+b.radius*Math.cos(a),b.z+b.radius*Math.sin(a),.45);
     if(p&&last)line(pen,last,p,ink,2);last=p
    }
-   const p=proj(b.x,b.z,2);if(p)box(pen,p[0],p[1],128,22,(b.t===g.team?'己方':'来袭')+' · 155　'+Math.max(0,b.impactAt-g.s.time).toFixed(1)+' s',ink,'#231b18ec',11)
+   const p=proj(b.x,b.z,2);if(!p)continue;
+   const text=(b.t===g.team?'己方':'来袭')+' · 155　'+Math.max(0,b.impactAt-g.s.time).toFixed(1)+' s';
+   if(tags)tags.barrage(p,b,text,ink);else box(pen,p[0],p[1],128,22,text,ink,'#231b18ec',11)
   }
   if(campus&&d>840)drawChains(pen,proj,g.s);
   if(far||g.lab)paths(pen,proj,false);
@@ -826,6 +836,7 @@ export function ui(g,f,P,B,bytes){
     if(!p||p[1]<85||dist(z,f.rig)>Math.max(115,d*1.1))continue;
     let [x,y]=p,col=colors[z.team<0?2:z.team];
     if(!far&&dist(z,f.rig)<12)continue;
+    if(tags){tags.objective(x,y,z,letters[z.i]+'  '+(rally?'集结点':z.contest?'争夺中':z.name),col);continue}
     // Near the road keep objectives to a single letter, saving scenery for the player.
     if(!far&&!z.contest){
      pen.save();pen.translate(x,y-12);pen.rotate(PI/4);
@@ -859,11 +870,13 @@ export function ui(g,f,P,B,bytes){
    const groups=new Map(),marks=pins.filter(q=>q.z);
    for(const u of g.s.u)if(active(u)&&near(u)){
     const p=proj(u.x,u.z,3);if(!p||p[0]<-10||p[0]>w+10||p[1]<40||p[1]>h)continue;
-    if(!marks.some(q=>Math.abs(q.x-p[0])<47&&Math.abs(q.y-p[1])<16))ring(pen,...p,g.selected.includes(u.i)?4:3,colors[u.t],1.4,'#18241a');
+    if(tags)tags.dot(p,u,g.selected.includes(u.i));
+    else if(!marks.some(q=>Math.abs(q.x-p[0])<47&&Math.abs(q.y-p[1])<16))ring(pen,...p,g.selected.includes(u.i)?4:3,colors[u.t],1.4,'#18241a');
     pins.push({x:p[0],y:p[1],i:u.i,px:p[0],py:p[1],dot:true});
     if(u.t!==g.team)continue;
     const list=groups.get(u.army)||[];list.push([u,p]);groups.set(u.army,list)
    }
+   if(tags)return tags.draw(pen,g,groups,pins);
    for(const [army,list] of groups){
     const [unit,p]=list[0];let x=clamp(p[0],g.commandView?306:40,w-41),y=clamp(p[1]-29,110,h-146);
     if(Math.abs(p[0]-x)>220)continue;
@@ -965,8 +978,18 @@ export function ui(g,f,P,B,bytes){
   $('mode').classList.toggle('redCommand',team===1);
   $('min').setAttribute('aria-expanded',String(!$('details').hidden));
   txt('number',call(u));txt('name',e.name);txt('clock',fmt(lab?s.time:remaining));
-  $('clock').classList.toggle('urgent',!lab&&remaining<=30);
-  $('clock').title=lab?'试验时长':s.battle?'本区剩余时间 · 基础 '+rules.sectorTime/60+' 分钟'+(s.battle.carried?'，本区已结转 '+s.battle.carried+' 秒':''):'剩余时间';
+  const clock=$('clock'),margin=!lab&&s.battle?holdMargin(s,frontIds(s.battle.phase)):null;
+  clock.classList.toggle('urgent',!lab&&remaining<=30);
+  if(margin){
+   if(clock.dataset.slack15!==margin.short)clock.dataset.slack15=margin.short;
+   clock.classList.toggle('short15',margin.lost)
+  }else if(clock.dataset.slack15){
+   delete clock.dataset.slack15;clock.classList.remove('short15')
+  }
+  const timing=lab?'试验时长':s.battle?'本区剩余时间 · 基础 '+rules.sectorTime/60+' 分钟'+(s.battle.carried?'，本区已结转 '+s.battle.carried+' 秒':'')+(margin?'。'+margin.why:''):'剩余时间';
+  if(clock.title!==timing)clock.title=timing;
+  const readout=clock.textContent+' · '+timing;
+  if(clock.getAttribute('aria-label')!==readout)clock.setAttribute('aria-label',readout);
   txt('speed',Math.round(u.v*3.6)+' km/h');txt('height',P.height(u.x,u.z).toFixed(1)+' m');
   const maxHp=u.maxHp||e.hp;
   txt('hp',Math.ceil(u.hp)+' / '+maxHp);$('bar').style.width=(Math.min(1,u.hp/maxHp)*100)+'%';
@@ -1107,5 +1130,5 @@ export function ui(g,f,P,B,bytes){
       prevSelect=sel;
       next=at+(g.big?48:100);info();overview();lastSeen=seen;prevBig=g.big;prevLab=g.lab
     }
- },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;bitmap?.close();visibility.dispose()}}
+ },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;bitmap?.close?.();visibility.dispose()}}
 }

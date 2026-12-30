@@ -2,6 +2,7 @@
 // the simulator, requests an opponent's view or guesses a hidden contact.
 import {expanded,post} from './organization.js';
 import {duty,jobs} from './specialty.js';
+import {AT_QUEUE,MAKING_ROOM,AT_WATCH} from './marchSignals15.js';
 import {footStamina} from './spacing.js';
 import {LETTERS} from './battlefield.js';
 import {frontIds} from './breakthrough.js';
@@ -30,6 +31,11 @@ function activity(f,speed){
  if(f&4)return ['施工','执行工事任务','go'];
  if(f&8)return ['接入','执行信标渗透任务','go'];
  if(f&32)return ['救护','支援附近伤员','go'];
+ if(f&MAKING_ROOM)return [f&65536?'绕行归队':'侧移让行',f&65536?'正借旁侧空位绕行归队':'正在为通过的队员让出通路','go'];
+ if(f&AT_QUEUE)return speed>.2?
+  ['分散等候','正在前往分配的等候位置','go']:
+  ['等候通行','队伍正在排队，留在等候位置','caution'];
+ if(f&AT_WATCH)return [pose+'姿警戒','已到个人警戒位，观察周围','ready'];
  if(f&65536)return ['归队','脱离队形，正返回本班','caution'];
  if(f&128)return ['调整位置','调整观察和射击位置','caution'];
  if(f&8192)return [speed>.1?'匍匐前进':'卧倒','降低姿态通过接敌区','caution'];

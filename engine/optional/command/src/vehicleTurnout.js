@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // A centre grid may miss an overhang or a corner swept during rotation.
 // On contact, test a short reverse, a new heading and a return to the
 // current order with the driver's own body collision checks.
@@ -7,7 +8,9 @@ const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
  const tight=shunt(P,nav,u,all,m,hull,damage,end,{history:h,now});
  if(tight!==false)return tight;
- if(!h||h.retryTurn>now)return false;
+ if(!h)return false;
+ // Both the short shunt and the ordinary turn must have had a chance.
+ if(h.retryTurn>now)return h.parkAfter>now&&backOut(P,nav,u,all,m,hull,damage,end,h,now);
  let probe=h.probe;
  if(!probe||probe.first!==u.path[0]||probe.x!==u.x||probe.z!==u.z||probe.yaw!==u.yaw)
   h.probe=probe={first:u.path[0],x:u.x,z:u.z,yaw:u.yaw,at:now,n:0};
@@ -190,8 +193,7 @@ export function turnout(P,s,{u,m,waiter},target,equipment){
 
 // Test the same gear and pivot the driver will use. A failed candidate
 // never changes the live route. Bound work even when every exit is blocked.
-function limited(hull){
- let left=144;
+function limited(hull,left=144){
  return (x,z,yaw,m,damage)=>left-->0&&hull(x,z,yaw,m,damage)
 }
 function sweep(P,m,hull,damage,from,to,yaw,angle=.04,step=.2){
@@ -220,15 +222,21 @@ function follow(P,m,hull,damage,u,path){
 // Try a diagonal before reaching the wall. Never skip a queued order.
 export function easeBend(P,nav,u,all,m,hull,damage,end,{history:h,now}){
  const path=u.path,entry=path[0];
- if(!h||path.length<3||h.bend===entry||entry===end||h.corner&&path.includes(h.corner))return;
+ if(!h||path.length<3||h.bend===entry||entry===end)return;
  const dx=entry[0]-u.x,dz=entry[1]-u.z,d=Math.hypot(dx,dz);
  if(d>m.length*1.6||d<.04)return;
+ // On the last straight of a checked manoeuvre the next short kink
+ // might already need room. Keep every other reserved waypoint intact.
+ const adjoining=h.corner===entry;
+ if(h.corner&&path.includes(h.corner)&&(!adjoining||!(h.parkAfter>now)||u.mode!=='push'||
+   u.stance!=='assault'||u.manualOrder||u.pending||u.engage>=0||
+   Math.abs(diff(Math.atan2(dx,dz),u.yaw))>.015))return;
  const fx=dx/d,fz=dz/d;
  for(let i=1;i<Math.min(6,path.length-1);i++){
   const bend=path[i],exit=path[i+1];
   if(bend===end)break;
   const a=bend[0]-entry[0],b=bend[1]-entry[1],span=Math.hypot(a,b);
-  if(span>m.length)break;
+  if(span>m.length||adjoining&&(i!==1||span>=m.r||d<=Math.min(m.length/3,span*2)+.1))break;
   if(span<.35||Math.abs(a*fx+b*fz)>.68*span)continue;
   const ex=exit[0]-bend[0],ez=exit[1]-bend[1],length=Math.hypot(ex,ez);
   if(length<2||fx*ex+fz*ez<.65*length)continue;
@@ -240,8 +248,12 @@ export function easeBend(P,nav,u,all,m,hull,damage,end,{history:h,now}){
   const outX=ex/length,outZ=ez/length,stop=Math.min(m.length+1,length);
   const onto=stop===length?exit:[bend[0]+outX*stop,bend[1]+outZ*stop];
   if(onto!==exit&&!P.segment(...onto,...exit,m.r))break;
-  for(const scale of [.475,.5,.375]){
-   const shift=Math.min(span*scale,length-.1),lead=Math.min(span*.5,length-.1);
+  const base=Math.min(m.length/3,span*2);
+  const broad=span<m.r&&d>base+.1&&length>base+.1;
+  // A one-cell lateral offset can be shorter than the vehicle's
+  // half width. Start the diagonal early enough for the rear corner.
+  for(const scale of broad?[0,.475,.5,.375]:[.475,.5,.375]){
+   const shift=scale?Math.min(span*scale,length-.1):base,lead=scale?Math.min(span*.5,length-.1):base;
    const p=[entry[0]-fx*shift,entry[1]-fz*shift],q=[bend[0]+outX*lead,bend[1]+outZ*lead];
    if(!P.segment(...p,...q,m.r)||!follow(P,m,checked,damage,u,[p,q,onto]))continue;
    path.splice(0,i+1,p,q,...(onto===exit?[]:[onto]));
@@ -331,7 +343,25 @@ function shunt(P,nav,u,all,m,hull,damage,end,{history:h,now}){
   q.n++;
   if(stroke(P,m,hull,damage,q,leg[0]*q.side,leg[1]))return null
  }else if(sweep(P,m,limited(hull),damage,q.path.at(-1),q.goal,q.yaw)!==undefined)return accept();
- if(++q.trial===steering.length)return fail();
+ if(++q.trial===steering.length){
+  // If the rear is against a wall, turning further towards the next
+  // waypoint only closes the gap. Reverse in two short arcs, then
+  // straighten while moving ahead. Keep the original route intact.
+  if(q.i===1&&u.mode==='push'&&u.stance==='assault'&&!u.manualOrder&&!u.pending&&
+     !u.lostLinkAt&&u.lock<0&&u.contact<0&&u.engage<0){
+   const turn=diff(Math.atan2(p[0]-u.x,p[1]-u.z),u.yaw),a=Math.abs(turn);
+   if(a>.45&&a<1.45&&Math.hypot(p[0]-u.x,p[1]-u.z)>m.r*.9){
+    const side=Math.sign(turn),move=([x,z],angle,step)=>[x+Math.sin(angle)*step,z+Math.cos(angle)*step];
+    const tail=move(q.start,u.yaw-side*.62,-m.r*.15);
+    const tuck=move(tail,u.yaw-side*.94,-m.r*.36);
+    const lead=move(tuck,u.yaw+side*.06,m.r*.68);
+    if(follow(P,m,limited(hull,200),damage,u,[tail,tuck,lead,p,q.goal])){
+     q.path=[tail,tuck,lead,p];return accept()
+    }
+   }
+  }
+  return fail()
+ }
  q.n=0;q.path=[];q.yaw=u.yaw;return null
 }
 
@@ -360,4 +390,196 @@ export function rejoin(P,nav,u,all,m,hull,damage,end,h,equipment){
  }
  if(sweep(P,m,limited(hull),damage,start,goal,u.yaw)===undefined)return;
  points.splice(0,at);h.corner=goal;h.clearBy=h.go;return true
+}
+
+// A safe centre line can still put the outside front corner against a
+// barrier. Once the short turns have failed, look from a position behind
+// the obstruction, and commit only a checked exit onto this same order.
+function backOut(P,nav,u,all,m,hull,damage,end,h,now){
+ if(!P.route||h.escapeAfter>now||!(u.wait>=.8)||u.mode!=='push'||u.stance!=='assault'||
+    u.pending||u.manualOrder||u.lostLinkAt||u.contact>=0||u.lock>=0||u.engage>=0||
+    h.corner&&u.path.includes(h.corner)&&h.clearBy>now)return false;
+ const stop=u.path.indexOf(end);
+ if(stop<1)return false;
+ let i=0;
+ while(i<stop&&i<12&&Math.hypot(u.path[i][0]-u.x,u.path[i][1]-u.z)<16)i++;
+ const goal=u.path[i],d=Math.hypot(goal[0]-u.x,goal[1]-u.z);
+ if(!i||d<12||d>42||!nav.local(all))return false;
+ h.escapeAfter=now+8;
+ const shift=Math.min(3,m.length*.4);
+ const back=[u.x-shift*Math.sin(u.yaw),u.z-shift*Math.cos(u.yaw)];
+ if(!P.segment(u.x,u.z,...back,m.r))return false;
+ for(const v of all)if(v&&v!==u&&v.t===u.t&&v.k!==2&&!v.dead&&!v.out&&!v.hidden&&
+    Math.hypot(v.x-back[0],v.z-back[1])<m.length+1)return false;
+ const path=P.route(...back,...goal,m.r,{localBudget:1800,localOnly:true});
+ if(!path?.length||path.length>12||Math.hypot(path.at(-1)[0]-goal[0],path.at(-1)[1]-goal[1])>.72)return false;
+ path[path.length-1]=goal;
+ let p=back,length=shift;
+ for(const b of path){
+  length+=Math.hypot(b[0]-p[0],b[1]-p[1]);
+  if(length>d+18)return false;
+  p=b
+ }
+ // A short sideways step just ahead can put the rear corner against
+ // a second wall after the usual long reverse. Leave the tail in its
+ // lane and check a half-length diagonal through the bend instead.
+ let entry=[back,...path.slice(0,-1)];
+ if(!follow(P,m,limited(hull,360),damage,u,[...entry,goal])){
+  if(i<2||i>4)return false;
+  const bend=u.path[i-1],dx=bend[0]-u.x,dz=bend[1]-u.z;
+  const fx=Math.sin(u.yaw),fz=Math.cos(u.yaw),side=dx*fz-dz*fx;
+  if(Math.hypot(dx,dz)>m.length*.75||Math.abs(side)<m.r||dx*fx+dz*fz<0||
+     Math.abs(diff(Math.atan2(goal[0]-u.x,goal[1]-u.z),u.yaw))>.4)return false;
+  const tail=[u.x-fx*m.r/7,u.z-fz*m.r/7],yaw=u.yaw+Math.sign(side)*Math.PI/4;
+  const turn=[tail[0]+Math.sin(yaw)*m.length*.55,tail[1]+Math.cos(yaw)*m.length*.55];
+  if(!follow(P,m,limited(hull,300),damage,u,[tail,turn,goal]))return false;
+  entry=[tail,turn]
+ }
+ u.path.splice(0,i,...entry);
+ h.corner=goal;h.clearBy=now+10;h.escapeAfter=now+18;
+ u.waitLine=Math.max(u.waitLine||0,h.clearBy);
+ return true
+}
+
+// Move a delegated parked ally within its current post. No new duty or
+// waypoint for the waiting vehicle, and no change to the original post.
+export function easePost(P,nav,a,all,equipment,hull,damage){
+ const {other:v,bay:{post,zone,radius},now,queue:q}=a;
+ if(v.path.length||v.pending||v.manualOrder||v.engage>=0||v.contact>=0||!a.legs.length)return false;
+ q.postAfter=now+.25;
+ if(!nav.local(all))return false;
+ q.postAfter=now+12;
+ const m=equipment[v.k],reach=Math.hypot(m.length*.5,m.r),gap=reach+a.m.r+.55;
+ const near=all.filter(w=>w&&w!==v&&w.t===v.t&&w.k!==2&&!w.dead&&!w.hidden&&!w.out&&
+   Math.hypot(w.x-v.x,w.z-v.z)<16);
+ const legal=limited(hull,220);
+ for(let i=0;i<48;i++){
+  const dir=v.yaw+((i%2?1:-1)*Math.ceil(i*.5))*Math.PI/24,fx=Math.sin(dir),fz=Math.cos(dir);
+  const x=v.x+5.85*fx,z=v.z+5.85*fz;
+  if(Math.hypot(x-post.x,z-post.z)>5.95||Math.hypot(x-zone.x,z-zone.z)>radius||
+     clearance(x,z,a.legs)<gap)continue;
+  if(near.some(w=>{
+   const dx=w.x-v.x,dz=w.z-v.z,k=Math.max(0,Math.min(5.85,dx*fx+dz*fz)),o=equipment[w.k];
+   return Math.hypot(dx-k*fx,dz-k*fz)<reach+Math.hypot(o.length*.5,o.r)+.35
+  }))continue;
+  if(sweep(P,m,legal,damage,[v.x,v.z],[x,z],v.yaw)===undefined)continue;
+  v.path.push([x,z]);a.u.waitLine=now+6;return true
+ }
+ return false
+}
+
+// One checked stroke. The ordinary driver retains the original hull,
+// gearbox, speed and engagement checks on each subsequent step.
+export function advanceFile(P,nav,a,all,equipment,hull,damage){
+ const {relief:{heads,zone,radius,state:s,memory},queue:q,now}=a;
+ q.reliefAfter=now+.25;
+ if(!nav.local(all))return false;
+ q.reliefAfter=now+3;
+ const legal=limited(hull,220);
+ return heads.some(tryOne);
+ function tryOne(v){
+
+  if(v!==a.other&&!P.segment(a.other.x,a.other.z,v.x,v.z,.4))return false;
+  if(!memory||v.path.length||v.pending||v.manualOrder||v.dead||v.hidden||v.out||v.contact>=0)return false;
+  const foe=v.engage>=0&&s.sight?.[v.t]?.[v.engage]===1?s.u[v.engage]:null;
+  const limit=foe?(foe.k===2?38:48)+20*(v.maxHp>0?Math.max(0,1-v.hp/v.maxHp):0)+1:0;
+  if(v.engage>=0&&(!foe||foe.t===v.t||foe.dead||foe.hidden||foe.out||Math.hypot(foe.x-v.x,foe.z-v.z)<limit))return false;
+
+  const m=equipment[v.k],gap=Math.hypot(m.length*.5,m.r)+.35;
+  const x=zone.x-v.x,z=zone.z-v.z,d=Math.hypot(x,z),angle=Math.atan2(x,z);
+  const near=all.filter(w=>w&&w!==v&&w.t===v.t&&w.k!==2&&!w.dead&&!w.hidden&&!w.out&&
+    Math.hypot(w.x-v.x,w.z-v.z)<17);
+  // A stalled support vehicle may stay in the outer ring. Check that
+  // there is no second waiting file before offering the shoulder.
+  const support=a.m&&a.legs?.length&&v===a.other&&v.k===3&&v.engage<0&&v.routeFailed&&d>radius-2&&now-q.since>=28&&
+   !all.some(w=>w&&w!==a.u&&w!==v&&w.t===v.t&&w.k!==2&&!w.out&&!w.hidden&&!w.dead&&w.path?.length&&
+    Math.hypot(w.x-a.u.x,w.z-a.u.z)<18);
+  const angles=[0,.14,-.14,.3,-.3,.5,-.5,.72,-.72];
+  if(support)angles.push(1.1,-1.1,1,-1,.92,-.92,1.14,-1.14);
+  for(const len of [7.5,6,5,4,3,2.5,2])for(const turn of angles){
+   const sideBay=Math.abs(turn)>.72;
+   const dir=angle+turn,fx=Math.sin(dir),fz=Math.cos(dir),p=[v.x+len*fx,v.z+len*fz];
+   const yaw=Math.abs(diff(dir,v.yaw));
+   if(yaw>1.15&&(sideBay||yaw<=2.4))continue;
+   const end=Math.hypot(p[0]-zone.x,p[1]-zone.z);
+   if(sideBay?(end<radius-1.8||end>d-.55||clearance(...p,a.legs)<gap+a.m.r):end>Math.min(radius-2,d-2))continue;
+   if(foe){
+    const dx=foe.x-v.x,dz=foe.z-v.z,k=Math.max(0,Math.min(len,dx*fx+dz*fz));
+    if(Math.hypot(dx-k*fx,dz-k*fz)<limit)continue
+   }
+   if(near.some(w=>{
+    const dx=w.x-v.x,dz=w.z-v.z,k=Math.max(0,Math.min(len,dx*fx+dz*fz)),o=equipment[w.k];
+    const radius=gap+Math.hypot(o.length*.5,o.r);
+    if(Math.hypot(dx-k*fx,dz-k*fz)>=radius)return false;
+    // A circle still protects the pivot. Once facing the checked straight
+    // stroke, the adjacent stationary hull needs only its projected span.
+    if(!sideBay||w.path.length||w.v>.1||
+       Math.hypot(dx,dz)<radius)return true;
+    const side=Math.abs(dx*fz-dz*fx),angle=dir-w.yaw;
+    return side<m.r+o.r*Math.abs(Math.cos(angle))+.5*o.length*Math.abs(Math.sin(angle))+.45
+   }))continue;
+   if(sweep(P,m,legal,damage,[v.x,v.z],p,v.yaw)===undefined)continue;
+   v.path.push(p);memory.set(v.path,{next:0,tries:0,by:-1,corner:p,clearBy:now+9,file:p,go:now+9});
+   a.u.waitLine=now+5;a.history.at=now;return true
+  }
+  return false
+ }
+}
+
+// A parked hull can catch the side of a turning follower outside the
+// forward forecast. Ask the real blocker to continue its own current leg.
+export function nudgeCrossing(P,nav,u,a,all,m,hull,damage,overlap){
+ const {u:v,history:h,now}=a;
+ if(!h||h.rest>now||h.go>now||h.crossAfter>now||v.v>.15||v.pending||!v.path.length||
+    v.mode!=='push'||v.manualOrder||v.lostLinkAt||v.routeFailed||v.lock>=0||v.contact>=0||
+    u.pending||u.engage>=0||u.manualOrder||u.lostLinkAt||u.lock>=0||u.contact>=0||u.mode!=='push')return;
+ const p=v.path[0],d=Math.hypot(p[0]-v.x,p[1]-v.z),r=Math.min(d,3);
+ if(r<1)return;
+ const q=[v.x+(p[0]-v.x)*r/d,v.z+(p[1]-v.z)*r/d];
+ h.crossAfter=now+.25;
+ if(!nav.local(all))return;
+ h.crossAfter=now+2;
+ const near=all.filter(w=>w&&w!==v&&w.t===v.t&&w.k!==2&&!w.dead&&!w.hidden&&!w.out&&
+   Math.hypot(w.x-v.x,w.z-v.z)<13);
+ const clear=(x,z,y,m,D)=>hull(x,z,y,m,D)&&!near.some(w=>overlap(x,z,y,m,w)>0);
+ if(sweep(P,m,limited(clear,72),damage,[v.x,v.z],q,v.yaw)===undefined)return;
+ h.crossBy=u.i;h.crossLife=u.entryAt;h.crossUntil=now+.3
+}
+
+// On a long march a failed shooter may be pointing into a wall. Check a
+// short straight reverse and a new forward pocket before moving either end.
+export function freePocket(P,nav,a,all,equipment,hull,damage){
+ const {other:v,now,pocket:{s,h,zone,foe}}=a;
+ if(v.path.length||v.dead||v.out||v.hidden||v.pending||v.manualOrder||v.lock>=0||
+    v.contact>=0||v.engage!==foe||s.sight?.[v.t]?.[foe]!==1||!v.routeFailed)return;
+ const e=s.u[foe],m=equipment[v.k];
+ if(!e||e.t===v.t||e.dead||e.hidden||e.out)return;
+ const range=Math.hypot(v.x-e.x,v.z-e.z),stand=(e.k===2?38:48)+20*(v.maxHp>0?Math.max(0,1-v.hp/v.maxHp):0);
+ if(range<stand+1)return;
+ h.pocketAfter=now+.25;
+ if(!nav.local(all))return;
+ h.pocketAfter=now+6;
+ const legal=limited(hull,220),r=Math.hypot(m.r,m.length*.5);
+ const near=all.filter(w=>w&&w!==v&&w.k!==2&&w.t===v.t&&!w.dead&&!w.out&&!w.hidden&&Math.hypot(w.x-v.x,w.z-v.z)<23);
+ const start=[v.x,v.z],distance=Math.hypot(v.x-zone.x,v.z-zone.z);
+ function clear(p,fx,fz,len){
+  function margin(w){
+   const dx=w.x-p[0],dz=w.z-p[1],k=Math.max(0,Math.min(len,dx*fx+dz*fz));
+   return Math.hypot(dx-k*fx,dz-k*fz)
+  }
+  return margin(e)>=range-.001&&!near.some(w=>margin(w)<r+Math.hypot(equipment[w.k].length*.5,equipment[w.k].r)+.35)
+ }
+ const bx=-Math.sin(v.yaw),bz=-Math.cos(v.yaw);
+ for(const length of [1,1.5,.75,2.25]){
+  const back=[v.x+length*bx,v.z+length*bz];
+  if(!clear(start,bx,bz,length)||sweep(P,m,legal,damage,start,back,v.yaw)===undefined)continue;
+  for(const len of [6,7.5])for(const side of [8,-8,7,-7,9,-9,6,-6,10,-10,11,-11,12,-12]){
+   const dir=v.yaw+side*Math.PI/24,fx=Math.sin(dir),fz=Math.cos(dir);
+   const x=back[0]+len*fx,z=back[1]+len*fz,p=[x,z];
+   if(Math.hypot(x-zone.x,z-zone.z)>distance-.5||clearance(x,z,a.legs)<r+a.m.r+.85||
+      !clear(back,fx,fz,len)||sweep(P,m,legal,damage,back,p,v.yaw)===undefined)continue;
+   v.path.push(back,p);h.apron=back;h.file=h.corner=p;h.clearBy=h.go=now+9;
+   a.history.at=now;return true
+  }
+ }
 }

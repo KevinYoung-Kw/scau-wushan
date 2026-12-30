@@ -1,22 +1,141 @@
-// A listener at the current camera. Use filtered render snapshots only.
-// Camera right in Three.js is forward cross world-up.
-export function placement(rig,map,x,z){
+// SPDX-License-Identifier: MIT
+// Game and recorder both load this file, the latter as a standalone Blob.
+// All positions, including terrain changes, come from the current render view.
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const unit=n=>(Math.imul(n|0,1597334677)>>>0)/4294967296;
+const speed=343;
+export function placement(rig,map,x,z,y,camera){
  if(!Number.isFinite(x)||!Number.isFinite(z))return {gain:0,pan:0,cutoff:1000};
- const a=rig?.angle||0,d=map?430:Math.max(4,rig?.d||12);
- const dx=x-(rig?.x||0),dz=z-(rig?.z||0),r=Math.sqrt(dx*dx+dz*dz+d*d*.29);
+ const a=rig?.angle||0,d=map?430:Math.max(3,rig?.d||12);
+ const eye=map?null:camera?.position;
+ const dx=x-(eye?.x??rig?.x??0),dz=z-(eye?.z??rig?.z??0);
+ const dy=Number.isFinite(eye?.y)&&Number.isFinite(y)?y-eye.y:d*.54;
+ const r=Math.hypot(dx,dz,dy);
+ // Three's camera right is forward cross world-up. At arm's length, leave
+ // the opposite ear some signal even when a source crosses the microphone.
  const lateral=map?dx:-Math.cos(a)*dx+Math.sin(a)*dz;
- const pan=Math.max(-.92,Math.min(.92,lateral/Math.max(4,r)))*(map?.52:.94);
- const gain=(map?.37:1)/(1+(r/96)**1.45);
- return {gain,pan,cutoff:Math.max(420,14600/(1+r/93))}
+ const rear=!map&&Math.sin(a)*dx+Math.cos(a)*dz<0;
+ const pan=clamp(lateral/Math.max(5,r),-.94,.94)*(map?.52:.9);
+ const gain=(map?.37:1)/(1+(r/66)**1.43);
+ const cutoff=Math.max(480,16200/(1+(r/49)**1.36))*(rear?.75:1);
+ return {gain,pan,cutoff,r}
 }
 
-// One deterministic set of cues for the live game and scrubbable replay.
-// Separate IDs prevent a hit from suppressing its launch sound. Only current
-// events enter the deduplication table; rewinding clears the table.
-export function fieldCues(){
+// One direct ray per shortlisted voice. A lateral probe gives a single
+// first reflection from a nearby facade, never a feedback loop.
+function room(P,camera,rig,s,cue,loud){
+ const eye=camera?.position;
+ if(!P?.hit||!eye||cue.r>165||cue.r<1)return;
+ const {x,y,z}=eye,[X,Y,Z]=cue.point;
+ if(!Number.isFinite(X+Y+Z+x+y+z))return;
+ const k=1-.24/cue.r;
+ const h=P.hit(x,y,z,x+(X-x)*k,y+(Y-y)*k,z+(Z-z)*k,s.damage);
+ if(h){
+  cue.blocked=true;cue.cutoff=Math.min(cue.cutoff,h.solid?1150:1650);
+  cue.amp*=h.solid?.39:.52;cue.pan*=.76
+ }
+ if(!loud||cue.blocked||cue.r>82||cue.amp<.06)return;
+ const a=rig.angle||0,sign=cue.pan>0?-1:1;
+ const w=P.hit(x,y,z,x-26*sign*Math.cos(a),y,z+26*sign*Math.sin(a),s.damage);
+ if(!w?.solid||Math.abs(w.ny)>.55)return;
+ const side=Math.hypot(w.x-x,w.z-z);
+ const extra=side+Math.hypot(w.x-X,w.y-Y,w.z-Z)-cue.r;
+ if(!Number.isFinite(extra)||extra<3||extra>54)return;
+ cue.echo={delay:extra/speed,pan:sign*.62,level:.29/(1+side/21)}
+}
+
+// The finish map describes support layers. A painted track can sit above a
+// grass finish, so check the same horizontal rubber faces as trackDetails.
+const lanes=new WeakMap(),red=new Set([0xab5746,0xbb5842,0xaf4937,0xc6634b]);
+function rubber(land,x,z,y){
+ if(!land?.loaded)return false;
+ for(const page of land.loaded)for(const part of page.resident||[]){
+  const b=part.box;
+  if(!b||part.material!==0||part.level>1||x<b.min.x||x>b.max.x||z<b.min.z||z>b.max.z||
+   y<b.min.y-.3||y>b.max.y+.3)continue;
+  const mesh=part.mesh,g=mesh?.geometry,p=g?.attributes?.position?.array,c=g?.attributes?.ink?.array;
+  if(!(p instanceof Int16Array)||!(c instanceof Uint8Array))continue;
+  let list=lanes.get(p);
+  if(!list){
+   list=[];lanes.set(p,list);
+   for(let i=0,j=0;i+8<p.length;i+=9,j+=12){
+    if(c[j+3]||p[i+1]!==p[i+4]||p[i+1]!==p[i+7])continue;
+    if(red.has((c[j]<<16)|(c[j+1]<<8)|c[j+2]))list.push(i)
+   }
+  }
+  if(!list.length)continue;
+  const o=mesh.position,k=mesh.scale.x;
+  for(const i of list){
+   if(Math.abs(o.y+p[i+1]*k-y)>.3)continue;
+   const X=(x-o.x)/k-p[i],Z=(z-o.z)/k-p[i+2];
+   const a=p[i+3]-p[i],b=p[i+5]-p[i+2],d=p[i+6]-p[i],e=p[i+8]-p[i+2],m=a*e-b*d;
+   if(!m)continue;
+   const u=(X*e-Z*d)/m,v=(Z*a-X*b)/m;
+   if(u>=0&&v>=0&&u+v<=1)return true
+  }
+ }
+ return false
+}
+export function footing(P,land,x,z){
+ const data=land?.contacts;
+ if(!data)return 'solid';
+ const y=P?.height?.(x,z)??data.height?.(x,z)??0;
+ if(rubber(land,x,z,y))return 'rubber';
+ let gap=Infinity,host;
+ for(const level of data.levels?.(x,z)??[]){
+  const d=Math.abs(level.y-y);
+  if(d<gap){gap=d;host=level.id}
+ }
+ const material=host&&data.finishes?.at(host,x,z);
+ if(material)return material;
+ const cost=data.roads?.at?.(x,z)&63;
+ return cost>=27&&!host?'soil':'solid'
+}
+
+// Local foley follows distance travelled by the nearest visible soldier.
+// Ignore roster changes, corrections, stale or hidden poses and teleports.
+function steps(){
+ let last=null,next=-1;
+ function reset(){last=null;next=-1}
+ function draw(s,rig,camera,emit){
+  if(!rig||rig.d>21||!s.u){reset();return}
+  if(s.time<next)return;
+  next=s.time+.082;
+  const eye=camera?.position||rig;
+  let near=11**2,who=null;
+  for(const u of s.u){
+   if(!u||u.hidden||u.dead||u.out||u.k!==2||!u.foot||
+     (eye.x-u.x)**2+(eye.z-u.z)**2>40**2)continue;
+   for(let i=0;i+6<u.foot.length;i+=7){
+    const a=u.foot,x=a[i+1]*.01,z=a[i+2]*.01;
+    if(a[i+4]<3||a[i+5]<=0)continue;
+    const d=(eye.x-x)**2+(eye.z-z)**2;
+    if(d>=near)continue;
+    near=d;who={i:u.i,j:a[i],x,z,crawl:!!(a[i+6]&(1024|8192)),time:s.time,travel:0,speed:a[i+4]*.1,count:0}
+   }
+  }
+  if(who&&last&&who.i===last.i&&who.j===last.j&&s.time-last.time<.25){
+   const d=Math.hypot(who.x-last.x,who.z-last.z);
+   who.count=last.count;
+   const pace=clamp(who.speed,.3,3.9);
+   const stride=(who.crawl?.42:.51+pace*.148)*(.91+.18*unit(who.j*37+who.count));
+   if(d<1)who.travel=last.travel+d;
+   if(who.travel>=stride){
+    who.travel-=stride;
+    const seed=(++who.count*29+who.i*17+who.j*13)>>>0;
+    emit('s'+s.time,s.time,[who.x,who.z],'gunshot',(who.crawl?.064:.073+pace*.012)*(1-near/144)*(.83+.34*unit(seed*787)),
+     (who.crawl?.85:.89+.055*pace)*(who.count%2?1.04:.96),.31,seed,who.crawl?'crawl':'step')
+   }
+  }
+  last=who
+ }
+ return {draw,reset}
+}
+
+export function fieldCues(P,camera,land){
  let prev=-1,nextCull=0;
- const heard=new Map();
- function reset(){prev=-1;nextCull=0;heard.clear()}
+ const heard=new Map(),feet=steps();
+ function reset(){prev=-1;nextCull=0;heard.clear();feet.reset()}
  function draw(s,rig,map=false){
   const time=s.time;
   if(time===prev)return [];
@@ -28,44 +147,163 @@ export function fieldCues(){
    nextCull=time+1
   }
   const list=[];
-  function sound(id,at,p,name,level,rate,duration,offset,seed){
+  function sound(id,at,p,name,level,rate,duration,seed,kind=name){
    if(!p||!Number.isFinite(at)||time-at>window||time-at<-.002||heard.has(id))return;
    heard.set(id,time);
-   const {gain,pan,cutoff}=placement(rig,map,p[0],p[2]??p[1]);
+   const x=p[0],z=p[2]??p[1];
+   if(!Number.isFinite(x)||!Number.isFinite(z))return;
+   const y=p.length===3?p[1]:(P?.height?.(x,z)??0)+(kind==='step'||kind==='crawl'?.14:1.6);
+   const {gain,pan,cutoff,r}=placement(rig,map,x,z,y,camera);
+   const surface=kind==='step'||kind==='crawl'||kind==='explosion'&&!map?footing(P,land,x,z):'solid';
+   const variant=kind==='explosion'?((seed|0)&3):Math.abs(seed|0)%3;
    const amp=gain*level;
-   if(amp<.012)return;
-   const jitter=((Math.imul(seed||1,1597334677)>>>0)/4294967296-.5)*.122;
-   list.push({name,amp,pan,cutoff,rate:rate*(1+jitter),duration,offset})
+   if(amp<.008)return;
+   // Cap time of flight in a compressed tactical view. Do not add a full
+   // extra frame of delay to a late event in a network snapshot.
+   const delay=map?0:Math.max(0,Math.min(.145,r/speed)-Math.max(0,time-at));
+   const jitter=(unit(seed||1)-.5)*.16;
+   list.push({name,kind,amp,pan,cutoff,rate:rate*(1+jitter),duration,offset:0,delay,r,point:[x,y,z],seed,surface,variant})
   }
   for(const h of s.fx||[]){
-   const u=s.u[h.from],n=h.n;
+   const u=s.u?.[h.from],n=h.n;
+   if(h.hidden||h.from>=0&&(!u||u.hidden))continue;
    if(u&&h.from>=0){
-    if(u.k===1)sound('c'+n,h.t,h.a,'cannon',.68,.9,1.73,.082,n);
-    else sound('g'+n,h.t,h.a,'gunshot',u.k===3?.57:.48,u.k===3?.88:1.07,.422,.15,n)
+    if(u.k===1)sound('c'+n,h.t,h.a,'cannon',.57,.88,1.52,n);
+    else sound('g'+n,h.t,h.a,'gunshot',u.k===3?.34:u.k===0?.26:.215,u.k===3?.76:u.k===0?.89:1.08,.47,n)
    }
-   if(h.done&&(h.blast||h.blocked||h.tag==='rear'||h.tag==='flank')){
-    sound('h'+n,h.t+h.duration,h.b,'explosion',h.blast?.78:.24,h.blast?.92:1.34,h.blast?2.23:.48,.083,n+5)
+   if(!h.done||s.u?.[h.to]?.hidden)continue;
+   const v=s.u?.[h.to],at=h.t+h.duration;
+   if(h.blast){
+    const salvo=h.from===-1;
+    sound('h'+n,at,h.b,'explosion',salvo?(h.raid?.61:.47+.09*unit(n*5)):.65,
+     salvo?.77+.27*unit(n*3):.89,2.23,n+5)
+   }
+   else if(h.blocked||h.tag==='rear'||h.tag==='flank'||h.dmg&&v&&v.k!==2){
+    const kind=h.blocked?h.wall||h.fort?'wall':'dirt':'metal';
+    sound('h'+n,at,h.b,'explosion',kind==='dirt'?.13:.19,1,.42,n+5,kind)
    }
   }
-  for(const h of s.bursts||[])sound('a'+h.n,h.at,h.aa?h.low:h.high,'gunshot',.53,h.aa?.77:.94,.52,.15,h.n);
-  for(const h of s.raids||[])if(h.done)sound('r'+h.n,h.until,h.end,'explosion',.92,.7,2.6,.082,h.n);
-  // In a burst prefer the nearest sources. Distant events cannot use up
-  // the listener's entire voice budget before a nearby sound is considered.
-  return list.sort((a,b)=>b.amp-a.amp).slice(0,7)
+  for(const h of s.bursts||[])if(!h.hidden)sound('a'+h.n,h.at,h.aa?h.low:h.high,'gunshot',.275,h.aa?.74:.94,.5,h.n);
+  for(const h of s.raids||[])if(h.done&&!h.hidden)sound('r'+h.n,h.until,h.end,'explosion',.74,.72,2.55,h.n);
+  if(map)feet.reset();else feet.draw(s,rig,camera,sound);
+  const picked=[];
+  let probes=0;
+  for(const e of list.sort((a,b)=>b.amp-a.amp)){
+   // Near-identical simultaneous events otherwise add in phase. Keep the
+   // closest; preserve concurrent sounds from different directions.
+   if(picked.some(p=>p.kind===e.kind&&Math.abs(p.pan-e.pan)<.13&&Math.abs(p.r-e.r)<8))continue;
+   if(!map){
+    if(probes===6)break;
+    room(P,camera,rig,s,e,probes++<2&&e.kind===e.name)
+   }
+   if(e.amp<.008)continue;
+   picked.push(e);
+   if(picked.length>=6)break
+  }
+  return picked.sort((a,b)=>b.amp-a.amp)
  }
  return {draw,reset}
 }
 
-export function rotor(s,rig){
- let amp=0,pan=0,cutoff=700;
+export function rotor(s,rig,camera){
+ let amp=0,pan=0,cutoff=700,rate=1;
  for(const group of [s.air,s.sky])for(const a of group||[]){
-  if(a.k===2||a.mode==='ready'||a.mode==='down'||a.dead)continue;
-  const pos=placement(rig,false,a.x,a.z);
-  if(pos.gain<=amp)continue;
-  amp=pos.gain;pan=pos.pan;cutoff=pos.cutoff
+  if(a.k===2||a.mode==='ready'||a.mode==='down'||a.dead||a.hidden)continue;
+  const pos=placement(rig,false,a.x,a.z,a.y,camera);
+  if(!pos.gain||pos.gain<=amp)continue;
+  amp=pos.gain;pan=pos.pan;cutoff=pos.cutoff;
+  rate=(a.k===1?.94:1.03)+Math.min(.055,Math.abs(a.v||0)*.0015)+.013*Math.sin((s.time||0)*1.23)
  }
- return {pan,cutoff:Math.min(2450,cutoff),amp:amp*.28}
+ return {pan,cutoff:Math.min(2700,cutoff),amp:amp*.128,rate}
 }
+
+// Short, deterministic non-musical texture layers. Cache by decoded sample,
+// not event, so thousands of shots reuse the same few mono buffers.
+// Use a few reusable variations of a heel, toe and cloth stroke rather than
+// looping a cadence. Slightly delayed strap clicks follow occasional strides.
+function footBuffer(ctx,kind,surface,variant){
+ const sr=16000,b=ctx.createBuffer(1,sr*.34,sr),a=b.getChannelData(0);
+ const crawl=kind==='crawl',grass=surface==='grass',soil=surface==='soil',soft=surface==='rubber';
+ const toe=.054+variant*.014,strap=.112+variant*.018;
+ let seed=254323+variant*89717,lo=0,mid=0,last=0;
+ for(let i=0;i<a.length;i++){
+  const t=i/sr;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const n=seed/2147483648-1;
+  lo+=.086*(n-lo);mid+=.48*(n-mid);
+  const air=n-mid,cloth=(mid-lo)*Math.sin(16*t)**2*Math.exp(-9*t);
+  const heel=Math.min(1,t*106)*Math.exp(-34*t);
+  const q=t-toe,roll=q>0?Math.min(1,q*71)*Math.exp(-26*q):0;
+  const tick=t-strap;
+  let v;
+  if(crawl)v=cloth*.95+(mid+.16*air)*Math.sin(24*t)**4*Math.exp(-9*t)*.5;
+  else if(grass)v=(1.14*lo+.12*mid)*heel+(.37*air+.32*mid)*(.12*heel+roll+.3*Math.sin(30*t)**2*Math.exp(-8*t))*Math.abs(Math.sin((98+variant*12)*t+variant));
+  else if(soil)v=lo*1.56*heel+(.81*mid+.39*air)*(.86*heel+roll)*Math.sin((125+variant*26)*t+variant)**6;
+  else if(soft)v=lo*(1.65*heel+.57*roll)+mid*.07*roll;
+  else v=(lo*1.64+mid*.58)*heel+(mid*.47+lo*.56)*roll+air*(surface==='stone'?.62:.39)*Math.exp(-205*t);
+  v+=cloth*(crawl?.35:soft?.12:grass?.58:.26);
+  if(!crawl&&variant===2&&tick>0)v+=air*.16*Math.exp(-196*tick);
+  last+=.024*(v-last);
+  a[i]=(v-last)*Math.min(1,t*1400,(a.length-i-1)/320)
+ }
+ return b
+}
+const colors=new WeakMap();
+function color(ctx,buffer,kind,surface='solid',variant=0){
+ if(!kind||!ctx.createBuffer||!buffer.getChannelData)return buffer;
+ let bank=colors.get(buffer);
+ if(!bank){bank={};colors.set(buffer,bank)}
+ const foot=kind==='step'||kind==='crawl';
+ const boom=kind==='explosion';
+ const key=foot?kind+surface+variant:boom?kind+variant:kind;
+ if(bank[key])return bank[key];
+ if(foot)return bank[key]=footBuffer(ctx,kind,surface,variant);
+ const sr=buffer.sampleRate,raw=buffer.getChannelData(0);
+ const hard=kind==='metal'||kind==='wall'||kind==='dirt';
+ const out=ctx.createBuffer(1,Math.min(raw.length,Math.ceil((hard?.43:kind==='gunshot'?.51:1.35)*sr)),sr);
+ const a=out.getChannelData(0);
+ let seed=173036+(boom?variant:0)*71917,lo=0,mid=0,warm=0,dc=0;
+ const hit=[.036,.115,.072,.19][variant],ring=[326,236,441,290][variant];
+ const low=1-Math.exp(-640/sr),body=1-Math.exp(-4700/sr),hp=1-Math.exp(-145/sr);
+ for(let i=0;i<a.length;i++){
+  const t=i/sr;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const n=seed/2147483648-1;
+  lo+=low*(n-lo);mid+=body*(n-mid);warm+=body*(raw[i]-warm);
+  let v=raw[i];
+  if(kind==='gunshot'){
+   // Keep the recorded crack. A much quieter pair of mechanical clicks
+   // follows the report. The action does not retrigger the muzzle sample.
+   const q=t-.049;
+   v=v*.94-warm*.25+mid*Math.exp(-31*t)*.28;
+   v+=(mid*.18+lo*.4)*Math.exp(-9*t)*(1-Math.exp(-75*t));
+   if(q>0)v+=(n-mid)*.105*Math.exp(-305*q);
+   if(q>.037)v+=mid*.24*Math.exp(-205*(q-.037))
+  }else if(kind==='cannon'){
+   v=v*.73+lo*1.7*Math.exp(-5.8*t)+.28*Math.sin(334*t+6.4*(1-Math.exp(-53*t)))*Math.exp(-13*t)
+  }else if(boom){
+   // Stagger the pressure wave, high debris and low aftershock profiles.
+   const q=t-hit,edge=variant===2||variant===0;
+   const grit=edge?.37:.13;
+   v=(edge?.51:.28)*v+.19*warm+lo*(edge?1.37:2.6)*Math.exp(-3.9*t);
+   v+=.21*Math.sin(ring*t+8*(1-Math.exp(-40*t)))*Math.exp(-17*t);
+   v+=(n-mid)*grit*Math.exp(-83*t);
+   if(q>0)v+=(lo*1.7+mid*(edge?.59:.26))*Math.exp(-(variant+6)*q)*Math.sin(74*q)**2
+  }else if(hard){
+   const grit=mid*.94*Math.exp(-18*t)+(n-mid)*.33*Math.exp(-95*t);
+   if(kind==='metal')v=grit+.235*(Math.sin(7121*t)+.68*Math.sin(12287*t)+.45*Math.sin(18567*t))*Math.exp(-42*t);
+   else if(kind==='wall')v=grit+.67*raw[i]*Math.exp(-15*t)+(n-mid)*.2*Math.sin(93*t)**8*Math.exp(-13*t);
+   else v=mid*1.8*Math.exp(-26*t)+lo*2*Math.exp(-16*t)
+  }
+  dc+=hp*(v-dc);
+  a[i]=(v-dc)*Math.min(1,t*2200,(a.length-1-i)/(sr*.025))
+ }
+ return bank[key]=out
+}
+
+// Called after decode on an idle frame. Live playback can still build any
+// missing entry synchronously, including in the offline recorder.
+export function prepareVoice(ctx,buffer,kind){color(ctx,buffer,kind)}
 
 export function stereo(ctx,from,to,pan){
  if(!ctx.createStereoPanner){from.connect(to);return null}
@@ -75,20 +313,159 @@ export function stereo(ctx,from,to,pan){
 export function renderVoice(ctx,dest,buffer,cue,time){
  if(!buffer||buffer.duration<=cue.offset)return;
  const source=ctx.createBufferSource(),tone=ctx.createBiquadFilter(),gain=ctx.createGain();
- const len=Math.min(cue.duration,(buffer.duration-cue.offset)/cue.rate);
- source.buffer=buffer;source.playbackRate.value=cue.rate;
- tone.type='lowpass';tone.frequency.value=cue.cutoff;
- gain.gain.setValueAtTime(cue.amp,time);
- gain.gain.setValueAtTime(cue.amp,time+len*.81);
- gain.gain.linearRampToValueAtTime(0,time+len);
+ source.buffer=color(ctx,buffer,cue.kind,cue.surface,cue.variant);
+ const len=Math.min(cue.duration,(source.buffer.duration-cue.offset)/cue.rate);
+ const at=time+(cue.delay||0);
+ source.playbackRate.value=cue.rate;
+ const soft=cue.kind==='explosion'&&(cue.surface==='grass'||cue.surface==='soil');
+ tone.type='lowpass';tone.frequency.value=Math.min(cue.cutoff,ctx.sampleRate*.48,soft?4800:Infinity);
+ gain.gain.setValueAtTime(cue.amp,at);
+ gain.gain.setValueAtTime(cue.amp,at+len*.81);
+ gain.gain.linearRampToValueAtTime(0,at+len);
  source.connect(tone);tone.connect(gain);stereo(ctx,gain,dest,cue.pan);
- source.start(time,cue.offset);source.stop(time+len+.002);
+ if(cue.echo&&ctx.createDelay){
+  const delay=ctx.createDelay(.18),filter=ctx.createBiquadFilter(),wet=ctx.createGain();
+  delay.delayTime.value=cue.echo.delay;filter.type='lowpass';filter.frequency.value=3100;
+  wet.gain.value=cue.echo.level;
+  gain.connect(delay);delay.connect(filter);filter.connect(wet);stereo(ctx,wet,dest,cue.echo.pan)
+ }
+ source.start(at,cue.offset);source.stop(at+len+.002);
  return source
 }
+// Short overlapping, independently seeded gusts. No ambient source runs
+// while the map is open or while the player has paused or left the scene.
+// Match the rain strengths in fieldSky; watchFirst is wet but rain-free.
+export function rainfall(weather){
+ return weather==='watchStorm'?.82:weather==='watchRain'?.4:weather==='rain'?.42:0
+}
+function breeze(ctx,seed,leaf,rain){
+ const b=ctx.createBuffer(2,36000,12000);
+ for(let ch=0;ch<2;ch++){
+  const a=b.getChannelData(ch);
+  let lo=0,mid=0,bass=0,drift=0,drop=0;
+  for(let i=0;i<a.length;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const n=seed/2147483648-1;
+   bass+=.024*(n-bass);lo+=.14*(n-lo);mid+=.56*(n-mid);
+   drift+=.0018*(n-drift);
+   const r=leaf*Math.min(1,Math.abs(drift)*31);
+   a[i]=(lo-bass)*.63+(mid-lo)*(.055+r*.26);
+   if(rain>0){
+    drop*=.978;
+    if(seed<rain*10200000)drop=.27+leaf*.22;
+    a[i]+=(n-mid)*(.39*rain+drop)+(mid-lo)*(.12*rain+drop)
+   }
+  }
+ }
+ return b
+}
+function leaves(data,x,z){
+ if(!data.forest||!data.trees||!data.cell||!data.shape?.tile)return 0;
+ const tile=data.shape.tile;
+ let count=0;
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+  for(const k of data.forest.get(data.cell(x+i*tile,z+j*tile))||[]){
+   const d=(data.trees[k]-x)**2+(data.trees[k+2]-z)**2;
+   if(d<16**2)count+=1-d/256;
+   if(count>=3)return 1
+  }
+ }
+ return count/3
+}
+function engineBuffer(ctx,tracks){
+ const sr=12000,b=ctx.createBuffer(1,sr*2,sr),a=b.getChannelData(0);
+ let n=193,max=0,bed=0;
+ for(let i=0;i<a.length;i++){
+  n=(Math.imul(n,1664525)+1013904223)>>>0;
+  const f=n/2147483648-1,t=i/sr;
+  bed+=.079*(f-bed);max+=.58*(f-max);
+  const phase=2*Math.PI*t*(tracks?46:63);
+  const roll=tracks?.12+.32*Math.sin(53.4*t)**10:.19;
+  a[i]=(.10*Math.sin(phase)+bed*(.63+.29*Math.sin(phase*2))+(max-bed)*roll)*Math.min(1,i/88,(a.length-i-1)/88)
+ }
+ return b
+}
+export function environment(ctx,dest,land,wind){
+ if(!land?.contacts||!ctx.createBuffer)return;
+ const motors=[],gusts=[];
+ let next=-1,motor=null,previous;
+ function brake(t){
+  if(!motor)return;
+  motor.level.gain.setTargetAtTime(0,t,.025);motor.source.stop(t+.145);motor=null
+ }
+ function fadeWind(t){
+  next=-1;
+  for(const g of gusts){
+   if(g.level.gain.cancelAndHoldAtTime)g.level.gain.cancelAndHoldAtTime(t);else g.level.gain.cancelScheduledValues(t);
+   g.level.gain.setTargetAtTime(0,t,.015);g.source.stop(t+.09)
+  }
+  gusts.length=0
+ }
+ function stop(t){brake(t);fadeWind(t)}
+ function draw(s,rig,camera,t,weather){
+  if(previous!==weather){fadeWind(t);previous=weather}
+  const eye=camera?.position||rig;
+  if(t>=next){
+   const leaf=leaves(land.contacts,eye.x,eye.z);
+   const w=Number.isFinite(wind?.x+wind?.z)?Math.hypot(wind.x,wind.z):weather==='overcast'?1.5:1;
+   const light=weather==='dusk'||weather==='dawn'||weather==='watchFirst'?.82:weather==='overcast'?1.08:1;
+   const altitude=eye.y-(land.contacts.height?.(eye.x,eye.z)??eye.y);
+   const fade=Number.isFinite(altitude)?clamp((28-altitude)/13,0,1):1;
+   const rain=rainfall(weather)*fade*fade*(3-2*fade);
+   const strength=clamp(.011+.004*w+.0046*leaf,.009,.024)*(light+.56*rain)/(1+(rig.d/95)**1.6);
+   while(gusts.length&&gusts[0].end<t)gusts.shift();
+   if(strength>.002){
+    const source=ctx.createBufferSource(),level=ctx.createGain();
+    source.buffer=breeze(ctx,Math.floor(s.time*1000)+573,leaf,rain);
+    level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(strength,t+.53);
+    level.gain.setValueAtTime(strength,t+2.38);level.gain.linearRampToValueAtTime(0,t+3);
+    source.connect(level);level.connect(dest);source.start(t);
+    gusts.push({level,source,end:t+3})
+   }
+   next=t+2.38
+  }
+  let nearest=50,vehicle=null,pos;
+  if(rig.d<80)for(const u of s.u||[]){
+   if(!u||u.hidden||u.dead||u.out||u.k===2||!(Math.abs(u.v)>.3))continue;
+   const p=placement(rig,false,u.x,u.z,land.contacts.height?.(u.x,u.z),camera);
+   if(!(p.r<nearest))continue;
+   nearest=p.r;vehicle=u;pos=p
+  }
+  if(motor&&(!vehicle||motor.id!==vehicle.i))brake(t);
+  if(!vehicle)return;
+  const tracked=vehicle.k===1,idx=+tracked;
+  if(!motor){
+   const source=ctx.createBufferSource(),level=ctx.createGain(),filter=ctx.createBiquadFilter();
+   source.buffer=motors[idx]??=engineBuffer(ctx,tracked);source.loop=true;
+   filter.type='lowpass';level.gain.value=0;
+   source.connect(filter);filter.connect(level);
+   motor={source,level,filter,id:vehicle.i,pan:stereo(ctx,level,dest,pos.pan)};
+   source.start(t)
+  }
+  const speed=clamp(Math.abs(vehicle.v)/(tracked?7.4:9.6),0,1);
+  const soft=(land.contacts.roads?.at?.(vehicle.x,vehicle.z)&63)>=27;
+  motor.source.playbackRate.setTargetAtTime(.69+.54*speed,t,.24);
+  motor.filter.frequency.setTargetAtTime((soft?1200:3050)/(1+nearest/27),t,.15);
+  motor.level.gain.setTargetAtTime((.044+.037*speed)*(1-nearest/50)**1.4,t,.085);
+  motor.pan?.pan.setTargetAtTime(pos.pan,t,.08)
+ }
+ return {draw,stop}
+}
+
 export function output(ctx,dest){
  const master=ctx.createGain(),limit=ctx.createDynamicsCompressor();
- master.gain.value=.62;limit.threshold.value=-10;limit.knee.value=9;
- limit.ratio.value=7;limit.attack.value=.003;limit.release.value=.2;
- master.connect(limit);limit.connect(dest);
+ master.gain.value=.62;limit.threshold.value=-11;limit.knee.value=8;
+ limit.ratio.value=8;limit.attack.value=.003;limit.release.value=.135;
+ master.connect(limit);
+ // A compressor's attack still permits coincident transients to overshoot.
+ // Leave quiet detail linear. Round only the peaks, with headroom for AAC.
+ if(ctx.createWaveShaper){
+  const guard=ctx.createWaveShaper(),curve=new Float32Array(1025);
+  for(let i=0;i<curve.length;i++){
+   const x=i/512-1,q=Math.max(0,Math.abs(x)-.55);
+   curve[i]=q?Math.sign(x)*(.55+.31*Math.tanh(q/.31)):x
+  }
+  guard.curve=curve;limit.connect(guard);guard.connect(dest)
+ }else limit.connect(dest);
  return master
 }

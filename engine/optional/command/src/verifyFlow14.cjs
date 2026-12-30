@@ -547,3 +547,142 @@ console.log('PASS fieldwork entry, exit, solid wall and route masks');
  assert(farthest<55,'avoid an expensive third ring for a distant closure');
 }
 console.log('PASS vehicle detour at new fieldworks, target and sealed exit');
+
+// A firing driver blocks the lane, while repeated automatic assignments
+// replace the rear driver's route faster than any per-route retry.
+// The only escape starts at a junction behind the waiting vehicle.
+function repeatedAssault(save=false){
+ const w=161,n=w*191,bytes=new ArrayBuffer(32+5*n);
+ new Int32Array(bytes,0,8).set([0x57535048,1,-80,-65,80,125,n,0]);
+ const track=new Uint8Array(bytes,32+3*n,n);
+ for(let i=0;i<n;i++){
+  const x=i%w-80,z=(i/w|0)-65;
+  if(Math.abs(x)<=2||z< -14||z>26||Math.abs(x-36)<4)track[i]=255
+ }
+ new Uint8Array(bytes,32+4*n,n).set(track);
+ const P=physics(bytes,null,{original:true});
+ let end=[0,82],next=[0,108],driver={...unit(0,0,-10.4),path:[end,next],mode:'push',lock:-1};
+ const front={...unit(1),engage:2,mode:'push',lock:-1,path:[[0,68]]};
+ let s={time:0,battle:true,u:[driver,front,{...unit(2,0,21),t:1,hidden:true}],
+  tasks:[{autoSector:true,zone:0},{autoSector:true,zone:0}]};
+ let nav=deployment(P,equipment),saved=false,passed=false,peak=0,work=0;
+ const record=nav.routeState(s);
+ record.units.push([driver,[{mode:'push',end},{mode:'move',end:next}]]);
+ nav.restoreRoutes(s,record);
+ for(let i=1;i<=1600;i++){
+  s.time=i*.05;
+  if(i<550&&i%30===0)driver.path=[end,next];
+  if(i===250){driver.path=[];driver.pending=true}
+  if(i===254){driver.path=[end,next];driver.pending=false}
+  nav.pump(s);
+  if(!driver.path.length){assert(driver.pending);continue}
+  const {x,z,yaw}=driver;
+  assert(nav.move(driver,s.u,.05,5,[],()=>true));
+  assert(nav.stats(s).last<=3&&Math.hypot(driver.x-x,driver.z-z)<=.251);
+  assert(Math.abs(driver.yaw-yaw)<=.07751&&P.segment(x,z,driver.x,driver.z,1.65));
+  assert(Math.hypot(driver.x,driver.z)>6.5);
+  if(s.time<28)assert(Math.abs(driver.x)<.01&&Math.abs(driver.z+10.4)<.01);
+  if(driver.mode==='move')assert(passed,'the active order must finish before the next one');
+  if(driver.x===end[0]&&driver.z===end[1])passed=true;
+  if(!passed)assert.equal(driver.path.at(-2),end);
+  peak=Math.max(peak,driver.x);
+  if(!driver.path.length)break;
+  assert.equal(driver.path.at(-1),next);
+  const state=nav.routeState(s),q=state.vehicleQueues.find(([v])=>v===driver)?.[1];
+  if(q?.search){
+   assert(q.search.read<=220*(++work));
+   if(save&&!saved){
+    const copy=structuredClone({s,state,end,next});saved=true;
+    s=copy.s;end=copy.end;next=copy.next;driver=s.u[0];
+    nav=deployment(P,equipment);nav.restoreRoutes(s,copy.state)
+   }
+  }
+ }
+ assert(work>1&&work<=51&&passed&&peak>=32&&driver.z===108&&s.u[1].z===0);
+ if(save)assert(saved);
+ return [s.time,peak,work]
+}
+assert.deepEqual(repeatedAssault(true),repeatedAssault());
+
+{
+ const {watchQueue,relieveQueue}=require('./vehicleQueue.js');
+ const end=[0,90],later=[0,120],u={...unit(0,0,-10.4),mode:'push',lock:-1,path:[end,later]};
+ const other={...unit(1),engage:2},all=[u,other],task={autoSector:true,zone:1};
+ const s={time:0,battle:true,u:all,tasks:[task]},queues=new WeakMap();
+ const row={u,other,m:equipment[1],kind:'follow',cap:0,history:{}};
+ const frames=new WeakMap([[other,{u:other}]]),nav={active:()=>({end}),local:()=>true};
+ function sample(t){
+  const a={...row,now:t};s.time=t;watchQueue(s,a,queues);
+  return a
+ }
+ for(let t=0;t<=27;t++)assert(!sample(t).queue);
+ const closed=sample(28);
+ assert(closed.queue);
+ const P={bounds:[-90,-60,90,140],route:()=>null,segment:()=>false};
+ assert(!relieveQueue(P,nav,closed,frames,all,equipment,()=>true,[]));
+ assert.deepEqual(u.path,[end,later]);
+ assert(!sample(29).queue);
+ task.zone=2;sample(30);assert.equal(queues.get(u).since,30);
+ other.entryAt=31;sample(31);assert.equal(queues.get(u).since,31);
+ other.x+=3;sample(32);assert.equal(queues.get(u).since,32);
+ u.x+=3;sample(33);assert.equal(queues.get(u).since,33);
+ u.manualOrder=true;sample(34);assert(!queues.has(u));
+ u.manualOrder=false;u.mode='return';sample(35);assert(!queues.has(u));
+ u.mode='push';sample(36);sample(39);assert.equal(queues.get(u).since,39);
+ u.engage=2;sample(40);assert(!queues.has(u));
+ u.engage=-1;u.lock=2;sample(41);assert(!queues.has(u));
+ u.lock=-1;u.lostLinkAt=41;sample(42);assert(!queues.has(u));
+ delete u.lostLinkAt;u.stance='guard';sample(43);assert(!queues.has(u));
+ u.stance='assault';s.plans=[{}];sample(44);assert(!queues.has(u));
+ assert.equal(u.path[0],end);assert.equal(u.path[1],later)
+}
+console.log('PASS persistent vehicle queue, save during search, exact orders and closed exits');
+
+// A local exit can pass a line of firing vehicles before the regular
+// detour sends the driver back toward an occupied cross street.
+{
+ const {watchQueue,relieveQueue}=require('./vehicleQueue.js');
+ function junction({moving=false,hidden=false,opponent=false,manual=false,wall=false,blocked=false}={}){
+  const goal=[0,86],queued=[0,115];
+  const u={...unit(0,0,-10.4),mode:'push',lock:-1,manualOrder:manual,path:[goal,queued]};
+  const front={...unit(1),engage:3},side={...unit(2,0,10),engage:3,t:opponent?1:0,v:moving?1:0,hidden};
+  const flank=[-1,1].map((x,i)=>({...unit(4+i,14*x,.5),engage:3}));
+  const s={u:[u,front,side,...flank],time:0,battle:true,tasks:[{autoSector:true,zone:0}]};
+  const queues=new WeakMap(),frames=new WeakMap([[front,{u:front}]]);
+  const P={bounds:[-50,-50,50,100],route:()=>null,segment:(x,z,X,Z)=>
+    Math.max(Math.abs(x),Math.abs(X))<=14&&Math.min(z,Z)>=-12&&(!wall||Math.max(z,Z)<10)};
+  let calls=0;
+  const nav={active:()=>({end:goal}),local:()=>{calls++;return !blocked}};
+  for(let i=0;i<=136&&u.path[0]===goal;i++){
+   s.time=i*.05;
+   const a={u,other:front,m:equipment[1],kind:'follow',cap:0,history:{},now:s.time};
+   watchQueue(s,a,queues);
+   if(a.queue)relieveQueue(P,nav,a,frames,s.u,equipment,()=>true,[]);
+   if(s.time<5)assert.equal(calls,0);
+   assert.equal(u.path.at(-2),goal);assert.equal(u.path.at(-1),queued)
+  }
+  if(moving||hidden||opponent||manual)assert.equal(calls,0);
+  assert.equal(u.x,0);assert.equal(u.z,-10.4);
+  return u.path[0]!==goal
+ }
+ assert(junction());
+ for(const key of ['moving','hidden','opponent','manual','wall','blocked'])assert(!junction({[key]:true}))
+}
+console.log('PASS nearby firing column, local bypass, hidden vehicles, queue and deferred budget');
+
+// A long bypass can aim straight back at the next vehicle in the file.
+// Use friendly movement only. Leave short reverse and clear roads legal.
+{
+ const {turnsIntoColumn}=require('./vehicleQueue.js');
+ const P={segment:()=>true};
+ const u={...unit(0),mode:'push'},other={...unit(1,1,-26),v:4.2};
+ const test=(v,first=[0,-22],map=P)=>turnsIntoColumn(map,u,[u,v],equipment,first);
+ assert(test(other));
+ assert(!test(other,[0,-5]));
+ assert(!test(other,[0,22]));
+ assert(!test(other,[0,-22],{segment:()=>false}));
+ for(const patch of [{t:1},{hidden:true},{out:true},{dead:1},{k:2},{x:12},{z:-80},{v:0},{yaw:Math.PI}]){
+  assert(!test({...other,...patch}))
+ }
+}
+console.log('PASS projected friendly traffic, short reverse and clear roads');

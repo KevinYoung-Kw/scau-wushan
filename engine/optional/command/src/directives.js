@@ -162,7 +162,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
  if(o.mode==='cancel'){
   for(const u of units){
    s.plans[u.i]=s.tasks[u.i]=null;stance(u,'assault');
-   if(s.battle){u.manualOrder=true;delete u.changeLine}
+   if(s.battle){u.manualOrder=true;delete u.changeLine;delete u.later15}
   }
   order(s,t,{mode:'hold',ids});note(s,t,subjects(s,units)+' · 撤销任务',log,units);return ids.length
  }
@@ -172,7 +172,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   const done=task(s,t,units,goal,validForm(o.formation),order);
   for(const u of done){
    s.plans[u.i]=null;
-   if(s.battle&&goal.kind!=='zone')u.manualOrder=true
+   if(s.battle){delete u.later15;if(goal.kind!=='zone')u.manualOrder=true}
   }
   if(done.length)note(s,t,subjects(s,done)+' · '+missionText(goal),log,done);
   return done.length
@@ -182,7 +182,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
  // A hold also cancels the future standing order of a selected waiting
  // squad. It never deploys that squad before its normal gate is open.
  if(s.battle&&o.mode==='hold')for(const u of units)if(u.dead){
-  ok.push(u.i);count++
+  delete u.later15;ok.push(u.i);count++
  }
  if(o.mode!=='safe')for(const i of ok){
   const u=s.u[i];u.evading=false;u.covered=false;
