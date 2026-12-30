@@ -145,6 +145,31 @@ console.log('PASS observer seat, death, occlusion, handoff, continuous camera an
  console.log('PASS free street orbit, upper facade clearance and open edge')
 }
 
+// A nearly horizontal face clipped the camera to 6 cm above the
+// pivot on a clear sidewalk. A higher roof or a work stays opaque.
+{
+ const {cameraBoom}=require('./cameraBoom.js')
+ let height=1.8,fort=null
+ function hit(x,y,z,X,Y,Z){
+  const t=(height-y)/(Y-y)
+  if(t>0&&t<=1)return {x:x+t*(X-x),z:z+t*(Z-z),y:height,ny:y<Y?-1:1,solid:true,fort}
+ }
+ const lens=cameraBoom({hit,clear:()=>true})
+ const run=()=>{
+  const eye={x:14,y:10.45,z:0},at={x:0,y:1.45,z:0}
+  return {reach:lens.solve(at,eye,Math.hypot(14,9),1/60,[],true,null,true),at,eye}
+ }
+ const a=run()
+ assert.equal(a.reach,1)
+ assert(a.at.y>height&&a.eye.x===14)
+ assert(Math.abs(a.eye.y-a.at.y-9)<1e-6)
+ fort=0
+ assert(run().reach<.1)
+ fort=null; height=3.2
+ assert(run().reach<.2)
+ console.log('PASS low street pivot, overhead roof and fieldwork distinction')
+}
+
 // An aerial pivot crosses a low roof just as the arm approaches the old
 // 205 m cutoff. The previous solver swung over the facade and snapped back
 // to the requested pitch on the very next frame, including on descent.

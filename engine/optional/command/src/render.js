@@ -210,7 +210,7 @@ export function createField(view,P,{session,horizon}={}){
     if(distB<95)shake=Math.min(0.36,Math.max(shake,(1-distB/95)*(h0.raid?0.34:0.22)));
    }
   }
-  const aim=new V(x+Math.sin(angle)*Math.min(1.5,d*boom*.085),h,z+Math.cos(angle)*Math.min(1.5,d*boom*.085));
+  const aim=new V(x+Math.sin(angle)*Math.min(1.5,d*boom*.085),target.y,z+Math.cos(angle)*Math.min(1.5,d*boom*.085));
   if(shake>0.005){
    const t0=performance.now()*0.045;
    eye.x+=Math.sin(t0*1.7)*shake;eye.y+=Math.cos(t0*2.3)*shake*0.65;eye.z+=Math.cos(t0*1.3)*shake;

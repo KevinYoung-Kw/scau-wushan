@@ -117,6 +117,18 @@ export function departEdge(P,m,x,z){
   if(P.clear(X,Z,.4)&&P.clear(Math.round(X),Math.round(Z),.4)&&
      P.segment(m.x,m.z,X,Z,.32))return [X,Z]
  }
+ // A short wall slide can still round back into the blocked cell.
+ // Try the outer probe distance along the same axes. Require a
+ // continuous walk to the exit and a free link to its grid centre.
+ if(!point&&m.rejoining&&!P.clear(m.x,m.z,.4)&&P.clear(m.x,m.z,.32)){
+  for(const [dx,dz] of [[3.8,0],[-3.8,0],[0,3.8],[0,-3.8]]){
+   const X=m.x+dx,Z=m.z+dz,i=Math.round(X),j=Math.round(Z);
+   if(!P.clear(X,Z,.4)||!P.clear(i,j,.4)||!P.segment(m.x,m.z,X,Z,.32)||
+      !P.segment(X,Z,i,j,.32))continue;
+   const score=(x-m.x)*dx+(z-m.z)*dz;
+   if(score>best){point=[X,Z];best=score}
+  }
+ }
  return point
 }
 

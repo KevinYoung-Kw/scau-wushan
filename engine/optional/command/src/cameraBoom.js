@@ -27,7 +27,18 @@ export function cameraBoom(P){
   // so a second, taller facade at the eye cannot hide behind that roof.
   const cruise=smooth((d-29)/31)*smooth((eye.y-at.y-12)/19);
   const cast=()=>P.hit(at.x,at.y,at.z,eye.x,eye.y,eye.z,damage);
-  const initial=cast();
+  let initial=cast();
+  // A thin horizontal face on a sloping pavement can sit a few
+  // centimetres above the pivot. Pitching up under that face only
+  // shrinks the boom further. Recheck from above the low surface,
+  // without changing actor heights, map geometry or gameplay rays.
+  if(initial?.solid&&initial.fort==null&&initial.ny<-.95&&range(initial,at)<2.6&&P.clear?.(at.x,at.z,.24)){
+   const top=P.hit(at.x,at.y+2.2,at.z,at.x,at.y-.04,at.z,damage);
+   if(top?.solid&&top.fort==null&&top.ny>.95&&Math.abs(top.y-initial.y)<.14&&top.y<at.y+1.19){
+    const rise=Math.max(0,top.y+.13-at.y);
+    at.y+=rise;eye.y+=rise;initial=cast()
+   }
+  }
   const aboveRoof=()=>{
    if(!cruise)return false;
    const back=P.hit(eye.x,eye.y,eye.z,at.x,at.y,at.z,damage);
