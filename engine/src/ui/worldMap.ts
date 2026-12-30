@@ -204,7 +204,7 @@ export class WorldMap{
     if(!marked&&!sorted.length)return '<div class="no-location">没找到匹配的地点。试试楼名、片区或编号。</div>'
     return marked+sorted.map(({e,d})=>{
       const area=labels.get(group(e)),ref=e.plot?.inventory.join(' / '),note=this.placeNote(e,match)
-      const count=e.plot?.entries.length?linkedEntrances(e,w.defs).length:0
+      const count=e.plot?linkedEntrances(e,w.defs).length:0
       const outline=ref?ref+' · '+(count>1?count+' 个出发点':'楼外'):undefined
       const context=!this.atlas.paper?'':e.ride?w.locality.at(w.position(e.id)).name+' · 实时位置':
         [area,note??outline??(e.tags?.includes('interior')?'楼内':'可直达')].filter(Boolean).join(' · ')
@@ -339,7 +339,11 @@ export class WorldMap{
   }
   private mapChoice(){
     const w=this.w,id=this.chosen,e=w.defs.get(id),pin=id==='navigation.pin'
-    if(id==='player')return '<div class="position"><small>'+ico('nav')+'我的位置</small><b>'+esc(w.place)+'</b></div>'
+    const chart=w.physics.stream?.data.datum
+    if(id==='player'){
+      const height=chart?' · 估计海拔 '+chart.describe(w.actor.p).metres.toFixed(1)+' 米':''
+      return '<div class="position"><small>'+ico('nav')+'我的位置'+height+'</small><b>'+esc(w.place)+'</b></div>'
+    }
     const path=this.atlas.plan(id,this.draft)
     const valid=!pin||w.containsPin(path.requested)
     const hint=valid?routeHint(w,path):'超出地图范围'
@@ -359,6 +363,10 @@ export class WorldMap{
     const info:string[]=tracking?[tracking.goal]:[],details:string[]=[]
     const note=e&&this.placeNote(e,this.search?placeMatcher(this.search):undefined)
     if(note)info.push(note)
+    if(chart&&can&&path.arrival&&!path.transfer){
+      const h=chart.describe(path.arrival).metres,dy=h-chart.describe(w.actor.p).metres
+      info.push('终点估计海拔 '+h.toFixed(1)+' 米'+(Math.abs(dy)<.5?'':' · '+(dy>0?'高':'低')+Math.abs(dy).toFixed(1)+' 米'))
+    }
     const detail=(tool:string,text:string,title:string)=>'<button class="map-detail" data-action="paper:'+tool+'"><span>'+esc(text)+'</span><strong>'+title+ico('focus')+'</strong></button>'
     if(pin&&!path.approach&&can)info.push(w.locality.at(path.requested).name)
     if(can&&path.approach&&path.arrival){

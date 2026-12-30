@@ -42,6 +42,8 @@ def main():
     parser.add_argument("--blender", default="blender")
     parser.add_argument("--ground-only", action="store_true",
                         help="只生成地形、校道与桥梁研究模型，无需整校底本")
+    parser.add_argument("--gedtm12", action="store_true",
+                        help="道路定型后，用 GEDTM30 v1.2 修正未占用的校园坡地并复验")
     args = parser.parse_args()
     blender = shutil.which(args.blender)
     if not blender:
@@ -54,7 +56,10 @@ def main():
     base = args.base.resolve()
     if not args.ground_only:
         verify(base)
-    out = (args.out or Path("Wushan-ground" if args.ground_only else "Wushan-R74")).resolve()
+    name = "Wushan-ground" if args.ground_only else "Wushan-R74"
+    if args.gedtm12:
+        name += "-GEDTM12"
+    out = (args.out or Path(name)).resolve()
     if out.exists():
         raise SystemExit(f"输出目录已存在，请用 --out 指定新目录。{out}")
     shutil.copytree(HERE / "inputs", out)
@@ -64,8 +69,8 @@ def main():
     for source in HERE.glob("*.py"):
         if source.name not in ("rebuild.py", "download.py"):
             shutil.copyfile(source, work / source.name)
-    target = out / "Wushan-R74.blend"
-    env = dict(os.environ, T=str(work), DEST="checked", PYTHONUTF8="1", PYTHONHASHSEED="0")
+    target = out / (name + ".blend")
+    env = dict(os.environ, T=str(work), PWD=str(work), DEST="checked", PYTHONUTF8="1", PYTHONHASHSEED="0")
     env["SCAU_GROUND_ONLY"] = "1" if args.ground_only else "0"
     env.pop("TARGET", None)
     env.pop("PYTHONPATH", None)
@@ -78,29 +83,35 @@ def main():
         command = [blender, "-b", "-t", "8", "--factory-startup", "--disable-autoexec",
                    str(path), "--python-exit-code", "1"]
         for script in scripts:
-            command.extend(("-P", script + ".py"))
+            command.extend(("-P", str(work / (script + ".py"))))
         run(command, **extra)
 
+    stages = STAGES.copy()
+    if args.gedtm12:
+        stages.insert(stages.index("contacts") + 1, "gedtm12")
     if args.ground_only:
         from ground_data import prepare
         prepare(work, HERE / "street-seeds.npz")
-        for stage in STAGES[:STAGES.index("edges") + 1] + ["ground_data"]:
+        for stage in stages[:stages.index("edges") + 1] + ["ground_data"]:
             run([sys.executable, "-B", "-u", stage + ".py"])
-        result = out / "Wushan-ground.blend"
         run([blender, "-b", "-t", "8", "--factory-startup", "--disable-autoexec",
-             "--python-exit-code", "1", "-P", "ground_scene.py"], TARGET=str(result))
-        scene(result, ["ground_verify"])
-        print("Blender 地形工程", result)
+             "--python-exit-code", "1", "-P", str(work / "ground_scene.py")], TARGET=str(target))
+        scene(target, ["ground_verify"])
+        if args.gedtm12:
+            run([sys.executable, "-B", "gedtm12.py", "--check"])
+        print("Blender 地形工程", target)
         return
 
     scene(base, ["inventory74", "extract74", "anchors", "inspect_surfaces", "facade_scan"])
-    for stage in STAGES:
+    for stage in stages:
         run([sys.executable, "-B", "-u", stage + ".py"])
     scene(base, ["apply74"], TARGET=str(target))
     scene(target, ["readback"])
     validate(json.loads((work / "checked/reopen.json").read_text(encoding="utf-8")))
     for stage in ["audit74", "checkmesh"]:
         run([sys.executable, "-B", "-u", stage + ".py", "checked"])
+    if args.gedtm12:
+        run([sys.executable, "-B", "gedtm12.py", "--check"])
     print("Blender 工程", target)
 
 

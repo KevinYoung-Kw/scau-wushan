@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import type {View} from './scene'
+import {datumField} from './datum'
+import {datumHits,type DatumHit} from './datumPick'
 import {modelHit} from './modelSource'
 import {transferredFace} from './sourceRanges'
 import {sourceInstance} from './partitions'
@@ -36,8 +38,9 @@ export function pick(view:View,u:number,v:number){
   // completely replace its contents on the next frame. Recalculate for the
   // query only, leaving both culling and the caller's caches untouched.
   const bounds=new Map<T.InstancedMesh|T.SkinnedMesh,T.Sphere|null>()
-  let intersections:T.Intersection[]
-  try{
+  let intersections:DatumHit[]
+  if(datumField(view.renderer))intersections=datumHits(ray,objects)
+  else try{
     for(const o of objects)if(o instanceof T.InstancedMesh||o instanceof T.SkinnedMesh){
       bounds.set(o,o.boundingSphere);o.boundingSphere=null
     }
@@ -149,7 +152,7 @@ export function pick(view:View,u:number,v:number){
       if(host&&w.defs.has(host))entity=host
     }
     const point=hit.point.toArray()
-    hits.push({distance:hit.distance,point,path,entity,instance,slots,paint,tile,component,
+    hits.push({distance:hit.distance,point,...hit.projectedPoint&&{projectedPoint:hit.projectedPoint},path,entity,instance,slots,paint,tile,component,
       ...(mesh.userData.crossing&&{crossing:mesh.userData.crossing}),
       ...(treeRoot&&{treeRoot,treeCode,treeContact:atlas!.contact.sha256}),
       glb,part:model?.part,blender:model?.blender,slotSources,nearestSlot:slotSources[0]?.id,

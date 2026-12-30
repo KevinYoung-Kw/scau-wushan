@@ -94,7 +94,11 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     spec.wheelbase+Math.max(spec.wheelRadius,spec.frontRadius??0)+Math.abs(v.speed)*DT+.1):undefined
   let contact=hump&&humpContact(p.speedHumps,spec,from,v)
   const grip=supported?{...v,axles:undefined}:v
-  const drive=contact?{...grip,pitch:roadPitch(spec,v.pitch,contact)}:grip
+  // Account for gravity along the surveyed road, without feeding a
+  // second pitch into the local wheel-fit or the rider's stored pose.
+  const rise=p.stream?.data.datum?.rise(from[0],from[2],v.yaw,spec.wheelbase)??0
+  const pitchAtRoad=contact?roadPitch(spec,v.pitch,contact):v.pitch
+  const drive=contact||rise?{...grip,pitch:rise?Math.atan(Math.tan(pitchAtRoad)+rise):pitchAtRoad}:grip
   const share=weave?steeringShare(weave):1
   if(weave)m={...m,right:m.right*share}
   const next=v.cartSeat?scoot(p,e,drive,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))

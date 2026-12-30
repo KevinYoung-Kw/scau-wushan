@@ -253,6 +253,12 @@ export function pavement(s:SurfaceData,x:number,z:number){
       (q.id.startsWith('surface.hsreal-lower-paving.')||q.id.startsWith('surface.hs2-lab-stair-deck.')))
     if(path)return path.y
   }
+  // The kerb approach above meets a turning stair on a solid bank.
+  // Use only its measured deck, never the soil or a rail below the tread.
+  if(x>=-987&&x<=-966&&z>=-355&&z<=-341){
+    const tread=s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-lab-stair-deck.'))
+    if(tread)return tread.y
+  }
   if(u>266.39||v< -9.67||v>2.65)return
   const hits=s.levels(x,z)
   const joint=hits.find(q=>q.id.startsWith('surface.hs2-lab-joint-'))
@@ -654,6 +660,10 @@ const stairLine=[
   [-3.951,-8.39,0,1.57,10.602,0],
   [-.266,-8.39,0,1.57,10.602,0]
 ] as const
+// The upper platform ends flush against the wall. The last walking
+// station is one metre back, on the same level stone.
+export const labStairCentres=()=>stairLine.map(([u,v,,,y],i)=>
+  at(i===stairLine.length-1?-1.3:u,v,y))
 function stair(s:SurfaceData,m:Lot|undefined,place?:Place){
   const deck:number[]=[],wall:number[]=[]
   const face=(a:P,b:P,c:P,d:P)=>wall.push(...a,...b,...c,...a,...c,...d)

@@ -161,7 +161,8 @@ export function roadCourses(atlas:Atlas,s:SurfaceData,index:CourseDirectory|unde
         for(const part of refs)if(part.chunk===chunk)retire(part,first,frame,p,ink,parents,palette)
       }
     },
-    attach(page:string,material:T.Material,parts?:CourseParts){
+    attach(page:string,material:T.Material,parts?:CourseParts,
+           project?:(s:SurfaceData,frame:number[],p:Float32Array)=>Int16Array|Float32Array){
       const host=hosts.get(page)
       if(!host||!parts)return
       const {count}=host
@@ -188,9 +189,12 @@ export function roadCourses(atlas:Atlas,s:SurfaceData,index:CourseDirectory|unde
         }
       }
       if(cursor!==count*3)throw Error('Incomplete course draw')
-      if(s.layers?.fit?.palette)vergeNormals(s,p,ink,origin.x,origin.y,origin.z,step)
+      // Transferred street corners must follow the same plan as their
+      // neighbouring faces. Keep the half-mm source packet unmodified.
+      const installed=project?.(s,[count,origin.x,origin.y,origin.z,step,0],p)??p
+      if(s.layers?.fit?.palette)vergeNormals(s,installed,ink,origin.x,origin.y,origin.z,step)
       const g=new T.BufferGeometry()
-      g.setAttribute('position',new T.BufferAttribute(p,3))
+      g.setAttribute('position',new T.BufferAttribute(installed,3))
       g.setAttribute('ink',new T.BufferAttribute(ink,4,true))
       g.setIndex(new T.BufferAttribute(ids,1))
       registerSourceRanges(g,sources)
@@ -207,7 +211,7 @@ export function roadCourses(atlas:Atlas,s:SurfaceData,index:CourseDirectory|unde
       // Retain fine shadow and vegetation semantics. Only distance and
       // residency follow the L0 support. No extra vegetation or colliders.
       return {mesh,course:true,box:g.boundingBox!.clone().applyMatrix4(mesh.matrix),
-        count,distance:0,level:2,material:0,bytes:p.byteLength+ink.byteLength+ids.byteLength}
+        count,distance:0,level:2,material:0,bytes:installed.byteLength+ink.byteLength+ids.byteLength}
     }
   }
 }

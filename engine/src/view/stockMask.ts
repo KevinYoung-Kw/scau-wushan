@@ -74,10 +74,10 @@ export class StockMask{
   /** Original grade edits shift vertex heights independently. Remove the
    * old axle slope, then rotate around the fitted tyre contacts. Only
    * fragments exceeding the original signed range require wider storage. */
-  align(page:string,chunk:number,points:Int16Array,x:number,y:number,z:number,step:number):Points{
+  align(page:string,chunk:number,points:Int16Array,x:number,y:number,z:number,step:number,installed:Points=points):Points{
     const list=this.pages.get(page)?.get(chunk)
-    if(!list)return points
-    let out:Points=points
+    if(!list)return installed
+    let out:Points=installed
     for(const span of list){
       const {p,bakedP,bakedAxis,bakedPitch,bakedYaw,yaw,pitch}=span.unit.profile
       if(span.end>out.length)throw Error('Stock face exceeds signed page')
@@ -86,9 +86,9 @@ export class StockMask{
       // parking orientation. Older packs use one heading for both.
       const cx=bakedYaw===yaw?cos:Math.cos(bakedYaw),sx=bakedYaw===yaw?sin:Math.sin(bakedYaw)
       for(let i=span.start;i<span.end;i+=3){
-        const dx=x+out[i]*step-bakedP[0],dz=z+out[i+2]*step-bakedP[2]
+        const dx=x+points[i]*step-bakedP[0],dz=z+points[i+2]*step-bakedP[2]
         const right=cx*dx-sx*dz,back=sx*dx+cx*dz
-        const up=y+out[i+1]*step-bakedAxis+m*back
+        const up=y+points[i+1]*step-bakedAxis+m*back
         const along=up*s+back*c
         const X=Math.round((p[0]-x+right*cos+along*sin)/step)
         const Y=Math.round((p[1]-y+up*c-back*s)/step)

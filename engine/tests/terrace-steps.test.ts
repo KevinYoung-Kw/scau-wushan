@@ -8,12 +8,17 @@ import {compile} from '../src/content/compiler'
 import {terraceKind,terraceSite} from '../src/content/lectureSteps'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
-import {surfaceFor} from '../src/content/surface'
+import {surfaceFor,registerSurface} from '../src/content/surface'
 import {dist} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 
-const def=compile(loadSources('campus'),'campus'),surface=surfaceFor(def)!
+// These face addresses, save migrations and XYZ probes describe the signed
+// source before the east court was rebuilt. Retain that regression layer.
+// Installed controls, tread profiles and gameplay use fourth-court.test.ts.
+const source=compile(loadSources('campus'),'campus')
+const def={...source},surface=surfaceFor(source)!.west!.survey
+registerSurface(def,surface)
 const entries=surface.layers!.relief!.entries!,site=entries.sites.get(terraceKind)!
 const read=geometryReader(def),prefix='surface.'+terraceKind+'.'
 // Independent observed centres of the first and last WSP treads. The

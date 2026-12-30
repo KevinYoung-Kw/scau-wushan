@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {expandDatum} from '../datum'
 
 function corner(out:T.Vector4,p:T.BufferAttribute|T.InterleavedBufferAttribute,i:number,clip:T.Matrix4){
   out.set(p.getX(i),p.getY(i),p.getZ(i),1).applyMatrix4(clip)
@@ -72,6 +73,7 @@ export class WaterFootprint{
     const w=right-left,h=top-bottom
     this.crop.set(2/w,0,0,-(left+right)/w,0,2/h,0,-(bottom+top)/h,0,0,1,0,0,0,0,1).multiply(clip)
     this.frustum.setFromProjectionMatrix(this.crop)
+    expandDatum(this.frustum,camera)
     this.narrow=true
     return this.reset
   }

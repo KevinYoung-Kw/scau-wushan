@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {entranceIds} from '../content/installedEntrances'
+import {porchWalks} from '../content/porchWalks'
 import type {Entity,Vec,SourceRef} from '../content/schema'
 import type {World} from '../kernel/world'
 import {actorDecision} from './actor'
@@ -243,7 +245,8 @@ export class Space{
         }
       }
     }
-    return {...base,...plan,allowed:true,points,via:[...plan.via],parking:plan.parking&&copy(plan.parking),arrival,evidence,reasons}
+    const distance=this.surface?.datum?.length(points)??plan.distance
+    return {...base,...plan,distance,allowed:true,points,via:[...plan.via],parking:plan.parking&&copy(plan.parking),arrival,evidence,reasons}
   }
   private interactionReached(at:Vec,plan:SpacePlan){
     if(!plan.interaction||!plan.arrival)return false
@@ -284,13 +287,15 @@ export class Space{
       this.near(at,plan.arrival,id)
     if(arrived)return {arrived:true,offRoute:false,distance:0,parking:null}
     if(plan.mode==='travel')return {arrived:false,offRoute:false,distance:0,parking:null}
+    const chart=this.surface?.datum
     let gap=Infinity,run=0,along=0,park:number|null=null
     for(let i=1;i<plan.points.length;i++){
-      const a=plan.points[i-1],b=plan.points[i],v=delta(b,a),len=dist(a,b)
+      const a=plan.points[i-1],b=plan.points[i],v=delta(b,a),local=dist(a,b)
+      const len=chart?dist(chart.project(a),chart.project(b)):local
       const t=clamp(dot(delta(at,a),v)/(dot(v,v)||1)),p=vadd(a,v,t),d=dist(p,at)
       if(d<gap&&Math.abs(p[1]-at[1])<.86){gap=d;along=run+len*t}
       const q=plan.parking
-      if(q&&park===null&&Math.abs(dist(q,a)+dist(q,b)-len)<.02)park=run+dist(a,q)
+      if(q&&park===null&&Math.abs(dist(q,a)+dist(q,b)-local)<.02)park=run+dist(a,q)*len/(local||1)
       run+=len
     }
     if(gap>2.1)return miss
@@ -326,11 +331,13 @@ export class Space{
       return !plan.transfer&&!!plan.arrival&&this.near(at,plan.arrival,id)
     }
     const gap=plane(at,goal)
-    if(e?.plot?.entries.length){
-      if(!e.plot.entries.some(key=>plane(w.position(key),at)<4))return false
+    const entries=e?.plot?entranceIds(e,w.defs):undefined
+    if(entries?.length){
+      if(!entries.some(key=>plane(w.position(key),at)<4))return false
     }else if(gap>(e?.plot?112:50))return false
     const road=this.navigation.outdoor
-    if(road&&gap>5&&!e?.plot?.entries.length){
+    const besideStair=e?.plot&&porchWalks.get(e.plot.key)?.some(q=>dist(at,q.points.at(-1)!)<4)
+    if(road&&gap>5&&!entries?.length&&!besideStair){
       const radius=e?.plot?110:48
       const last=this.nearestHint
       if(!last||last.x!==goal[0]||last.z!==goal[2]||last.radius!==radius){

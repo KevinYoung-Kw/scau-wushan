@@ -97,7 +97,7 @@ function apply(item:Item,span:Span,chunk:Chunk,tones:ReturnType<typeof pigments>
   const mesh=chunk.mesh,g=mesh.geometry
   const vertices=g.getAttribute('position')?.array
   const ink=g.getAttribute('ink')?.array
-  if(!(vertices instanceof Int16Array)||!(ink instanceof Uint8Array)||span.end*9>vertices.length||
+  if(!(vertices instanceof Int16Array||vertices instanceof Float32Array)||!(ink instanceof Uint8Array)||span.end*9>vertices.length||
      mesh.scale.x!==.0005)return 0
   const x=mesh.position.x-item.p[0],y=mesh.position.y-item.p[1],z=mesh.position.z-item.p[2],s=mesh.scale.x
   const previous=g.getAttribute('paneCorner')?.array

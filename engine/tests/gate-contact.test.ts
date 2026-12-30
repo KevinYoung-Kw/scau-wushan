@@ -22,7 +22,9 @@ test('gate contact / 24 fixtures retain a unique source path, face ranges and a 
     assert.equal(fixtures.entities.length,24)
     const hosts=new Set(Object.values(def.atlas!.fragments!).flat().map(row=>row[3]))
     assert.equal(hosts.size,24)
-    for(const [i,{id,p:[x,y,z],body:b}] of fixtures.entities.entries()){
+    for(const [i,e] of fixtures.entities.entries()){
+      const {id,p:[x,y,z],body:b}=w.defs.get(e.id)!
+      assert.equal(z,e.p[2]-22)
       assert(hosts.has(id)&&JSON.stringify(def.index[id]).includes('gate-profiles.json#/profiles/'+i))
       assert(b?.shape==='lathe'&&b.surface==='stone'&&b.mode==='fixed')
       const {min,r}=latheBounds(b),top=b.profile.at(-1)![0]
@@ -83,7 +85,8 @@ test('gate contact / the Chashan turn gives the actual swept chassis room withou
     assert(body.shape==='box')
     const diagonal=Math.hypot(body.size[0],body.size[2])/2
     let margin=Infinity
-    for(const e of fixtures.entities){
+    for(const source of fixtures.entities){
+      const e=w.defs.get(source.id)!
       const b=e.body!
       assert(b.shape==='lathe')
       const r=latheBounds(b).r

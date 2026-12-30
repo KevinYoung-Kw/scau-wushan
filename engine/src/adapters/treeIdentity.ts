@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {roofTreeOrigins,archivedFrontage,doorVerge} from '../content/roofTrees'
 import type {SurfaceData} from '../content/surface'
 import type {Vec} from '../content/schema'
 
@@ -91,6 +92,32 @@ function index(s:SurfaceData){
       moved.set(address,row)
     }
   }
+  // hslane published the press-yard positions after its first transplant.
+  // Their old survey aliases are already indexed by the site loop above.
+  for(const [row,from] of roofTreeOrigins(s)??[]){
+    const id=treeID(from[0],from[2]),move=origins.get(row)
+    if(!move){
+      const owner=doorVerge.some(q=>q[0]===row)?'threshold-verge':'qilin-north'
+      add(row,from[0]*100,from[1]*100,from[2]*100,owner,s.layers!.contactHash,true)
+      const history=origins.get(row)!
+      history.street=true
+      // A surveyed hundredth at exactly 5 cm may become the adjacent
+      // decimetre in Float32. Both the decimal and live address resolve.
+      const edge=doorVerge.find(t=>t[0]===row)
+      if(edge){
+        const direct=treeID(edge[3],edge[4])
+        if(direct!==history.id&&direct!==history.alias){
+          if(moved.has(direct))throw Error('Ambiguous frontage tree '+direct)
+          moved.set(direct,row)
+          history.earlier=direct
+        }
+      }
+      continue
+    }
+    if(move.owner!=='hslane'||moved.has(id))throw Error('Conflicting garden address '+id)
+    origins.set(row,{...move,id,from,street:true,earlier:move.alias,alias:move.id})
+    moved.set(id,row)
+  }
   const retired=new Set<number>()
   if(s.west?.court){
     const keep=(row:number,address:string)=>{
@@ -101,7 +128,7 @@ function index(s:SurfaceData){
     for(const [row,x,z]of priorHuashan)keep(row,'ground.tree.'+x+'.'+z)
     // At the entrance three archived stems were replaced by shrubs.
     // Keep their addresses without ever inserting them into forest bins.
-    for(const row of [323,327,4397]){
+    for(const row of [323,327,4397,...archivedFrontage.map(t=>t[0])]){
       const i=row*6,x=s.trees[i],z=s.trees[i+2]
       if(s.forest.get(s.cell(x,z))?.includes(i))continue
       keep(row,treeID(x,z))

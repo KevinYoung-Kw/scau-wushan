@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {fourthBounds,fourthVisual} from '../content/fourthCourt'
 // Offline map readers only. Keep the same tape as the streamed ground
 // through the final soil/entrance/edge pass, including earlier road and
 // track splits. A post-drape ordinal alone is NOT a Blender face ID.
@@ -18,6 +19,10 @@ import {seatTurf} from '../view/grounds/xiyuanTurf'
 import {gradeFragment} from '../view/grounds/gradeFragment'
 import {bedJiaosanTurf} from '../view/grounds/hs2Turf'
 import {settleGrade} from '../view/grounds/gradeJoins'
+import {seatPaifang} from '../content/paifangSurvey'
+import {chaohuLamps,chaohuPaving} from '../view/grounds/chaohu'
+import {retireGateIsland} from '../view/grounds/gateIsland'
+import {fitPassage} from '../view/grounds/yanshanPassage'
 import {seatInlays} from '../view/grounds/inlays'
 import {channelBanks} from '../view/grounds/channel'
 import type {Fragment} from '../view/pageGeometry'
@@ -79,7 +84,16 @@ export function groundProjection(atlas:Atlas,s:SurfaceData,box:Page,trial?:Retur
     // the turf pass updates shared corners in place, as in sitefit capture.
     inspectGrade?.(position)
     if(s.west?.court)bedJiaosanTurf(key,chunk,fragment,part,position,ink,band)
-    return {position,ink,parents,backdrop,source}
+    const passage=s.yanshanPassage&&fitPassage(key,chunk,part,position,ink,parents)
+    if(passage){position=passage.position;ink=passage.ink;parents=passage.parents}
+    chaohuLamps(s,key,chunk,position)
+    chaohuPaving(s,key,chunk,ink,parents)
+    retireGateIsland(s,key,chunk,position,parents)
+    // Keep the signed local frame available for source-addressed tools.
+    // The mounted arch exceeds its 16-bit range, so expose it separately.
+    const aligned=seatPaifang(s,key,chunk,part,position,parents,undefined,true)
+    const installed=fourthBounds(box[4],box[6],box[7],box[9])?fourthVisual(s,part,aligned):aligned
+    return {position,installed,ink,parents,backdrop,source}
   }
 }
 

@@ -311,6 +311,20 @@ export class Physics{
     const [x,y,z]=p,q=this.water.at(x,z,y)
     return q?{id:q.body.id,level:q.level,depth:q.level-y}:undefined
   }
+  /** Heights in the real-world chart. Query the same support as the
+   * simulation, not a newly snapped point on a roof or the stream bed.
+   * All distances within one column are invariant, including water depth. */
+  elevation(p:Vec){
+    const s=this.stream?.data,d=s?.datum
+    if(!s||!d||!p.every(Number.isFinite))return
+    const result=s.elevation(p)
+    if(!result)return
+    const {support,water}=this.probe(p),dz=result.offset+d.zero
+    const normal=support?.normal&&d.normal(p[0],p[2],support.normal)
+    return {...result,support:support&&{id:support.id,metres:support.y+dz,normal,
+      slope:normal?Math.acos(Math.min(1,Math.abs(normal[1])))*180/Math.PI:undefined},
+      water:water&&{id:water.id,metres:water.level+dz,depth:water.depth}}
+  }
   /** Probe only resident contacts. A read-only query never pages in a new
    * tile or changes the set of bodies used by the next physics step. */
   probe(p:Vec){

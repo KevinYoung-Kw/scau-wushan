@@ -296,13 +296,36 @@ const portraitWorker=maps.includes('campus')&&models?(await build({
   format:'iife',write:false,minify:!dev,target:['es2022','safari17','chrome118'],
   alias:{three:'three/src/Three.Core.js'}
 })).outputFiles[0].text:''
+// Attach renderer-local hooks after all material specialisations and before
+// Three culls objects. The public material hook runs too early for the
+// former, and renderBufferDirect runs too late for the latter. Do not write
+// to node_modules or alter non-campus builds.
+const datumPlugin={name:'campus-elevation',setup(ctx){
+  let matched=0
+  ctx.onLoad({filter:/[\\/]three[\\/]build[\\/]three\.module\.js$/},({path})=>{
+    let contents=readFileSync(path,'utf8')
+    for(const [needle,extra] of [
+      ['material.onBeforeCompile( parameters, _this );','_this.wushanDatum?.project(parameters, material);'],
+      ['_frustum.setFromProjectionMatrix( _projScreenMatrix, WebGLCoordinateSystem, camera.reversedDepth );',
+        '_this.wushanDatum?.expand(_frustum, camera, scene);']
+    ]){
+      if(contents.split(needle).length!==2)throw Error('Review the campus elevation hooks for this Three.js version')
+      contents=contents.replace(needle,needle+'\n'+extra)
+    }
+    matched++
+    return {contents,loader:'js'}
+  })
+  ctx.onEnd(({errors})=>{
+    if(!errors.length&&matched!==1)throw Error('Expected one Three.js campus renderer')
+  })
+}}
 const client=(decoder='',live=false)=>build({
   // Headless worlds keep a built-in wrist controller for recordings. Exclude
   // even its empty initialisers from every modular browser entry.
-  plugins:modular?[{name:'runtime-drivers',setup(ctx){
+  plugins:[...(maps.includes('campus')?[datumPlugin]:[]),...(modular?[{name:'runtime-drivers',setup(ctx){
     ctx.onResolve({filter:/\/optional\/tether\/driver$/},()=>({path:'wrist',namespace:'headless',sideEffects:false}))
     ctx.onLoad({filter:/.*/,namespace:'headless'},()=>({contents:'export const WristDrive=undefined'}))
-  }}]:[],
+  }}]:[])],
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:out,write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,

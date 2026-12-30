@@ -9,6 +9,9 @@ import {surfaceFor} from '../content/surface'
 import {planGrove} from '../view/grounds/grovePlan'
 import {spanFaces,spanReserve} from '../view/grounds/terrainSpan'
 import {assembleApron} from '../view/aprons'
+import {poolSection} from '../content/poolSection'
+import {chaohuAt} from '../content/chaohu'
+import {retiredTrees} from './treeIdentity'
 import {plantingFor} from './sitePlantings'
 import {roadParcels} from '../view/roads'
 import gate from '../view/gateApron.json'
@@ -99,6 +102,11 @@ export function flightInputs(d:WorldDef){
     [{id:e.id.slice('grounds.'.length),center:e.p,size:e.body.size}]:[])
   const extra=planGrove(boxes).roots.flat()
   for(const t of plantingFor(atlas)?.trees??[])extra.push(...t.p,t.radius,t.h,t.code)
+  for(const t of chaohuAt(s)?.trees??[])extra.push(...t.p,t.radius,t.h,t.code)
+  // Explicit archived tree addresses remain in the editor survey. The
+  // transfer plate must contain only trees present in the client.
+  const retired=retiredTrees(s)
+  const forest=retired.size?s.trees.filter((_,i)=>!retired.has(Math.floor(i/6))):s.trees
   const trees=Buffer.from(Float32Array.from(extra).buffer),cells=frontages(d)
   const fixed=new Set(staticModels(d).map(([k])=>k))
   // Sign the resolved roof masks used by capture, including normalized
@@ -109,6 +117,8 @@ export function flightInputs(d:WorldDef){
   const college=roof('history-art-college-24','art24')
   const eaves=runhuaEaves(atlas.geometry.sha256,s.layers)
   const signature={
+    ...poolSection(s)&&{poolSection:digest(poolSection(s))},
+    ...chaohuAt(s)&&{chaohu:digest(chaohuAt(s)?.parts)},
     gate:digest(gate),paving:digest(pavement),roads:digest({roadParcels,roadCoats}),
     ...d.models.huijinggate?.sha256===huijingPits.sha256&&{huijingPits:digest(huijingPits)},
     ...annex&&{infoLouvers:digest(annex.render)},
@@ -126,5 +136,5 @@ export function flightInputs(d:WorldDef){
     stations:digest(d.entities.filter(e=>e.anchor).map(e=>[e.id,e.p[0],e.p[2]]).sort()),
     placements:digest(d.entities.filter(e=>e.view?.asset&&fixed.has(e.view.asset)).map(e=>[e.id,e.p,e.yaw,e.body?.rotation]).sort())
   }
-  return {trees,cells,signature,count:s.trees.length/6+extra.length/6}
+  return {trees,cells,forest,signature,count:forest.length/6+extra.length/6}
 }

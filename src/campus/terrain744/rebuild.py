@@ -68,7 +68,9 @@ def prepare(out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--out', type=Path, default=Path('Wushan-R744'))
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--gedtm12', action='store_true',
+                        help='道路定型后，用 GEDTM30 v1.2 修正未占用的校园坡地并复验')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--base', type=Path, default=Path(BASE['name']))
     source.add_argument('--download', action='store_true', help='如需底本，从已有 GitHub Release 下载到当前目录')
@@ -84,15 +86,18 @@ def main():
     for package in ('numpy', 'scipy', 'shapely', 'rasterio'):
         __import__(package)
     base = args.base.expanduser().resolve()
-    out = args.out.expanduser().resolve()
+    suffix = '-GEDTM12' if args.gedtm12 else ''
+    out = (args.out or Path('Wushan-R744' + suffix)).expanduser().resolve()
     if out.exists():
         parser.error(f'请指定新目录，避免覆盖现有文件。{out}')
     if args.download:
         subprocess.run([sys.executable, PREV/'download.py', '--out', base.parent], check=True)
     check_base(base)
     work = prepare(out)
-    result = out/'Wushan-R74.4.blend'
-    env = dict(os.environ, T=str(work), DEST='checked', PYTHONUTF8='1', PYTHONHASHSEED='0',
+    result = out/('Wushan-R74.4' + suffix + '.blend')
+    if args.gedtm12:
+        shutil.copyfile(PREV/'gedtm12.py', work/'gedtm12.py')
+    env = dict(os.environ, T=str(work), PWD=str(work), DEST='checked', PYTHONUTF8='1', PYTHONHASHSEED='0',
                PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
                VECLIB_MAXIMUM_THREADS='1')
     for k in ('TARGET', 'PYTHONPATH', 'PYTHONOPTIMIZE', 'SCAU_GROUND_ONLY'):
@@ -118,7 +123,7 @@ def main():
         cmd = [blender, '-b', '-t', '10', '--factory-startup', '--disable-autoexec',
                str(path), '--python-exit-code', '1']
         for stage in stages:
-            cmd.extend(['-P', stage+'.py'])
+            cmd.extend(['-P', str(work/(stage+'.py'))])
         run(stages[0], cmd, **extra)
 
     scene(base, EXTRACT)
@@ -132,6 +137,8 @@ def main():
     py('design')
     for stage in MODELLING:
         py(stage)
+        if args.gedtm12 and stage == 'contacts':
+            py('gedtm12')
     # Evaluate the finished pavement before seating bikes, then start fresh
     # to avoid applying any object displacement twice.
     scene(base, ['contact_pass'])
@@ -142,6 +149,8 @@ def main():
     scene(result, ['readback'])
     for stage in CHECKS:
         py(stage, 'checked')
+    if args.gedtm12:
+        py('gedtm12', '--check')
     if args.gis:
         py('geofields', 'checked', str(out/'GIS'))
     print('已复建并回读', result)

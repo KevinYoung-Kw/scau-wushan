@@ -1,4 +1,8 @@
 import {walkFrame} from '../systems/walkFrame'
+import {mountPorchSteps} from '../content/porchSteps'
+import {fourthWorld,fourthWorldActive} from '../content/fourthCourt'
+import {paifangWorld,paifangAt,coachShift} from '../content/paifangSurvey'
+import {surfaceFor,registerSurface} from '../content/surface'
 import {homeCourt} from '../systems/badmintonVenue'
 import {benchDuration,benchMotion,entryMotion,liftTicks} from '../systems/benchReturn'
 import {entityLayout} from '../systems/layout'
@@ -221,6 +225,13 @@ export class World{
   private stepping=false
   private ruleFault:string|null=null
   constructor(readonly def:WorldDef,readonly debug=false){
+    // Bind the installed stone and planter positions without altering the
+    // original definition or its serialization. The archived stop remains.
+    const ground=surfaceFor(def),installed=fourthWorldActive(def)?def:fourthWorld(paifangWorld(mountPorchSteps(def,ground),ground),ground)
+    if(ground&&installed!==def){
+      registerSurface(installed,ground)
+      this.def=def=installed
+    }
     const ents=def.entities
     for(const e of ents)this.defs.set(e.id,e)
     this.zones=ents.filter(e=>e.zone)
@@ -243,9 +254,9 @@ export class World{
     this.physics=new Physics(def,spawn.p)
     // Keep landing, guidance and the simulated actor on the same installed
     // surface. Never amend the shared definition or a saved actor here.
-    const west=this.physics.stream?.data.west
-    if(west)for(const [i,e] of this.anchors.entries()){
-      const [x,,z]=e.p,y=west.travelFoot(e.id,x,z)
+    const terrain=this.physics.stream?.data,west=terrain?.west
+    if(terrain)for(const [i,e] of this.anchors.entries()){
+      const [x,,z]=e.p,y=west?.travelFoot(e.id,x,z)??terrain.arrivalFoot(e.id,e.p)
       if(y===undefined)continue
       const live:Entity={...e,p:[x,y,z]}
       this.anchors[i]=live
@@ -255,6 +266,27 @@ export class World{
     // lower Engineering road and then climbs back to the parking apron.
     // Keep the authored turns and the original signed vehicle catalogue.
     const street=this.physics.stream?.data
+    if(street&&paifangAt(street)){
+      const i=this.rides.findIndex(r=>r.id==='fleet.coach.paifang'),e=this.rides[i]
+      const r=e?.ride,a=r?.access
+      if(e&&r?.cabin&&a?.trail?.length&&Math.abs(e.p[2]-514.33)<.01){
+        const foot=vehicleFoot(e.p,r,0,r.parkPitch??0)
+        foot[2]+=coachShift
+        const axle=(z:number)=>street.height(foot[0],foot[2]+z)
+        const front=r.frontHub![2],back=r.rearHub![2]
+        const pitch=Math.asin((axle(front)-axle(back))/(back-front))
+        foot[1]=axle(front)+front*Math.sin(pitch)
+        const p=vehicleBody(foot,r,0,pitch),q=vehicleQ(0,pitch)
+        const move=([x,,z]:Vec):Vec=>[x,street.height(x,z+coachShift),z+coachShift]
+        const access={...a,entry:move(a.entry),stand:move(a.stand),
+          trail:a.trail.map((pt,j)=>j===0?pt:move(pt))}
+        const live:Entity={...e,p,ride:{...r,parkPitch:pitch,access}}
+        this.physics.warp(e.id,p,q)
+        this.physics.fleet.fitBay(live,q,pitch)
+        this.rides[i]=live
+        this.defs.set(e.id,live)
+      }
+    }
     if(west&&street&&street.levels(-1216,-180).some(q=>q.id.startsWith('surface.hs2-engineering-road-'))){
       const aisle=([x,,z]:Vec):Vec=>{
         const road=street.levels(x,z).find(q=>q.id.startsWith('surface.hs2-engineering-road-'))

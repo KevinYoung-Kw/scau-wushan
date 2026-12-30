@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {roofTreeOrigins} from '../../content/roofTrees'
 import type {SurfaceData} from '../../content/surface'
 
 const sites=new WeakMap<SurfaceData,Set<number>>()
@@ -109,6 +110,9 @@ function sourceRoots(data:SurfaceData){
   const cached=priorRoots.get(data)
   if(cached)return cached
   const edits=new Map<number,readonly number[]>()
+  // Reproduce the pre-relocation split, giving any original site tape
+  // below precedence over the previous live position.
+  for(const [row,point] of roofTreeOrigins(data)??[])edits.set(row,point.map(m=>m*100))
   for(const row of data.layers?.relief?.spec?.entries?.trees??[])edits.set(row.tree,row.before)
   // New building packets can relocate an existing tree after its trunk
   // was used to triangulate the road verge. Replay only that earlier

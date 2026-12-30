@@ -15,7 +15,7 @@ export function captureMetadata(d:WorldDef,rect:number[],step:number,
   const {x,z,width,height,tile:stride,step:cell}=s.shape
   const w=Math.ceil((rect[2]-rect[0])/step),h=Math.ceil((rect[3]-rect[1])/step)
   return {authoringWorld:author?d.version:undefined,projection:trial?undefined:aerial?.signature,
-    trialProjection:trial?aerial?.signature:undefined,trialWorld:trial?d.version:undefined,treeCount:aerial?.count,
+    trialProjection:trial?aerial?.signature:undefined,trialWorld:trial?d.version:undefined,treeCount:author&&aerial?(s.trees.length+aerial.trees.byteLength/4)/6:aerial?.count,
     frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,
     geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
     rect,step,w,h,format:1}
@@ -44,7 +44,7 @@ export function staleFlight(d:WorldDef,plate:Provenance&{sha256:string},near?:Ca
   const meta=captureMetadata(d,rect,8,aerial)
   if(plate.inputs?.['scene/capture.json']!==hash(JSON.stringify(meta,null,2)))return 'ordered capture'
   const inputs:Digests={
-    'scene/survey.i16':bytes(s.grid),'scene/water.u8':bytes(s.wet),'scene/forest.f32':bytes(s.trees),
+    'scene/survey.i16':bytes(s.grid),'scene/water.u8':bytes(s.wet),'scene/forest.f32':bytes(aerial.forest),
     'scene/fronts.bin':aerial.signature.fronts,'scene/plantings.f32':aerial.signature.plantings
   }
   for(const [key,value] of Object.entries(inputs))if(plate.inputs[key]!==value)return key

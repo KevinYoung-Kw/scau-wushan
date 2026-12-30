@@ -5,7 +5,7 @@
     1600,
     832
   ],
-  "bytes": 2901791,
+  "bytes": 2867656,
   "code": {
     "fixed.py": "8bedfa39b2ab5252021d3a1326f1ce6863012c4f7ea00804a6490af64c97e5ae",
     "flight_detail.py": "49f6734221e6e240447efb2a00eb7df7885b3c3eb47da0ec6806d22475cf82bf",
@@ -20,13 +20,13 @@
   "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
   "height": 2480,
   "inputs": {
-    "fixed.json": "ad6a165ecbd6ac2d6e53496aa4f49b9f285d90dac66c66bd34572ccc6cb3bc1c",
-    "scene/capture.json": "33f4f5d2c4a64bf402e1a419ba1369ccd6d350dc17e630c3393b20a632814b39",
-    "scene/forest.f32": "478e9ed7de958a1f202a23ac27e3e1b718c7ff081cafc03f0c2856f9216a3010",
+    "fixed.json": "aecfcb80c94889a2315cda78f1c4dfdff0e4f8929f08374d93b9fecfc8bff2b9",
+    "scene/capture.json": "823e265bd69983f050da79aed01fd5101100bbbc57f58b31156cdca1eaac1040",
+    "scene/forest.f32": "51fbb3d037ac0051bb7f9d386632810b7e954964d47a1c5f1dd0f460da8ef9b1",
     "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
-    "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
+    "scene/plantings.f32": "e58f1192f0f7439cb6891e9fae3ef04f814628212666fdf66bc12ab98d25018e",
     "scene/survey.i16": "2aa0b3d9794696f20d86eb3c925f98e71e5587a2686fa16e49cf823413fff891",
-    "scene/visible.bin": "c699adbcbe6088fa0bfc1664309c1f556d46867406b5b9354fa0475c6d2a9cde",
+    "scene/visible.bin": "951c8490201a15b8af946a37b3527e1369d8bbbab84bd43a0047e93b44b67dba",
     "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
   },
   "layers": {
@@ -175,6 +175,7 @@
     "adminHall": "66c1c2980a08971f443275d3e5106c093b1e1c9ee715cbbb5c5be77567c3e68a",
     "art24Roof": "cde56fe1779b1f7cbe19ae3911aa64bc676aed903eb554e75a2da0931ae106ec",
     "channel": "9faa3ed82a3eb09d8b344e5488d7188647a68b945da08309da9a8a5b9f357887",
+    "chaohu": "d645f2dbbc62b1f96a7589318d00b010ad9532fa3a12bb636fab41ca3b7e77c4",
     "dingyingRoof": "c578d26afce900eb671dbd7e74c03f6a99a92ce0b884eec7270d46926aeb7491",
     "fronts": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
     "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
@@ -185,7 +186,8 @@
     "inlays": "9ec66a0c19c1a2f50ac14c2dc0efd41a8fd14b390db413c3ed2caf65886c623e",
     "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
     "placements": "c8f0dfc61463f705a88329ce317808d9587d6c610de7ae62fa5c77d012304c8b",
-    "plantings": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
+    "plantings": "e58f1192f0f7439cb6891e9fae3ef04f814628212666fdf66bc12ab98d25018e",
+    "poolSection": "7c2a0cd5d0c4903d145ec3f8e30d580a164837b885853e9afbc030d486685757",
     "poyangTrim": "cd5e9b423318351552a5b6b2af051e2647f52c81c89560ee1350f9e51026ce32",
     "roadWelds": "890a6e5d3c84a42f8b95a26b48c98b53449565a2b82009f8821af1411bbc1132",
     "roads": "cbe3057289695bc9db0c5c97830db1d1d4591cd34d46571fac56750ac2bf3a7f",
@@ -197,7 +199,7 @@
   },
   "scale": 1.25,
   "schema": 1,
-  "sha256": "df8e1d32fb580b0331b809f6ae05984f726e1dcbb32ab1608663a9f87217b63b",
+  "sha256": "0b417add04df7747a0fb1c344c75e96a0b1e30568d266762641e625694c484f1",
   "source": "d6991615be2ba2b407329827e34f15ae2f6de513",
   "width": 4000
 }
