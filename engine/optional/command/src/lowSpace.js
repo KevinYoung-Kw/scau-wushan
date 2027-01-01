@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {fits} from './squadMotion.js';
-import {cell,neighbours} from './shelter.js';
+import {cell,neighbours} from './memberGrid16.js';
 
 // A prone teammate occupies a strip, from the splayed boots to the elbows.
 // Keep space in front of those elbows for equipment during the next pull.

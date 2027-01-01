@@ -1,8 +1,7 @@
 import {fits,torso} from './squadMotion.js';
 // Each match rebuilds a local list of claimed places from its surviving members.
 // Neither claims nor unobserved members are sent over the wire.
-const key=(x,z)=>Math.floor(x/4.65)*4096+Math.floor(z/4.65);
-const neighbours=[0,1,-1,4096,4095,4097,-4096,-4095,-4097];
+import {cell as key,neighbours} from './memberGrid16.js';
 export {key as cell,neighbours};
 export function claim(book,m,p){
  const k=key(p.x,p.z);

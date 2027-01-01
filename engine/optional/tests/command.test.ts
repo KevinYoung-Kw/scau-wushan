@@ -190,6 +190,9 @@ test('command / queued vehicles reuse an exit only after the lead has cleared it
 test('command / walking and driving respect moving hulls, turns and restored contacts',()=>{
   load('../command/src/verifyVehiclePeople16.cjs')
 })
+test('command / walking beside a stopped vehicle with a wall at the shoulder',()=>{
+  load('../command/src/verifyVehicleShoulder16.cjs')
+})
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })

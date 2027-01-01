@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {cell,neighbours} from './shelter.js';
+import {cell,neighbours} from './memberGrid16.js';
 
 const sq=(x,z)=>x*x+z*z;
 const available=(u,m)=>m.tight&&m.recover16&&!m.avoid&&!m.threat&&!m.stepAside&&!m.aiming&&

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {cell,neighbours} from './memberGrid16.js';
 // Ground contact in vehicle-local metres (+Z forward). Rounded out from
 // the union of the detailed and distant body meshes, including running
 // gear and mirrors, excluding the ground decal and elevated gun.
@@ -120,10 +121,76 @@ function contact(m,near,dx,dz,glide){
 export const walkingFraction=(m,near,dx,dz)=>contact(m,near,dx,dz,false);
 export const hullTangent=(m,near,dx,dz)=>contact(m,near,dx,dz,true);
 
+// In a tight lane the nominal shoulder may be outside the walkable
+// floor. Keep the requested direction along a stopped vehicle. This
+// only supplies a velocity, still subject to the crowd and hull brakes.
+function narrowPass(P,m,near,v,s,c,a,b,w,d,bins,h){
+ if(v.v||v.t!==m.team||!v.path?.length||w>1.42||d>1.78||
+   !m.track&&!m.rejoining||m.pose||m.avoid||m.aiming||m.cover||m.work||m.runner||m.help)return;
+ const x=m.tx-m.x,z=m.tz-m.z,along=x*s+z*c,L=Math.hypot(x,z);
+ if(L<.55||Math.abs(along)<.35*L)return;
+ const sign=a<0?-1:1,dir=along<0?-1:1;
+ if(w<0){
+  if(!v.wait||dir*b>=0||d<body-1e-6||d>.61||!(m.stuck>.35))return;
+  // A stalled car can block the centre of a lane where one shoulder
+  // is legal but the usual 3.65 m sidestep ends behind a wall. Check
+  // both the crossing and the first lengthwise stride before turning.
+  const prefer=Math.abs(a)>.24?sign:x*c-z*s<0?-1:1;
+  sides:for(const side of [prefer,-prefer]){
+   const shift=side*(h.width+body+.04)-a;
+   const X=m.x+shift*c,Z=m.z-shift*s;
+   if(!P.segment(m.x,m.z,X,Z,.32)||!clearPassingLeg(near,m,X,Z))continue;
+   const U=X+dir*s*.72,V=Z+dir*c*.72;
+   if(!P.segment(X,Z,U,V,.32)||!clearPassingLeg(near,{x:X,z:Z},U,V))continue;
+   if(P.segment(m.x,m.z,m.x+(side*3.65-a)*c,m.z-(side*3.65-a)*s,.32))return;
+   if(bins){
+    const key=cell(m.x,m.z);
+    for(const offset of neighbours)for(let q=bins.get(key+offset);q;q=q.nextInBin){
+     if(q===m||q.team!==m.team)continue;
+     const dx=q.x-m.x,dz=q.z-m.z;
+     const t=Math.min(1,(dx*c-dz*s)/shift);
+     if(t>0&&(dx-t*shift*c)**2+(dz+t*shift*s)**2<.84**2&&
+        P.segment(m.x,m.z,q.x,q.z,.32))continue sides
+    }
+   }
+   return {nx:side*c,nz:-side*s}
+  }
+  return
+ }
+ const expect=sign*Math.max(.72,3.65-Math.abs(a));
+ if(P.segment(m.x,m.z,m.x+expect*c,m.z-expect*s,.32))return;
+ const step=(side,forward)=>{
+  const len=Math.hypot(side,forward)||1;
+  const nx=(sign*side*c+dir*forward*s)/len,nz=(dir*forward*c-sign*side*s)/len;
+  const x=m.x+nx*.72,z=m.z+nz*.72;
+  if(P.segment(m.x,m.z,x,z,.32)&&clearPassingLeg(near,m,x,z))return {nx,nz}
+ };
+ // A second walker right at the wall can pinch the first one against
+ // the rounded end. Yield just enough room for the inside shoulder.
+ if(bins&&dir*b<0&&w>body&&d>0){
+  const key=cell(m.x,m.z);
+  for(const delta of neighbours)for(let q=bins.get(key+delta);q;q=q.nextInBin){
+   if(q===m||q.team!==m.team||q.pose||q.avoid||!q.track&&!q.rejoining||
+      (q.x-m.x)**2+(q.z-m.z)**2>1.72**2)continue;
+   const A=(q.x-v.x)*c-(q.z-v.z)*s,B=(q.x-v.x)*s+(q.z-v.z)*c;
+   const u=sign*A-h.width,y=-dir*B-(dir>0?h.rear:h.front);
+   if(u<=0||y<=0||u*u+y*y>.53**2||dir*(B-b)<=0||u>=w||
+      dir*((q.tx-q.x)*s+(q.tz-q.z)*c)<=0||!P.segment(m.x,m.z,q.x,q.z,.32))continue;
+   const back=step(0,-1);
+   if(back)return back
+  }
+ }
+ if(w<body-1e-6&&d>0&&dir*b<0)return step(d,w);
+ if(w<body-1e-6)return;
+ const side=sign*(x*c-z*s),reach=Math.min(Math.abs(along),1.5);
+ const drift=Math.max(body-w,Math.min(.26,side*reach/Math.abs(along)));
+ return step(drift,reach)||step(0,1)||w>body+.04&&step(body-w,1.5)
+}
+
 // Select a feasible shoulder before a moving end reaches a walker.
 // An old overlap at rest always uses the nearest exit. This is an
 // intent, subject to the same speed, stance, terrain and crowd checks.
-export function leaveHull(P,m,near){
+export function leaveHull(P,m,near,bins){
  let best=Infinity,step;
  const lip=m.hullLip16;
  if(lip&&!near.some(v=>v.i===lip.i&&(m.x-v.x)**2+(m.z-v.z)**2<64))delete m.hullLip16;
@@ -137,6 +204,8 @@ export function leaveHull(P,m,near){
   if(D>=best)continue;
   const trapped=D<body-1e-5;
   if(!trapped){
+   const slip=narrowPass(P,m,near,v,s,c,a,b,w,d,bins,h);
+   if(slip){best=D;step=slip;continue}
    if(m.team!==v.t||!v.path?.length||stopped(v)||m.avoid)continue;
    const [X,Z]=v.path[0],dx=X-v.x,dz=Z-v.z;
    const ahead=dx*x+dz*z;

@@ -6,7 +6,7 @@ import {adjustBend} from './actorRoute.js';
 import {opening} from './lowSpace.js';
 import {mix} from './sectorSpace.js';
 import {blocksApproach,exert} from './spacing.js';
-import {cell,neighbours} from './shelter.js';
+import {cell,neighbours} from './memberGrid16.js';
 
 const sq=(x,z)=>x*x+z*z;
 const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -326,7 +326,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  }
  const d=Math.sqrt(dx*dx+dz*dz);
  const nx=d?dx/d:0,nz=d?dz/d:0;
- const aside=near.length?leaveHull(P,m,near):null;
+ const aside=near.length?leaveHull(P,m,near,bins):null;
  if(aside&&m.pose){
   m.crawling=false;m.strideUntil=now+1;
   changePose(m,0,now)
