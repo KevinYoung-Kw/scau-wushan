@@ -87,20 +87,25 @@ function advanceHeat(q,s){
  }
 }
 export function routeQueue(P,equipment){
- const games=new WeakMap(),byRoster=new WeakMap(),groups=new WeakMap();
+ const games=new WeakMap(),byRoster=new WeakMap(),groups=new WeakMap(),timings=new WeakMap();
  function context(s){
-  if(!games.has(s))games.set(s,{jobs:[[],[]],heat:[new Map(),new Map()],turn:0,next:0,last:0,
-    peak:0,requests:0,completed:0,failed:0,ms:0,maximum:0,recast:0,local:0,
-    astar:0,astarMs:0,astarPeak:0,astarStep:0});
+  if(!games.has(s)){
+   const q={jobs:[[],[]],heat:[new Map(),new Map()],turn:0,next:0,last:0,
+    peak:0,requests:0,completed:0,failed:0,recast:0,local:0,astar:0,wide:false,localMiss:0};
+   games.set(s,q);
+   // Wall time belongs to this scheduler instance. The simulation only
+   // consumes counts. No clock reading crosses a checkpoint or a handoff.
+   timings.set(q,{ms:0,maximum:0,astarMs:0,astarPeak:0,astarStep:0})
+  }
   const q=games.get(s);
   byRoster.set(s.u,q);return q;
  }
  function stats(s,t){
-  const q=context(s),both=t!==0&&t!==1;
+  const q=context(s),wall=timings.get(q),both=t!==0&&t!==1;
   return {queued:both?q.jobs[0].length+q.jobs[1].length:q.jobs[t].length,last:q.last,
-   requests:q.requests,completed:q.completed,failed:q.failed,ms:q.ms,peak:q.peak,maximum:q.maximum,
+   requests:q.requests,completed:q.completed,failed:q.failed,ms:wall.ms,peak:q.peak,maximum:wall.maximum,
    heat:both?q.heat[0].size+q.heat[1].size:q.heat[t].size,recast:q.recast,local:q.local,
-   astar:q.astar,astarMs:q.astarMs,astarPeak:q.astarPeak,astarStep:q.astarStep};
+   astar:q.astar,astarMs:wall.astarMs,astarPeak:wall.astarPeak,astarStep:wall.astarStep};
  }
  const pending=(s,u)=>!!u.pending;
  function cancel(s,u){
@@ -184,8 +189,8 @@ export function routeQueue(P,equipment){
    const start=clock();
    try{return P.route(...origin,a,b,r,options)}
    finally{
-    const ms=clock()-start;q.astar++;q.astarMs+=ms;
-    q.astarPeak=Math.max(q.astarPeak,ms);q.astarStep+=ms
+    const ms=clock()-start,wall=timings.get(q);q.astar++;wall.astarMs+=ms;
+    wall.astarPeak=Math.max(wall.astarPeak,ms);wall.astarStep+=ms
    }
   }
   function* find(a,b){
@@ -341,8 +346,8 @@ export function routeQueue(P,equipment){
   r.repair=retryRoute(u,s.time)
  }
  function pump(s){
-  const q=context(s),begin=clock();
-  q.last=0;q.local=0;q.astarStep=0;q.wide=false;
+  const q=context(s),wall=timings.get(q),begin=clock();
+  q.last=0;q.local=0;wall.astarStep=0;q.wide=false;
   advanceHeat(q,s);
   for(const u of s.u){
    if(!live(u)){if(u&&(u.pending||u.regroup||groups.has(u)))cancel(s,u);continue}
@@ -429,7 +434,7 @@ export function routeQueue(P,equipment){
    groups.set(u,links);
    installRoute(u,s.time,path,mode,append,a)
   }
-  q.peak=Math.max(q.peak,q.last);q.ms=clock()-begin;q.maximum=Math.max(q.maximum,q.ms);
+  q.peak=Math.max(q.peak,q.last);wall.ms=clock()-begin;wall.maximum=Math.max(wall.maximum,wall.ms);
   return stats(s);
  }
  function local(all,wide=false){
@@ -507,8 +512,10 @@ export function routeQueue(P,equipment){
    u.pending=false;groups.delete(u);bindRoute(u)
   }
   if(!record?.queue)return;
-  const {jobs,...state}=record.queue;
-  Object.assign(q,state);
+  const {jobs}=record.queue;
+  // Old saves included profiling numbers. Restore only known queue
+  // properties and keep the new instance's default for missing fields.
+  for(const k of Object.keys(q))if(k!=='jobs'&&Object.hasOwn(record.queue,k))q[k]=record.queue[k];
   for(const [u,links,progress] of record.units){
    if(!live(u)||s.u[u.i]!==u)continue;
    if(links?.length)groups.set(u,links);
