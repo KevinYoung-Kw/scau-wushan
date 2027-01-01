@@ -122,6 +122,74 @@ for(const t of [0,1]){
 }
 console.log('PASS ordered release under pressure');
 
+// The preceding marker is sixteen metres ahead but four of its members
+// have yet to clear the next marker. Count only the shared, walkable lane.
+for(const t of [0,1])for(const mode of ['same','moving','ordinary','wall','one','evade','light']){
+ const end=[58,0],P=bridge(1.1),segment=P.segment.bind(P);
+ const units=[21,5,-6,-18,-25,-31,-36].map((x,i)=>squad(i,t,x,0,[end]));
+ if(mode==='light')units.pop();
+ for(const u of units)u.men=Array.from({length:15},(_,j)=>({x:u.x-.3*j,z:0,hp:1}));
+ for(const m of units[0].men.slice(0,mode==='one'?1:4)){
+  m.x-=17;m.z=.6;m.vx=mode==='moving'?1.3:.1;m.vz=0;
+  if(mode!=='ordinary')m.rejoining=true;
+  if(mode==='evade')m.avoid={until:9}
+ }
+ if(mode==='wall')P.segment=(x,z,X,Z,r)=>Z!==.6&&segment(x,z,X,Z,r);
+ const f=footFlow(P,{active:()=>({end}),local:()=>false}),u=units[1];
+ const s={u:units,time:1,battle:{},tasks:units.map(task)};
+ f.update(s);
+ if(mode==='evade'){assert.equal(f.records.get(u).slot?.overlap,undefined);continue}
+ assert.equal(f.records.get(u).slot?.overlap,undefined);
+ u.x+=1.6;s.time=13;f.update(s);
+ const slot=f.records.get(u).slot;
+ assert.equal(slot.leader,0,mode);assert(slot.gap>12&&slot.ahead===1,mode);
+ if(mode==='same'){
+  assert(f.pace(u,1.8)>.1&&f.pace(u,1.8)<.35);
+  s.time=22;f.update(s);assert(f.pace(u,1.8)>.4)
+ }else assert(f.pace(u,1.8)>.4,mode)
+}
+console.log('PASS measured overlap, wall separation, prompt release and moving tail');
+
+// After the first fire team has cleared the bend, three people rejoining
+// from the passage should still affect the marker. No person is relocated.
+for(const t of [0,1])for(const mode of ['steady','manual','avoid','cover','march','new','alone','expired']){
+ const {s,units:[u],flow}=fixture(t,(state,v)=>{
+  for(const x of [-23,-27,-31,-36]){
+   const w=squad(state.u.length,t,x,0,v.path.slice());
+   w.men=Array.from({length:15},(_,j)=>({hp:1,x:x-j*1.7,z:0}));
+   state.tasks.push(task());state.u.push(w)
+  }
+ });
+ assert.equal(flow.records.get(u).exitUntil,0);
+ s.time=13;flow.update(s);assert(flow.records.get(u).exitUntil>s.time);
+ for(const v of s.u)if(v!==u)v.out=true;
+ u.x=44;u.inFile=false;u.spreadBound=31;
+ for(const [i,m] of u.men.entries()){
+  m.rejoining=i<(mode==='alone'?1:3);
+  m.x=u.x-(m.rejoining?29+i:2+i*.4);m.vx=m.rejoining?.4:1.5;m.vz=0
+ }
+ const original=u.men.map(m=>[m.x,m.z]);
+ s.time=mode==='expired'?65:14;flow.update(s);
+ assert(!u.flowing);
+ if(mode==='alone'||mode==='expired'){
+  assert.equal(flow.pace(u,1.8),1.8);continue
+ }
+ assert(flow.pace(u,1.8)>.35&&flow.pace(u,1.8)<.8);
+ assert.equal(flow.pace(u,.1),.1);
+ assert.deepEqual(u.men.map(m=>[m.x,m.z]),original);
+ if(mode==='manual')u.manualOrder=true;
+ if(mode==='avoid')u.men[0].avoid={until:22};
+ if(mode==='cover')u.men[0].cover={};
+ if(mode==='march')u.march15=[{}];
+ if(mode==='new')s.tasks[u.i].since=s.time;
+ if(mode==='steady'){
+  for(const m of u.men)m.rejoining=false;
+  s.time=15
+ }
+ flow.update(s);assert.equal(flow.pace(u,1.8),1.8,mode)
+}
+console.log('PASS exit spacing, delayed members, cancellation, threat and movement authority');
+
 // The objective itself is wide. Two other files have a common narrow
 // approach running through the automatically assigned reserve post.
 function parked(t,mode){
@@ -205,6 +273,35 @@ for(const t of [0,1]){
  u.manualOrder=true;f.update(s);assert.equal(f.pace(u,1.8),1.8);
 }
 console.log('PASS detached files, measured progress, queue release, manual takeover and alternate orders');
+
+for(const t of [0,1])for(const mode of ['moving','away','blocked','single','still','ahead','small','aiming','manual','bend','convoy']){
+ const end=[75,0],later=[83,3],u=squad(0,t,0,0,[end,later]);
+ if(mode==='bend')u.path.unshift([0,2]);
+ const x=mode==='ahead'?43:-16;
+ const a=squad(1,t,x,0,[[x-24,0]]),b=squad(2,t,x-6,0,[[x-30,0]]);
+ const s={u:[u,a,b],tasks:[task(),task(),task()],time:1,battle:{}};
+ for(const v of s.u){
+  v.people=7;
+  v.men=Array.from({length:7},(_,j)=>({x:v===u?-j:12+j*.35,z:v.i*.2,hp:1,
+    vx:mode==='away'?1:mode==='still'||mode==='small'&&j>=1?0:-1,vz:0,
+    aiming:mode==='aiming',rejoining:v!==u}));
+  if(v!==u)v.yaw=-Math.PI/2
+ }
+ if(mode==='manual')u.manualOrder=true;
+ const P=mode==='single'?bridge(1.1):{segment:(x,z,X,Z)=>mode!=='blocked'||Math.abs(X-6)>.01||Math.abs(Z)<1};
+ const f=footFlow(P,{active:v=>v===u?{end}:null,local:()=>false});f.update(s);
+ if(mode==='convoy'){f.records.get(u).convoyUntil=4;s.time=2;f.update(s)}
+ const row=f.records.get(u);
+ if(mode==='manual'){assert(!row.tail);continue}
+ assert(row.tail,mode);
+ if(mode==='moving'){
+  assert(f.pace(u,1.8)>.45&&f.pace(u,1.8)<1);
+  assert.equal(f.pace(u,.15),.15);
+  u.manualOrder=true;f.update(s);assert(!f.records.get(u).tail)
+ }else assert.equal(f.pace(u,1.8),0,mode);
+ assert.equal(u.path.at(-2),end);assert.equal(u.path.at(-1),later)
+}
+console.log('PASS opposite tails on an open street, single file, actual motion, contact, orders');
 
 function crossing(){
  const P=bridge(1.1);

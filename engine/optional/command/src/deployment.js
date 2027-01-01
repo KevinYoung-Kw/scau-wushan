@@ -344,6 +344,7 @@ export function deployment(P,equipment){
 
   const grade=(P.height(x,z)-P.height(u.x,u.z))/d;
   let target=(reverse ? .48 : 1)*speed*clamp(1-2*grade,.46,1.1)*clamp(1.25-Math.abs(delta),0,1);
+  if(reverse&&traffic?.entry===u.path[0])target=Math.min(target,traffic.cap);
   if(traffic&&!reverse){
    const {cap,curve,other,held,history,now}=traffic;
    if(cap<target*.72)u.regroup=true;

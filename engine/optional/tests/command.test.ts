@@ -163,12 +163,18 @@ test('command / mission receipts, handover and deterministic stages',()=>{
 test('command / atomic route changes and saved resumable searches',()=>{
   load('../command/src/verifyRoute16.cjs')
 })
+test('command / short reverse entries respect queue priority without taking over recovery',()=>{
+  load('../command/src/verifyDeparture16.cjs')
+})
 test('command / vehicle negotiation, abort and exact resume',()=>{
   load('../command/src/verifyMeeting16.cjs')
 })
 test('command / shared corridors, independent actors and retained waypoints',()=>{
   load('../command/src/verifyCorridor16.cjs')
   load('../command/src/verifyActors16.cjs')
+})
+test('command / private sentry bypass, interruptions and saved steps',()=>{
+  load('../command/src/verifySentry16.cjs')
 })
 test('command / rules compatibility, reserves and asymmetric outcomes',()=>{
   load('../command/src/verifyBalance16.cjs')
@@ -181,6 +187,30 @@ test('command / pressure, relief, occupancy and private observations',()=>{
 })
 test('command / seat-private intent and reasons in the roster',()=>{
   load('../command/src/verifyRoster16.cjs')
+})
+test('command / first matching campus finish and all material bodies are preserved',()=>{
+  const {surfaceSwitch}=load('../command/src/surfaceSwitch16.js')
+  const {fragment}=load('../../src/view/campusMaterials.ts') as {fragment:string}
+  const routed=surfaceSwitch(fragment) as string
+  const declaration=/    int wsFinishKind=(.*);\n/
+  const select=declaration.exec(routed)
+  assert.ok(select)
+  const tests=Array.from(select[1].matchAll(/\(([^()]+)\)\?(\d+):/g))
+  assert.equal(tests.length,9)
+  tests.forEach((m,i)=>assert.equal(+m[2],i))
+  assert.ok(select[1].endsWith(':9'))
+  const original=routed.replace(declaration,'')
+    .replace(/^(?:    }\n)?    if\(wsFinishKind==(\d+)\)\{/gm,(_,n)=>{
+      if(+n===tests.length)return '    }else{'
+      return '    '+(+n?'}else ':'')+'if('+tests[+n][1]+'){'
+    })
+  assert.equal(original,fragment)
+  assert.equal(surfaceSwitch(routed),routed)
+  for(const change of ['k==4.||k==12.','k==4.&&k==7.','k<4.']){
+    const changed=fragment.replace('}else if(k==4.||k==7.||k==8.||k==9.){','}else if('+change+'){')
+    assert.notEqual(changed,fragment)
+    assert.equal(surfaceSwitch(changed),changed)
+  }
 })
 test('command / bounded campus streaming without changing model geometry',()=>{
   return load('../command/src/verifyCampusStream16.cjs')()

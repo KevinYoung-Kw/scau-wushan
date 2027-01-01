@@ -197,18 +197,45 @@ export function tailAhead(P,s,u,row){
   if(p.d<12||p.d>42)continue;
   const cell=map.get(key(p.x,p.z));
   if(!cell||others(cell,u.i)<11)continue;
-  let n=0,lag=0,files=0;
+  // At a bend the motion projected on the far segment may be from our
+  // own feeder. Keep the reservation until the queue has cleared.
+  const here=row.samples[0];
+  const open=!row.link&&!(row.convoyUntil>s.time||row.exitUntil>s.time)&&
+   p.d<=18&&here.fx*p.fx+here.fz*p.fz>.65;
+  let n=0,lag=0,files=0,passing=0,pace=0;
   for(let j=0;j<cell.size;j+=2){
    const v=s.u[cell.owners[j]];
    if(!v||v===u||v.t!==u.t||v.dead||v.out||v.hidden||!v.men||!v.path.length||v.engage>=0)continue;
+   const crossed=open&&(v.x-u.x)*p.fx+(v.z-u.z)*p.fz< -2;
    let file=0;
    for(const m of v.men)if(m.hp&&!m.avoid&&d2(m.x-p.x,m.z-p.z)<9**2&&P.segment(p.x,p.z,m.x,m.z,.32)){
-    if(m.rejoining&&d2(m.x-v.x,m.z-v.z)>16**2)lag++;
+    if(m.rejoining&&d2(m.x-v.x,m.z-v.z)>16**2){
+     lag++;
+     if(crossed&&!m.cover&&!m.aiming){
+      const reverse=-(m.vx||0)*p.fx-(m.vz||0)*p.fz;
+      if(reverse>.35){passing++;pace+=reverse}
+     }
+    }
     n++;file++
    }
    if(file>1)files++
   }
-  if(n>=10&&lag>=6&&files>=2)return {site:p,peers:files,n,lag}
+  if(n>=10&&lag>=6&&files>=2){
+   // A file passing the other way can still have a rear group approaching
+   // us after its marker has crossed. Keep walking slowly when the street
+   // has a second usable lane. An actual narrow link keeps its priority.
+   let crossing=0;
+   if(passing>=4&&passing*2>=lag&&n-passing<10){
+    const q=row.samples[1];
+    for(const r of [1.6,-1.6]){
+     const x=q.x+r*q.fz,z=q.z-r*q.fx;
+     if(P.segment(u.x,u.z,x,z,.4)&&P.segment(x,z,p.x,p.z,.4)){
+      crossing=Math.min(.94,.35+.44*pace/passing);break
+     }
+    }
+   }
+   return {site:p,peers:files,n,lag,crossing}
+  }
  }
 }
 

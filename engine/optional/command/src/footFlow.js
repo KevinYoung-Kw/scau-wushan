@@ -227,11 +227,15 @@ export function footFlow(P,nav){
    }
    const end=nav.active(u)?.end||u.path.at(-1);
    if(task&&old?.end!==end)joinEdge(P,s,u,end);
-   if(old&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch&&
-      (!old.slot&&!old.tail&&!old.following||task===old.task&&available(s,u)&&u.mode==='push'))continue;
+   const interrupted=old?.rear&&(u.march15||u.paused15||u.serial15||
+    old.zone!==task?.zone||old.assigned!==task?.since||
+    u.men.some(m=>m.hp&&(m.avoid||m.aiming||m.cover)));
+   if(old&&!interrupted&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch&&
+      (!old.slot&&!old.tail&&!old.following&&!old.rear||task===old.task&&available(s,u)&&u.mode==='push'))continue;
    const samples=preview(u,end),link=neck(P,samples);
    u.counter16=u.corridor16=false;
    const same=old?.end===end,bay=same&&old.shoulder;
+   const unbroken=same&&task&&task===old.task&&old.zone===task.zone&&old.assigned===task.since;
    const side=same&&old.side;
    u.flowing=!!link||bay===u.path[0];
    const since=old?.link&&same?old.since:s.time;
@@ -244,6 +248,8 @@ export function footFlow(P,nav){
     samples,link,since,shoulder:bay,bayAt:same?old.bayAt:0,clearBy:same?old.clearBy:0,
     last:mark,cap:Infinity,ahead:0,nextSide:same?old.nextSide:0,
     convoyUntil:same&&old.convoyUntil>s.time?old.convoyUntil:0,
+    pressureAt:unbroken&&old.slot?.peers>=6?old.pressureAt:undefined,
+    exitUntil:unbroken&&old.exitUntil>s.time?old.exitUntil:0,
     side:side?.until>s.time&&(u.path[0]===side.turn||u.path[0]===side.exit||u.path[0]===side.goal)?side:null,
     task,zone:task?.zone,assigned:task?.since};
    if(bay!==u.path[0])a.merge=mergeAhead(P,s,u,a);
@@ -260,7 +266,7 @@ export function footFlow(P,nav){
    }
    records.set(u,a);
    if(bay!==u.path[0])a.tail=tailAhead(P,s,u,a);
-   if((link||a.merge||a.tail||u.inFile)&&bay!==u.path[0])refresh.push(u)
+   if((link||a.merge||a.tail||u.inFile||a.exitUntil>s.time&&u.spreadBound>24)&&bay!==u.path[0])refresh.push(u)
   }
   // Publish all approaches before assigning priority. Reversing the order
   // in which the roster is scanned must not reverse the right of way.
@@ -281,7 +287,7 @@ export function footFlow(P,nav){
     // before the turn. They share this exit, so clear it in order.
     if(a.slot)a.cap=passagePace(s,u,a);
     if(a.tail){
-     const approach=Math.max(0,(a.tail.site.d-20)*.11);
+     const approach=Math.max(a.tail.crossing||0,(a.tail.site.d-20)*.11);
      a.cap=Math.max(s.time-a.last.at>=8?.52:0,Math.min(approach,a.cap));
      u.flowing=u.corridor16=true
     }
@@ -349,7 +355,7 @@ export function footFlow(P,nav){
  function pace(u,speed){
   if(u.engage>=0)return speed;
   const a=records.get(u);
-  return a?.path===u.path&&(u.flowing||a.merge)?Math.min(speed,a.cap):speed
+  return a?.path===u.path&&(u.flowing||a.merge||a.rear)?Math.min(speed,a.cap):speed
  }
  return {update,pace,records}
 }

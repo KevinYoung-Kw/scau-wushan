@@ -416,8 +416,24 @@ export function ui(g,f,P,B,bytes){
   c.fillText(line2,tx+9,ty+21);
   c.restore();
  }
+ // clientWidth forces pending panel styles into synchronous layout.
+ // In the street view both canvases have explicit CSS dimensions. Read
+ // them once at a size change, keeping map transitions synchronous.
+ const sizes=new Map();
+ const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+  for(const {target} of entries)sizes.delete(target);
+  next=0
+ }):null;
+ resize?.observe(canvas);
+ resize?.observe(radar);
  function ctx(canvas,c){
-   let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,devicePixelRatio);
+   let size=sizes.get(canvas);
+   if(!resize||!size||prevBig!==g.big||prevLab!==g.lab||
+      size[2]!==innerWidth||size[3]!==innerHeight){
+    size=[canvas.clientWidth,canvas.clientHeight,innerWidth,innerHeight];
+    if(size[0]&&size[1])sizes.set(canvas,size);else sizes.delete(canvas)
+   }
+   const [w,h]=size,r=Math.min(2,devicePixelRatio);
    if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return [w,h]
  }
@@ -1130,5 +1146,5 @@ export function ui(g,f,P,B,bytes){
       prevSelect=sel;
       next=at+(g.big?48:100);info();overview();lastSeen=seen;prevBig=g.big;prevLab=g.lab
     }
- },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;bitmap?.close?.();visibility.dispose()}}
+ },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;resize?.disconnect();sizes.clear();bitmap?.close?.();visibility.dispose()}}
 }

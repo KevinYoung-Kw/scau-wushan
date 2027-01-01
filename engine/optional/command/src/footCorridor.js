@@ -5,20 +5,33 @@ const squared=(x,z)=>x*x+z*z;
 // A route can leave a narrow link before most of its actual occupants
 // have even reached it. Keep a moving reference for a detached file.
 export function followFile(s,u,a){
+ const file=a.link||u.inFile||a.tail||a.merge;
+ const exiting=!a.slot&&a.exitUntil>s.time&&u.people>=5&&u.spreadBound>24;
  if(!a.task||!u.path.length||a.side||a.shoulder===u.path[0]||a.merge?.exiting||
-    !(a.link||u.inFile||a.tail||a.merge)||
+    !(file||exiting)||
     !available(s,u)||u.mode!=='push'||u.march15||u.paused15||u.serial15||
     u.spreadBound<15||!u.people||u.men.some(m=>m.hp&&(m.avoid||m.aiming||m.cover)))return;
- let far=0,near=0,joining=0,pace=0;
+ let far=0,near=0,joining=0,pace=0,detached=0,rear=0,length=0;
  for(const m of u.men)if(m.hp){
   const dx=u.x-m.x,dz=u.z-m.z,d=Math.hypot(dx,dz);
   if(d<12)near++;
   if(d<16||!m.rejoining)continue;
   if(d>20)far++;
   joining++;
-  pace+=Math.max(0,((m.vx||0)*dx+(m.vz||0)*dz)/d)
+  const advance=Math.max(0,((m.vx||0)*dx+(m.vz||0)*dz)/d);
+  pace+=advance;
+  if(exiting&&d>24){detached++;rear+=advance;length+=d}
  }
- if(joining*2<u.people||near*3>u.people)return;
+ // The leading groups may already be around the corner when the rear
+ // fire team is still in the passage. Let the marker follow their pace
+ // for the first stretch after the exit. Preserve the ordinary walking
+ // formation and release the file as soon as its rear team catches up.
+ if(detached>=2&&detached*5>=u.people){
+  const speed=rear/detached+(26-length/detached)*.065;
+  a.cap=Math.min(a.cap,Math.max(.46,Math.min(1.15,speed)));
+  a.rear=true
+ }
+ if(!file||joining*2<u.people||near*3>u.people)return;
  // Use the component of velocity towards the marker. Sideways motion
  // while avoiding a neighbour earns no extra lead. Allow a short step
  // after a prolonged halt without overriding stricter opposing traffic.
@@ -80,13 +93,32 @@ export function reserveCorridor(P,s,u,a,records){
   gap=shared.gap;head=v;site=shared.p
  }
  if(!peers||!single)return;
+ // Watch for detached groups only after a long column has formed.
+ // A brief reduction in pressure as the front ranks exit is expected.
+ if(peers>=6)a.pressureAt??=s.time;
+ if(peers>=4&&(a.exitUntil>s.time||s.time-a.pressureAt>=12))a.exitUntil=s.time+52;
  const stop=yieldTo?Math.max(0,(a.link.entry-18)*.15):Infinity;
  if(!head)return {peers,opposing,site:yieldTo||first,waiting:!!yieldTo,cap:stop};
  const n=Math.min(15,head.people),self=Math.min(15,u.people);
  const room=6+n*(a.link.single?1.24:.84)+self*.35;
  const speed=Math.max(0,head.v||0);
  const cap=Math.min(stop,Math.max(0,speed+(gap-room)*.16));
- return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap,ahead,speed}
+ let overlap;
+ // A marker can be a dozen metres ahead while its rear team is still
+ // walking through this file. On a connected stretch, keep the pace
+ // of the people actually leaving before feeding in another front rank.
+ if(a.link.entry===0&&gap>12&&gap<36&&ahead<=2&&a.exitUntil>s.time){
+  const p=a.samples[0];
+  let count=0,total=0;
+  for(const m of head.men)if(m.hp&&m.rejoining&&!m.avoid&&!m.cover){
+   const x=m.x-u.x,z=m.z-u.z;
+   if(squared(x,z)>12**2||x*p.fx+z*p.fz>5||Math.abs(x*p.fz-z*p.fx)>6||
+      !P.segment(u.x,u.z,m.x,m.z,.32))continue;
+   count++;total+=Math.max(0,(m.vx||0)*p.fx+(m.vz||0)*p.fz)
+  }
+  if(count>=3&&count*4>=head.people)overlap=Math.max(.16,.8*total/count)
+ }
+ return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap,ahead,speed,overlap}
 }
 
 export function passagePace(s,u,a){
@@ -109,6 +141,7 @@ export function passagePace(s,u,a){
  }
  if(busy&&leader!=null){
   if(a.link.entry===0&&gap>12&&ahead<=2)limit=Math.max(limit,Math.min(.73,.45+speed*.25));
+  if(a.slot.overlap!=null)limit=Math.min(limit,a.slot.overlap);
   const headway=7+Math.min(5,ahead)*1.1;
   if(s.time-a.last.at>=headway)limit=Math.max(limit,.53)
  }else if(leader!=null){

@@ -4,6 +4,7 @@
 // as in huashanPaving and huashanParcelWalk, never import their coordinates.
 import * as T from 'three'
 import {equipment} from './sim.js'
+import {surfaceSwitch} from './surfaceSwitch16.js'
 import {fieldBanks} from './fieldBanks.js'
 import {surfaceDetail} from './roadsPBR.js'
 import {wsBurst,burstLight,clearBursts} from './fieldRadiance.js'
@@ -444,6 +445,7 @@ export function dressRoads(view,P){
   }
   const banks=fieldBanks(land,material,view.commandSurfaceWarm);
   const textureTick=surfaceDetail(material,mark);
+  material.fragmentShader=surfaceSwitch(material.fragmentShader);
   material.needsUpdate=true;
   const align=wayFrames(land.contacts?.roads?.meta?.roads||[],vars.wsWay.value,vars.wsRange.value);
   const marks=treadHistory(P,vars.wsTrail.value,vars.wsPrint.value,vars.wsUsed);

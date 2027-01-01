@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {currentMeeting} from './vehicleMeeting.js';
-import {reviseRoute} from './routeTransaction.js';
+import {reviseRoute,routeRecord} from './routeTransaction.js';
 import {arrival,stranded,watchQueue} from './vehicleQueue.js';
 import {delegated} from './sectorCommand.js';
 import {shoulder,turnout} from './vehicleTurnout.js';
@@ -94,6 +94,22 @@ function pair(P,a,b){
  // A turning vehicle needs to clear the intersection with its rear, too.
  constrain(wait,go,'merge',d-wait.m.length*.5-go.m.r)
 }
+// A short first leg can put a departing vehicle in reverse while it
+// still travels INTO a queue. Reserve the leader's turning room for
+// that leg only. The forecast expires each tick and the first point
+// identifies the leg even when a local repair replaces it in place.
+function queueEntry(s,a,frames){
+ const {u,other:v}=a;
+ if(!v||a.kind!=='follow'&&a.kind!=='merge'||a.legs.length<2||a.legs[0].n>=8||
+    a.crossing||u.engage>=0||v.engage>=0||frames.get(v)?.passage||
+    !onMarch(s,u,true)||!onMarch(s,v,true)||s.tasks[u.i].zone!==s.tasks[v.i].zone)return;
+ // Never constrain a corrective reverse, a private waypoint or a
+ // crossing agreed by two drivers. Only an ordinary shared march.
+ const r=routeRecord(u);
+ if(!r||r.change||r.end!==u.path.at(-1)||r.task!==s.tasks[u.i]||r.zone!==r.task?.zone)return;
+ return u.path[0]
+}
+
 export function vehicleFlow(P,nav,equipment){
  const frames=new WeakMap(),memory=new WeakMap(),queues=new WeakMap();
  function update(s){
@@ -123,6 +139,7 @@ export function vehicleFlow(P,nav,equipment){
    let history=memory.get(u.path);
    if(!history)memory.set(u.path,history={next:0,tries:0,by:-1});
    a.history=history;a.now=s.time;
+   if(other)a.entry=queueEntry(s,a,frames);
    // Look for an exit before reaching a queue of firing vehicles.
    // A single stationary contact still gets time to clear on its own.
    if(a.kind==='follow'&&a.gap>2.75&&other.v<.35&&other.engage>=0&&u.engage<0&&

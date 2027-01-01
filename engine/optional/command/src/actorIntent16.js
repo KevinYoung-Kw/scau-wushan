@@ -54,6 +54,7 @@ function reasonCode(u,m,now){
  if(m.passing16)return 'v';
  if(m.rejoining){
   if(m.requestAt||intent===Intent.search)return Intent.search;
+  if(m.sentry16?.until>=now)return 'o';
   if(m.recover16)return 'A';
   if(!intent&&m.returnPath?.length)return Intent.route
  }

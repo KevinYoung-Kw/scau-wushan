@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {passSentry,sentryLeg} from './actorSentry16.js';
 import {Intent} from './actorIntent16.js';
 import {cell,claim,neighbours,postGap} from './shelter.js';
 // Short-lived paths are private to each actor. They never replace the squad
@@ -11,6 +12,7 @@ const distance=(m,p)=>sq(m.x-p[0],m.z-p[1]);
 // momentary sideways steps. Keep no references to other actors or routes.
 export function reviewReturn(u,m,now){
  const a=m.progress16;
+ if(m.sentry16&&(!m.rejoining||m.avoid||m.sentry16.until<now))m.sentry16=null;
  if(m.avoid&&a){
   // Leave the safety action in control. Resume the return after the alarm
   // if it ends near the original obstruction.
@@ -113,9 +115,10 @@ function walkAroundPost(P,m,bins){
 }
 
 export function adjustBend(P,u,m,bins){
- if(!m.rejoining||m.avoid||m.stepAside)return;
+ if(!m.rejoining||m.avoid||m.stepAside||m.sentry16)return;
  if(m.recover16){
-  if(m.returnPath)routeAround(P,m,bins);
+  if(u.path.length)passSentry(P,u,m,bins);
+  if(m.returnPath&&!m.sentry16)routeAround(P,m,bins);
   if(m.tight&&!u.path.length&&!m.threat)walkAroundPost(P,m,bins)
  }else if(m.returnPath&&!m.threat&&u.path.length&&!u.manualOrder)liftBend(P,m)
 }
@@ -431,6 +434,10 @@ function passQueue(P,u,m,ctx){
 }
 
 export function rejoin(P,u,m,now,budget){
+ if(m.sentry16){
+  const leg=sentryLeg(P,u,m,now,budget.bins);
+  if(leg)return follow(m,leg.x,leg.z,Intent.route)
+ }
  if(passGap(P,u,m))return true;
  if(!routeTarget(P,u,m,now,budget))return false;
  if(!passQueue(P,u,m,budget))shoulder(P,u,m,now,budget);
