@@ -193,6 +193,9 @@ test('command / walking and driving respect moving hulls, turns and restored con
 test('command / walking beside a stopped vehicle with a wall at the shoulder',()=>{
   load('../command/src/verifyVehicleShoulder16.cjs')
 })
+test('command / turning gear checks displaced members and swept hull clearance',()=>{
+  load('../command/src/verifyVehicleGear16.cjs')
+})
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })

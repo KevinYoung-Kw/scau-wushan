@@ -524,25 +524,42 @@ export function deployment(P,equipment){
      const nearby=all.filter(o=>o!==u&&live(o)&&known(o)&&Math.hypot(u.x-o.x,u.z-o.z)<14);
      const safe=(x,z,a)=>!nearby.some(o=>overlap(x,z,a,m,o)>0)&&hull(x,z,a,m,damage);
      const sx=Math.sin(u.yaw),sz=Math.cos(u.yaw);
+     // A squad's centre can be well past this corner. Score both gears
+     // against the actual nearby friendly walkers before reserving one.
+     // The driver checks contact again on every ordinary movement step.
+     const walkers=battle&&friendly&&blocker.k===2&&traffic?.march&&!u.manualOrder&&u.engage<0&&
+      present.filter(v=>v&&v.t===u.t&&v.men&&live(v)&&
+       Math.abs(v.x-u.x)<=(v.spreadBound??Infinity)+11&&Math.abs(v.z-u.z)<=(v.spreadBound??Infinity)+11);
      let shift=0,best=0;
      for(const gear of [-1,1]){
+      const pose=walkers&&{k:u.k,x:u.x,z:u.z,yaw:u.yaw};
       for(let j=1;j<=limit;j++){
        const len=j*.25*gear,a=u.x+len*sx,h=u.z+len*sz;
        if(!P.segment(u.x,u.z,a,h,m.r)||!safe(a,h,u.yaw))break;
+       if(pose){
+        if(footContact(pose,walkers,a,h,u.yaw))break;
+        pose.x=a;pose.z=h
+       }
        if(j<2)continue;
        const turn=diff(Math.atan2(x-a,z-h),u.yaw);
        let clear=0;
        for(let k=1;k<=6;k++){
-        if(!safe(a,h,u.yaw+clamp(turn,-k*.16,k*.16)))break;
+        const heading=u.yaw+clamp(turn,-k*.16,k*.16);
+        if(!safe(a,h,heading))break;
+        if(pose){
+         if(footContact(pose,walkers,a,h,heading))break;
+         pose.yaw=heading
+        }
         clear++;
        }
+       if(pose)pose.yaw=u.yaw;
        const score=clear*1.25+j*.08+(gear<0 ? .18 : 0);
        if(score>best){shift=len;best=score}
       }
      }
      if(Math.abs(shift)>=.5){
       const escape=[u.x+shift*sx,u.z+shift*sz];
-      if(reviseRoute(u,null,0,[escape],'reverse')){
+      if(reviseRoute(u,null,0,[escape],shift>0?'advance':'reverse')){
        retreated.set(u.path,backs+1);
        if(backs>0&&transit(u))reverseEnds.add(escape);
        attempts.set(u.path,Math.min(3,attempts.get(u.path)||0));

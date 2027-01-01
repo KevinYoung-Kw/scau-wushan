@@ -104,4 +104,28 @@ for(const invalidate of [
  invalidate(s,u,v);
  s.time=1.1;flow.update(s);assert(!flow.frames.get(u).crossing)
 }
+// An isolated parked pair can use a bay even with a third crew beyond
+// both swept envelopes. A moving or potentially interfering crew vetoes it.
+const {beginMeeting}=require('./vehicleMeeting.js');
+for(const t of [0,1])for(const mirrored of [false,true])for(const hit of ['clear','close','moving','pending','route','abandoned','manual','terrain']){
+ const s=pair(t,false,0),[u,v]=s.u;
+ const z=mirrored?-1:1;
+ Object.assign(u,{x:0,z:0,yaw:mirrored?Math.PI:0,path:[[0,z*7],[0,z*65]]});
+ Object.assign(v,{x:0,z:z*8,yaw:Math.PI/2,mode:'hold',path:[]});
+ s.zones[0]={x:0,z:z*65};
+ s.tasks[0].post={x:0,z:z*65,zone:0};s.tasks[1].post={x:0,z:z*8,zone:0};
+ const w={...v,i:2,x:hit==='close'?19:33,z:0,path:[],engage:8};
+ s.u.push(w);s.tasks.push({...s.tasks[1],post:{x:w.x,z:0,zone:0}});
+ if(hit==='moving')w.v=.1;
+ if(hit==='pending')w.pending=true;
+ if(hit==='route')w.path=[[12,0]];
+ if(hit==='abandoned')delete s.tasks[2].post;
+ if(hit==='manual')v.manualOrder=true;
+ const prior=clone(w),nav={active:()=>null,local:()=>true};
+ const a={u,other:v,m:eq[u.k],meet:s,history:{},now:6,kind:'follow'};
+ const ok=beginMeeting(P,nav,a,new WeakMap(),eq,()=>hit!=='terrain',[],()=>0);
+ assert.equal(!!ok,hit==='clear',hit);assert.deepEqual(w,prior);
+ if(ok){assert(a.history.meeting?.parked);assert.equal(routeRecord(u).change.reason,'yield-turn')}
+}
+
 console.log('Verified both teams and roster orders, three save phases, route identity and crossing invalidation.');

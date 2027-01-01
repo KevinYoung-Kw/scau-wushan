@@ -16,7 +16,7 @@ export function watchQueue(s,a,queues){
  }
  // Waiting for an automatic retry spends time in this same queue.
  // Keep the age, but discard any in-flight search when its route ends.
- const retry=routeRecord(u)?.recovery?.retry;
+ const record=routeRecord(u),retry=record?.recovery?.retry;
  if(q&&(task.zone!==q.zone||task.sector!==q.sector||q.task&&q.task!==task||q.life!==u.entryAt||
     now-q.last>2&&!(retry+2>=now&&retry-q.last<=13)||now<q.last||sq(q.x-u.x,q.z-u.z)>4)){
   queues.delete(u);q=null
@@ -28,7 +28,7 @@ export function watchQueue(s,a,queues){
     task.handoff!=null||task.held!=null||task.duty||u.paused15||u.serial15||u.march15)){
   delete q.far;q.next=now+1
  }
- if(u.pending||!u.path.length)return;
+ if(u.pending||!u.path.length){if(q)delete q.quiet;return}
  if(u.mode!=='push'||a.kind!=='follow'||a.cap>.9||other.v>.5){
   queues.delete(u);return
  }
@@ -44,10 +44,32 @@ export function watchQueue(s,a,queues){
   a.parkedAhead=a.arrival&&arrival(s,other)===a.arrival&&stranded(s,other,a.arrival)
  }
  // A packed junction gets a short forward branch before the driver
- // tries a close return into the lane. Longer exits still need a full wait.
+ // tries a close return into the lane. Keep the usual retry for a busy road.
  const age=now-q.since;
  if(age>=6&&!(q.reliefAfter>now)&&blockedPost(s,a,q))return;
  if(age>=28&&!(q.postAfter>now)&&postBay(s,a,q))return;
+ // One early search for a stationary pair. This is the same full-leg
+ // search and waiting-time allowance as the later retry. An unusable
+ // route neither spends nor postpones the normal recovery window.
+ if(q.far?.early){
+  if(a.standing&&a.cap<.06&&(other.engage>=0||a.parkedAhead)){a.early=true;a.queue=q;return}
+  delete q.far
+ }
+ if(age>=10&&age<52&&a.standing&&a.cap<.06&&u.v<.01&&other.v<.01&&
+    (other.engage>=0||a.parkedAhead)&&!q.earlyTried&&(!record?.end||record.end===u.path.at(-1))&&
+    distance([u.x,u.z],u.path.at(-1))<=180){
+  // Let any moving traffic clear. An early return into the tail would
+  // displace a waiting crew without improving the way ahead.
+  const quiet=!s.u.some(v=>{
+   if(!v||v===u||v===other||v.t!==u.t||v.k===2||v.dead||v.hidden||v.out)return false;
+   const x=v.x-u.x,z=v.z-u.z;
+   return v.v>.01&&sq(x,z)<30**2||sq(x,z)<13**2&&x*(other.x-u.x)+z*(other.z-u.z)<0
+  });
+  if(quiet){
+   q.quiet??=now;
+   if(now-q.quiet>=2){a.early=true;a.queue=q;return}
+  }else delete q.quiet
+ }else delete q.quiet;
  if(age>=28&&now>=q.next)a.queue=q;
  else if(age>=5&&age<28&&now>=q.next&&!(q.check>now)){
   if(!q.search&&!packed(u,s.u)){q.check=now+3;return}
@@ -140,6 +162,7 @@ function commit(P,a,path,join,end,list,hull,damage){
 // A long-standing firing column can occupy every local rejoin. Allow
 // one larger search to the existing post. Restrict detour length by the
 // time already lost plus the distance of the current (often winding) leg.
+function allowance(q,time,m){return Math.min(560,(time-q.since)*m.v)}
 function prepareRelief(P,a,all,equipment,end){
  const {u,m,queue:q,now,standing:task,epoch}=a;
  const [x0,z0,x1,z1]=P.bounds,w=x1-x0+1,blocked=new Set();
@@ -154,7 +177,7 @@ function prepareRelief(P,a,all,equipment,end){
     if(sq(x-v.x,z-v.z)<radius*radius)blocked.add(x-x0+(z-z0)*w)
  }
  const start=[u.x,u.z];
- let before=start,limit=Math.min(560,(now-q.since)*m.v);
+ let before=start,limit=allowance(q,now,m);
  for(const p of u.path){
   limit+=distance(before,p);before=p;if(p===end)break
  }
@@ -163,10 +186,15 @@ function prepareRelief(P,a,all,equipment,end){
 }
 function relief(P,nav,a,all,equipment,end,hull,damage,overlap){
  const {u,m,queue:q,now,history:h}=a;
- const fail=()=>{delete q.far;q.next=now+12;q.reliefNext=now+48;return false};
+ const fail=()=>{
+  if(!q.far?.early){q.next=now+12;q.reliefNext=now+48}
+  delete q.far;
+  return false
+ };
  const wait=()=>{u.v=0;u.waitLine=now+.35;return true};
  if(!nav.local(all,true))return q.far?wait():false;
  const f=q.far??=prepareRelief(P,a,all,equipment,end);
+ if(a.early)f.early=q.earlyTried=true;
  if(!f.path){
   const path=P.route(...f.start,...end,m.r,{blocked:f.blocked,localBudget:100000,localOnly:true,cursor16:f.cursor});
   if(f.cursor.pending)return wait();
@@ -182,7 +210,12 @@ function relief(P,nav,a,all,equipment,end,hull,damage,overlap){
  const stop=Math.min(f.path.length,f.index+2);
  for(;f.index<stop;f.index++){
   const p=f.index?f.path[f.index-1]:f.start,next=f.path[f.index];
-  f.limit-=distance(p,next);if(f.limit<0)return fail();
+  f.limit-=distance(p,next);
+  if(f.limit<0){
+   // Charge only time already spent in this very queue. An early
+   // estimate can straddle several seconds of planning and sweeps.
+   if(!f.early||f.limit+allowance(q,now,m)-allowance(q,f.at,m)<0)return fail()
+  }
   f.yaw=sweep(P,m,clear,damage,p,next,f.yaw,.04,.24);
   if(f.yaw===undefined)return fail()
  }
@@ -194,6 +227,18 @@ function relief(P,nav,a,all,equipment,end,hull,damage,overlap){
  u.v=0;u.waitLine=0;
  return true
 }
+// A winding approach can end close to the driver across a wall.
+// Apply the same minimum trip to the actual order, never a later stop.
+function longApproach(u,end,start){
+ let prev=start,walked=0;
+ for(const p of u.path){
+  walked+=distance(prev,p);
+  if(walked>=60)return true;
+  if(p===end)return false;
+  prev=p
+ }
+ return false
+}
 export function relieveQueue(P,nav,a,frames,all,equipment,hull,damage,overlap){
  const {u,now,history:h,queue:q}=a;
  if(a.relief)return advanceFile(P,nav,a,all,equipment,hull,damage,overlap);
@@ -201,11 +246,12 @@ export function relieveQueue(P,nav,a,frames,all,equipment,hull,damage,overlap){
  if(u.engage>=0||u.pending||u.manualOrder||u.lostLinkAt||u.lock>=0||u.contact>=0||u.mode!=='push'||!P.bounds||!P.route||
     h.corner&&u.path.includes(h.corner)&&h.clearBy>now)return false;
  const end=nav.active(u)?.end||u.path.at(-1),start=[u.x,u.z];
- if(!end||distance(start,end)<60||!u.path.includes(end))return false;
+ if(!end||!u.path.includes(end))return false;
+ const direct=distance(start,end);
  if(!a.short&&overlap&&a.standing&&end===u.path.at(-1)&&a.cap<.06&&(a.other.engage>=0||a.parkedAhead)&&
-    now-q.since>=52&&!(q.reliefNext>now)&&distance(start,end)<=180)
+    (a.early||now-q.since>=52)&&!(q.reliefNext>now)&&direct<=180&&(direct>=60||longApproach(u,end,start)))
   return relief(P,nav,a,all,equipment,end,hull,damage,overlap);
- if(!a.short&&!firingQueue(a,frames))return false;
+ if(a.early||direct<60||!a.short&&!firingQueue(a,frames))return false;
  const list=parked(all,u,equipment,!a.short&&now-q.since<52);
  const join=joinPoint(u,end,a.short?list:null);
  const timer=a.short?'check':'next';

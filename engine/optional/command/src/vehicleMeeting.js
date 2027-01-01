@@ -68,6 +68,21 @@ function plan(P,u,v,m,o,post,parked,hull,damage,overlap){
   }
  }
 }
+// A stationary post beside the next junction can be inside the broad
+// neighbourhood but outside both manoeuvres. The through vehicle never
+// travels farther than its preview (including the join tolerance). Both
+// ends of the parked driver's stroke stay in the same post circle.
+function separatePost(s,w,u,post,m,o,equipment){
+ const assigned=s.tasks?.[w.i]?.post;
+ if(!assigned||w.v||w.mode!=='hold'||w.path.length||w.pending||w.retryOrder||w.routeFailed||
+    Math.hypot(w.x-assigned.x,w.z-assigned.z)>6)return false;
+ // Include the driver's standard 10 cm padding on both bodies as
+ // well as the extra clearance reserved during a planned manoeuvre.
+ const shape=equipment[w.k],radius=Math.hypot(shape.r+.10,shape.length*.5+.10);
+ const envelope=b=>radius+Math.hypot(b.r+.24+.10,b.length*.5+.24+.10);
+ return Math.hypot(w.x-u.x,w.z-u.z)>24.2+envelope(m)&&
+  Math.hypot(w.x-post.x,w.z-post.z)>6+envelope(o)
+}
 // A shared, short-lived reservation for an isolated pair on the same
 // automatic transfer. Store only plain links already in the save graph.
 export function beginMeeting(P,nav,a,memory,equipment,hull,damage,overlap){
@@ -86,7 +101,7 @@ export function beginMeeting(P,nav,a,memory,equipment,hull,damage,overlap){
     m.length<o.length||m.length===o.length&&u.i<v.i)return;
  h.meetAfter=now+.25;
  for(const w of s.u)if(w&&w!==u&&w!==v&&w.t===u.t&&w.k!==2&&!w.dead&&!w.out&&!w.hidden&&
-    Math.hypot(w.x-u.x,w.z-u.z)<36)return;
+    Math.hypot(w.x-u.x,w.z-u.z)<36&&(!parked||!separatePost(s,w,u,post,m,o,equipment)))return;
  if(!nav.local(s.u,true))return;
  h.meetAfter=now+4;
  const p=plan(P,u,v,m,o,post,parked,hull,damage,overlap);

@@ -206,4 +206,121 @@ for(const flag of ['open','map','stale','stopped','manual','task','wrongTeam','c
  assert.deepEqual(lead.path,control)
 }
 
+// A viable rejoin can still be reached only by driving through the
+// tail on the first attempt. Reuse the paid frontier for one search
+// on the driver's side, and sweep it again against live obstacles.
+for(const t of [0,1])for(const mirror of [-1,1])for(const hit of ['free','spent','again','terrain','friend','unseen','post','manual','rolling','late']){
+ const q=scene(t,mirror),{car,a,pt,P,s,goal,attempt,flow}=q;
+ const key=(x,z)=>pt(x,z)[0]+255+(z+255)*511;
+ let calls=0;
+ if(hit==='rolling')s.u[1].v=.2;
+ if(hit==='unseen'){s.u[3].engage=8;s.sight[t][8]=0}
+ P.route=(x,z,X,Z,r,{cursor16:c,blocked,localOnly,localBudget})=>{
+  assert(localOnly);assert.equal(localBudget,24576);assert.equal(Math.abs(X),72);
+  c.pending=false;
+  if(!calls++){
+   assert(!blocked.has(key(-10,-8)));c.remaining=hit==='spent'?3072:15360;
+   return hit==='late'?[pt(0,-8),pt(-10,-8),pt(36,-8),[X,Z]]:[pt(-10,-8),pt(36,-8),[X,Z]]
+  }
+  assert.equal(c.remaining,12288);
+  assert(blocked.has(key(-10,-8)));assert(!blocked.has(key(-7,-8)));
+  return [pt(hit==='again'?-10:0,-8),pt(36,-8),[X,Z]]
+ };
+ if(['spent','unseen','rolling','late'].includes(hit)){
+  assert(!attempt());assert.equal(calls,1);assert(!a.history.sideSearch);continue
+ }
+ assert(attempt());assert.equal(calls,1);
+ const saved=deserialize(serialize({s,goal,f:a.history.sideSearch}));
+ assert(saved.f.forward&&saved.f.cursor.pending);
+ assert.equal(saved.f.end,saved.goal);assert.equal(saved.f.task,saved.s.tasks[0]);
+ assert.equal(saved.f.first,saved.s.u[0].path[0]);
+ if(hit==='post')s.tasks[0].post={...s.tasks[0].post};
+ if(hit==='manual')car.manualOrder=true;
+ s.time+=.05;
+ if(hit==='post'||hit==='manual'){
+  flow.update(s);assert(!a.history.sideSearch);assert(!routeRecord(car).change);continue
+ }
+ a.now=s.time;
+ assert.equal(attempt((x,z)=>hit!=='terrain'||Math.abs(x)<24,(x,z)=>hit==='friend'&&Math.abs(x)>24?1:0),hit==='free');
+ assert.equal(calls,2);assert(!a.history.sideSearch);assert.equal(car.path.at(-1),goal)
+}
+
+// Minimum remaining travel is measured to the active endpoint along
+// the order. A winding approach may finish near its starting position.
+const {relieveQueue}=require('./vehicleQueue.js');
+for(const t of [0,1])for(const hit of ['winding','straight','queued','short','manual','contact','waiting','overspend','body']){
+ const {car,u,a,s,P,nav,pt,flow}=scene(t,t?-1:1);
+ const goal=pt(0,45),later=pt(90,0),winding=[pt(15,0),pt(15,45),goal];
+ car.path=hit==='straight'?[goal]:hit==='queued'?[...winding,later]:winding;
+ trackRoute(car,7,goal);
+ const prev=car.path.slice();
+ Object.assign(a,{standing:s.tasks[0],now:66,epoch:2,queue:{since:hit==='waiting'?15:1},cap:0,short:hit==='short'});
+ if(hit==='manual')car.manualOrder=true;
+ if(hit==='contact')car.contact=4;
+ nav.active=()=>({end:goal});
+ let calls=0;
+ P.route=(x,z,X,Z,r,{blocked,cursor16:c,localOnly})=>{
+  assert(localOnly&&blocked instanceof Set);calls++;c.pending=false;
+  return hit==='overspend'?[[420,9],[X,Z]]:[[0,19],[X,Z]]
+ };
+ const run=()=>relieveQueue(P,nav,a,flow.frames,u,equipment,()=>hit!=='body',[],blocked);
+ if(hit==='waiting')a.queue.next=999;
+ if(hit==='queued'||hit==='waiting'||hit==='short')P.segment=()=>false;
+ const result=run();
+ if(hit==='winding'){
+  assert(result);assert.equal(routeRecord(car).change.reason,'relief');assert.equal(car.path.at(-1),goal)
+ }else{assert(!result);assert.deepEqual(car.path,prev);assert(!routeRecord(car).change)}
+ assert.equal(calls,+['winding','overspend','body'].includes(hit))
+}
+
+// Test the first stationary opportunity independently of the later
+// routine check. A failed early attempt must leave that check available.
+const {watchQueue}=require('./vehicleQueue.js');
+for(const hit of ['pass','busy','tail','manual','delay','post','appended','terrain','expensive','map','pending']){
+ const {car,u,s,P,a,nav,flow,pt}=scene();
+ const end=pt(80,0);car.path=[pt(40,0),end];
+ const stationary=u[1];stationary.v=0;stationary.engage=7;
+ const qset=new WeakMap();
+ const old=trackRoute(car,1,end);old.task=s.tasks[0];old.zone=0;
+ const frame=at=>{
+  s.time=at;
+  const row={...a,standing:null,queue:null,early:false,kind:'follow',other:stationary,cap:0,now:at};
+  watchQueue(s,row,qset);return row
+ };
+ if(hit==='appended')car.path.push(pt(110,0));
+ if(hit==='busy')u[2].v=.5;
+ if(hit==='tail')u[2].x=-6;
+ if(hit==='manual')car.manualOrder=true;
+ if(hit==='delay')car.brakeUntil=26;
+ if(hit==='post')delete s.tasks[0].post;
+ let count=0;
+ for(let i=1;i<13;i++)assert(!frame(i).early);
+ const current=frame(13);
+ if(['busy','tail','manual','delay','post','appended'].includes(hit)){assert(!current.early);continue}
+ assert(current.early);
+ P.route=(x,z,X,Z,r,{cursor16:c})=>{
+  count++;c.pending=(hit==='map'||hit==='pending')&&count===1;
+  return c.pending?null:hit==='expensive'?[[0,200],[X,Z]]:[[0,7],[X,Z]]
+ };
+ const run=b=>relieveQueue(P,nav,b,flow.frames,u,equipment,()=>hit!=='terrain',[],blocked);
+ const ok=run(current);
+ assert.equal(count,1);assert(current.queue.earlyTried);
+ if(hit==='terrain'||hit==='expensive'){
+  assert(!ok);assert(!current.queue.far);
+  for(let t=14;t<53;t++)assert(!frame(t).early);
+  const late=frame(53);
+  assert(late.queue&&!late.early);run(late);assert.equal(count,2);continue
+ }
+ assert(ok);
+ if(hit==='map'||hit==='pending'){
+  assert(current.queue.far?.early);
+  if(hit==='map')s.terrainEpoch++;
+  const next=frame(13.05);
+  if(hit==='map'){assert(!next.early);assert(!current.queue.far);continue}
+  assert(next.early&&run(next));assert.equal(count,2)
+ }
+ assert.equal(car.path.at(-1),end);
+ assert.equal(routeRecord(car).change.reason,'relief')
+}
+
 console.log('Verified shared branch following, collision rejection, cursor budget, resumed route identity and command cancellation.');
