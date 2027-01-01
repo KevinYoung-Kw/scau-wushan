@@ -172,6 +172,9 @@ test('command / mission receipts, handover and deterministic stages',()=>{
 test('command / atomic route changes and saved resumable searches',()=>{
   load('../command/src/verifyRoute16.cjs')
 })
+test('command / construction orders keep their destination within reach of the assigned crew',()=>{
+  load('../command/src/verifyWorkReach16.cjs')
+})
 test('command / ordered ray groups preserve seams, horizon crossings and room-specific openings',()=>{
   load('../command/src/verifyRayField16.cjs')
 })

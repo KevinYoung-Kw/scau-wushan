@@ -2,6 +2,7 @@ import {bindRoute,routeRecord,trackRoute,reviseRoute,retryRoute,renewTrial,valid
 import {legDone,maxLegs} from './marchOrders15.js';
 import {footCost,postRoom} from './footTraffic.js';
 import {destination} from './sectorSpace.js';
+import {workReach} from './workAccess16.js';
 import {delegated} from './sectorCommand.js';
 // A separate queue and two private congestion layers per local game / room.
 // Geometry, UI and rules objects do not own any route reservations.
@@ -10,6 +11,7 @@ const point=u=>[u.x,u.z];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const clock=()=>performance.now();
 const key=(x,z)=>Math.round(x/3)+1024*Math.round(z/3);
+const vehicleGap2=7.3**2;
 const spiral=[[0,0]];
 for(const r of [3,6,8,11,14,18,22,26,30,36,42]){
  const n=Math.ceil(r*1.65);
@@ -172,6 +174,7 @@ export function routeQueue(P,equipment){
   // A suspended search can outlive a move, a re-task or a new obstacle.
   // Keep its exact inputs and cursor; never replay a search to reconstruct it.
   const resume=job.cursor15;
+  const work=u.jobSite&&job.mode==='move'&&s.sites?.find(b=>b.id===u.jobSite&&!b.built&&b.worker===u.i&&b.team===u.t);
   const origin=resume?.origin||queue&&u.path.at(-1)||point(u),r=equipment[u.k].r;
   const layer=q.heat[u.t];
   const foot=footCost(s,u,P,key,k=>heatAt(layer,k,s.time),!!resume);
@@ -243,7 +246,7 @@ export function routeQueue(P,equipment){
     // walkable spots on a narrow objective. Keep its actual hull protected.
     if(sector&&standing.directPost&&a.k!==2&&(pos[0]-a.x)**2+(pos[1]-a.z)**2>120**2)pos=point(a);
     if(Math.abs(centre[0]-pos[0])<90&&Math.abs(centre[1]-pos[1])<90)
-     reserved.push([pos[0],pos[1],u.k===2&&a.k===2?(s.battle?13.6**2:9):7.3**2]);
+     reserved.push([pos[0],pos[1],u.k===2&&a.k===2?(s.battle?13.6**2:9):vehicleGap2]);
    }
    // Automatic vehicle groups share one frontage. A late arrival takes an
    // open position off the congested bend; the driver may close in again once
@@ -257,7 +260,9 @@ export function routeQueue(P,equipment){
    // nearby clearing. Relax the requirement before giving up on a legal post.
    const staging=sector&&standing.duty!=='入点'&&!standing.relayPost;
    const direct=sector&&standing.directPost&&standing.duty==='入点';
-   const ranges=direct?[10**2,8.2**2,7.5**2]:standing&&s.battle&&u.k===2?[13.6**2,10**2,8.2**2]:[Infinity];
+   // A crew may tighten its spacing with friendly infantry at the edge of
+   // a work site. Vehicles retain the full clearance required for a berth.
+   const ranges=work?[Infinity,8**2,4**2]:direct?[10**2,8.2**2,7.5**2]:standing&&s.battle&&u.k===2?[13.6**2,10**2,8.2**2]:[Infinity];
    Object.assign(cursor,{centre,sector,reserved,retry,staging,ranges});
   }
   const {centre,sector,reserved,retry,staging,ranges}=cursor;
@@ -274,7 +279,8 @@ export function routeQueue(P,equipment){
      if(standing.duty==='入点'?d>(s.rules.radius-2)**2:d<(s.rules.radius+1)**2)continue;
     }
     if(!P.clear(a,b,r))continue;
-    if(!back&&reserved.some(([x,z,min])=>(a-x)**2+(b-z)**2<Math.min(min,limit)))continue;
+    if(!back&&reserved.some(([x,z,min])=>(a-x)**2+(b-z)**2<(work&&min===vehicleGap2?min:Math.min(min,limit))))continue;
+    if(work&&!workReach(P,s,work,a,b))continue;
     if(sector&&standing.directPost&&!P.segment(a,b,x,z,r))continue;
     if(sector&&standing.duty==='入点'&&P.hit(a,P.height(a,b)+1.7,b,x,P.height(x,z)+1.7,z,s.damage))continue;
     if((cursor.attempts>=2||sector)&&P.connected&&!P.connected(...origin,a,b,r))continue;
@@ -283,7 +289,7 @@ export function routeQueue(P,equipment){
    }
    if(!cursor.direct){
     const path=yield* find(a,b);
-    if(path?.length){
+    if(path?.length&&(!work||workReach(P,s,work,...path.at(-1)))){
      layTrail(layer,s.time,origin,path);
      return path;
     }

@@ -6,7 +6,8 @@ import {hasRole} from './specialty.js';
 // budget, surface intersections and meshes all use the same footprint.
 import {PROJECTS,buildTime,maxWorks} from './fieldworks.js';
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
-export const gap=(b,x,z)=>Math.hypot(Math.max(0,Math.abs(b.x-x)-b.dx),Math.max(0,Math.abs(b.z-z)-b.dz));
+import {gap,workReach} from './workAccess16.js';
+export {gap};
 export function shape(kind,x,z,turn=0){
  const [w,d,h]=PROJECTS[kind]?.size||(kind==='aid'?[2,2,2.55]:[3,.75,2.12]);
  return {kind,x:Math.round(x*2)/2,z:Math.round(z*2)/2,turn:turn===1?1:0,
@@ -219,15 +220,14 @@ const approach=(P,b,u,s)=>{
  const a=[];
  for(let d of [2,3.8,5.5])for(let k=0;k<8;k++){
   const x=b.x+Math.round(Math.cos(k*Math.PI/4)*(b.dx+d)),z=b.z+Math.round(Math.sin(k*Math.PI/4)*(b.dz+d));
-  if(gap(b,x,z)<1||!P.clear(x,z,.4)||P.hit(x,P.height(x,z)+1,z,b.x,b.y+1,b.z,s.damage))continue;
+  if(gap(b,x,z)<1||!P.clear(x,z,.4)||!workReach(P,s,b,x,z))continue;
   if(P.connected&&!P.connected(u.x,u.z,x,z,.4))continue;
   a.push({x,z,cost:Math.hypot(u.x-x,u.z-z)+d})
  }
  return a.sort((a,b)=>a.cost-b.cost)[0]
 };
 function near(P,s,b,u){
- return active(u)&&u.t===b.team&&gap(b,u.x,u.z)<6.6&&gap(b,u.x,u.z)>.64&&
- !P.hit(u.x,P.height(u.x,u.z)+1,u.z,b.x,b.y+1,b.z,s.damage)
+ return active(u)&&u.t===b.team&&workReach(P,s,b,u.x,u.z)
 }
 export function buildOrder(P,s,t,o,base,cancel,log){
  if(!s.sites||!s.engineers)return 0;

@@ -1,5 +1,5 @@
 import {difficultyFor16} from './seatDifficulty16.js';
-import {prepareField,reviewProjects} from './fieldEngineering.js';
+import {prepareField,reviewProjects,nearbyCrew} from './fieldEngineering.js';
 import {openSurface} from './openField.js';
 import {ledger} from './forceLedger.js';
 import {hasRole,specialists} from './specialty.js';
@@ -386,7 +386,8 @@ export function battleAI(s,t,order,P){
  }
  for(const site of s.sites||[])if(site.team===t&&!site.built&&site.automaticZone!=null&&site.state==='需接替'){
   const u=spare.filter(v=>!v.jobSite&&distance(v,site)<55)
-   .sort((a,b)=>distance(a,site)-distance(b,site)||a.i-b.i)[0];
+   .sort((a,b)=>distance(a,site)-distance(b,site)||a.i-b.i)
+   .find(v=>nearbyCrew(P,v,s.rules,site.x,site.z));
   if(u)order(s,t,{mode:'build',assigned:true,kind:'resume',zone:site.id,ids:[u.i]});break
  }
  if(easy||b.ops[t]||now<b.intel[t]||now<=(b.runnerAt?.[t]??35))return;

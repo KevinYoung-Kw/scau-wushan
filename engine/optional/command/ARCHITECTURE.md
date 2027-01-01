@@ -11,6 +11,7 @@
 | 接单 | [commandGateway16.js](src/commandGateway16.js) | 按实际接单成员提交，失败成员保留原任务。一张行军令共用序号，后续进场沿用原号。机动、推进与战报都以实际接令集合为准。 |
 | 编组 | [directives.js](src/directives.js)、[sectorCommand.js](src/sectorCommand.js) | 任务负责目的地和交接。席位、补位、通道容量决策只用己方战力、公共目标和已见接触。 |
 | 导航 | [routeQueue.js](src/routeQueue.js)、[routeTransaction.js](src/routeTransaction.js) | 后台搜索与已提交路线分开。局部改道保留未完成的站点，过期结果作废。障碍、任务或成员发生变化时要复核。 |
+| 工程 | [workAccess16.js](src/workAccess16.js)、[fieldEngineering.js](src/fieldEngineering.js) | 选址、路径终点和进场使用同一工事边界与遮挡判定。自动施工预查实际工程组能否抵达，手动派遣可绕行。进度只统计已经到位的施工员。 |
 | 个人 | [actorPlan16.js](src/actorPlan16.js)、[actorIntent16.js](src/actorIntent16.js) | 班组任务决定去向，每名队员独立更新位置、动作和伤亡。班标静止时，队员仍可能在移动或归队。 |
 | 显示 | [logic.js](src/logic.js)、[followTarget16.js](src/followTarget16.js) | 只向本方发送指令来源、改道状态和队员意图。镜头跟随、选择对象和命令归属相互独立。 |
 
