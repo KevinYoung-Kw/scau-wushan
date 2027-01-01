@@ -202,6 +202,18 @@ test('command / vehicle negotiation, abort and exact resume',()=>{
 test('command / shared corridors, independent actors and retained waypoints',()=>{
   load('../command/src/verifyCorridor16.cjs')
 })
+test('command / entrances paced by the actual returning members',()=>{
+  load('../command/src/verifyMixedTail16.cjs')
+})
+test('command / short merging files and pressure-sensitive right of way',()=>{
+  load('../command/src/verifyMerge16.cjs')
+})
+test('command / stalled circular waits keep manual and opposite-lane priority',()=>{
+  load('../command/src/verifyCycle16.cjs')
+})
+test('command / an obstructing guard can yield locally without abandoning its order',()=>{
+  load('../command/src/verifyEdgePost16.cjs')
+})
 test('command / oncoming groups try a legal bypass without skipping an order',()=>{
   load('../command/src/verifyFootGate16.cjs')
 })

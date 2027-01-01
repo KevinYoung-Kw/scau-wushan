@@ -65,6 +65,29 @@ function eligible(s,u,a){
   !u.march15&&!u.paused15&&!u.serial15&&!u.men.some(m=>m.hp&&m.avoid?.until>s.time)
 }
 
+// Two files can still occupy the approach after their markers have
+// cleared it. Check the actual walkers only for the first incoming file.
+// Leave an existing reservation alone if it already covers both groups.
+function mixedTail(P,s,u,a){
+ if(a.link.entry>12||u.spreadBound>21)return;
+ const q=a.samples[1]||a.samples[0];
+ let n=0,groups=0,pace=0;
+ for(const v of s.u){
+  if(!v||v===u||v.t!==u.t||v.hidden||v.out||v.dead||!v.men||v.spreadBound<16)continue;
+  const x=v.x-u.x,z=v.z-u.z;
+  if(x*q.fx+z*q.fz<7||squared(x,z)>50**2)continue;
+  let near=0;
+  for(const m of v.men)if(m.hp&&m.rejoining&&!m.avoid&&!m.cover&&
+     squared(m.x-u.x,m.z-u.z)<11**2&&P.segment(u.x,u.z,m.x,m.z,.32)){
+   near++;pace+=Math.max(0,(m.vx||0)*q.fx+(m.vz||0)*q.fz)
+  }
+  n+=near;
+  if(near>=2)groups++
+ }
+ if(n>=7&&groups>=2)
+  return Math.max(.14,Math.min(.68,.46*pace/n))
+}
+
 // Reserve an interval, not an absolute start time. The front of the queue
 // keeps moving. A second feeder measures its distance to the same stretch
 // of ground and matches the departing file's speed as space opens up.
@@ -72,7 +95,7 @@ function eligible(s,u,a){
 export function reserveCorridor(P,s,u,a,records){
  if(!eligible(s,u,a)||a.merge?.exiting)return;
  let peers=0,first=null,head=null,gap=Infinity,site,single=a.link.single;
- let opposing=0,yieldTo=null,ahead=0;
+ let opposing=0,yieldTo=null,ahead=0,rank=Infinity;
  for(const v of s.u){
   if(!v||v===u||v.t!==u.t||!v.men||squared(v.x-u.x,v.z-u.z)>106**2)continue;
   const b=records.get(v);
@@ -87,9 +110,19 @@ export function reserveCorridor(P,s,u,a,records){
     yieldTo=shared.p;
    continue
   }
-  if(shared.gap< -1||shared.gap<=1&&u.i<v.i)continue;
+  // Once several feeders have queued for the same crossing, allow a
+  // shorter file to clear it first if both are still on the approach.
+  // Never reverse two files in the same lane or one inside the gate.
+  let priority=shared.gap;
+  if(a.link.entry&&b.link.entry&&s.time-a.pressureAt>=12&&s.time-b.pressureAt>=12){
+   const p=a.samples[0],q=b.samples[0];
+   if(p.fx*q.fx+p.fz*q.fz<.4&&squared(v.x-u.x,v.z-u.z)>6**2)
+    priority+=Math.max(-4,Math.min(4,(u.people-v.people)*.5))
+  }
+  if(priority< -1||priority<=1&&u.i<v.i)continue;
   ahead++;
-  if(head&&(gap<shared.gap||gap===shared.gap&&v.i>head.i))continue;
+  if(head&&(rank<priority||rank===priority&&v.i>head.i))continue;
+  rank=priority;
   gap=shared.gap;head=v;site=shared.p
  }
  if(!peers||!single)return;
@@ -98,7 +131,8 @@ export function reserveCorridor(P,s,u,a,records){
  if(peers>=6)a.pressureAt??=s.time;
  if(peers>=4&&(a.exitUntil>s.time||s.time-a.pressureAt>=12))a.exitUntil=s.time+52;
  const stop=yieldTo?Math.max(0,(a.link.entry-18)*.15):Infinity;
- if(!head)return {peers,opposing,site:yieldTo||first,waiting:!!yieldTo,cap:stop};
+ if(!head)return {peers,opposing,site:yieldTo||first,waiting:!!yieldTo,cap:stop,
+  rearLimit:!yieldTo&&peers===1?mixedTail(P,s,u,a):undefined};
  const n=Math.min(15,head.people),self=Math.min(15,u.people);
  const room=6+n*(a.link.single?1.24:.84)+self*.35;
  const speed=Math.max(0,head.v||0);
@@ -121,11 +155,46 @@ export function reserveCorridor(P,s,u,a,records){
  return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap,ahead,speed,overlap}
 }
 
+// Several feeders can project onto different bends and each see another
+// file in front. Trace only changed chains, after all reservations have
+// been published. Give one file a short step without waiving a yield to
+// oncoming traffic or the slower pace of people still on the crossing.
+export function openCycles(s,refresh,records){
+ let visited,line;
+ for(const start of refresh){
+  if(records.get(start)?.slot?.leader==null||visited?.has(start))continue;
+  visited??=new Set();line??=[];line.length=0;
+  let u=start;
+  while(u&&!visited.has(u)){
+   const a=records.get(u),next=a?.slot?.leader;
+   if(next==null||u.t!==start.t||!eligible(s,u,a))break;
+   visited.add(u);line.push(u);
+   u=s.u[next]?.i===next?s.u[next]:s.u.find(v=>v?.i===next)
+  }
+  const first=line.indexOf(u);
+  if(first<0)continue;
+  // A right of way can change between two staggered updates. A chain
+  // that is still advancing needs no release, especially deep in a line.
+  let winner,rank=Infinity,stalled=true;
+  for(let j=first;j<line.length;j++){
+   const v=line[j],a=records.get(v);
+   if(s.time-a.last.at<3.5){stalled=false;break}
+   if(a.slot.waiting)continue;
+   const d=a.link.entry;
+   if(!winner||d<rank||d===rank&&v.i<winner.i){winner=v;rank=d}
+  }
+  if(stalled&&winner){
+   const slot=records.get(winner).slot;
+   slot.leader=undefined;slot.release=true
+  }
+ }
+}
+
 export function passagePace(s,u,a){
  const {leader,gap,cap,waiting,ahead=0,speed=0}=a.slot;
  const busy=a.convoyUntil>s.time;
  if(waiting)return Math.max(cap,s.time-a.last.at>=9?.46:0);
- let limit=leader==null?Math.max(a.cap,1.3):cap;
+ let limit=a.slot.release?Math.max(cap,.53):leader==null?Math.max(a.cap,1.3):cap;
  // A cursor reaching the far bank while its whole file is still behind
  // the bend makes the entrance look free. Match the rear half's progress
  // before handing the lane over. A single straggler gets no veto.
@@ -148,5 +217,6 @@ export function passagePace(s,u,a){
   if(a.link.entry===0&&gap>10)limit=Math.max(limit,.47);
   if(s.time-a.last.at>=9)limit=Math.max(limit,.47)
  }
- return limit
+ if(a.slot.release&&a.slot.overlap!=null)limit=Math.min(limit,a.slot.overlap);
+ return Math.min(limit,a.slot.rearLimit??Infinity)
 }

@@ -2,7 +2,7 @@
 import {escapeLanes,mergeAhead,sideLane,tailAhead} from './footTraffic.js';
 import {available,delegated} from './sectorCommand.js';
 import {reviseRoute} from './routeTransaction.js';
-import {reserveCorridor,passagePace,followFile} from './footCorridor.js';
+import {reserveCorridor,passagePace,followFile,openCycles} from './footCorridor.js';
 import {separate} from './footGate.js';
 // Moving queues are local to the match. Look at the next part of the
 // current order only. A second order can send the squad back the other way.
@@ -289,6 +289,7 @@ export function footFlow(P,nav){
     u.counter16=a.slot?.opposing>=2&&a.slot.opposing*2>a.slot.peers
    }
   }
+  openCycles(s,refresh,records);
   for(const u of refresh){
    const a=records.get(u);
    if(a.slot||a.tail){

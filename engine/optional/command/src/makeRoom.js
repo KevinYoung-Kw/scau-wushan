@@ -3,6 +3,45 @@ import {cell,neighbours,postGap,claim} from './shelter.js';
 
 const sq=(x,z)=>x*x+z*z;
 
+// A post placed beyond a bend need not have a direct line to its marker.
+// When the file is pinned against the other wall, keep the guard on this
+// same shoulder. Test the whole stride as well as the new waiting place.
+function edgePost(P,u,m,q,now,ctx,nx,nz,w){
+ const progress=q.progress16;
+ if(!progress||now-progress.since<6||now-progress.last>.6||q.stuck<1.1||
+    !q.rejoining||q.work||q.runner||q.help||q.threat||q.role||q.crawling||q.stepAside||
+    !m.tight||!q.tight||m.post.until>now||!Math.sign(w)||Math.abs(w)>.87||
+    m.speed>.1||q.speed>.16||sq(m.x-q.x,m.z-q.z)>1.08**2||
+    u.path.length||u.jobSite||u.infil||u.pending||u.heldBack||u.claimZone>=0||
+    u.mode!=='hold'||u.stance!=='assault'||u.safe||u.occupying||
+    sq(q.tx-q.x,q.tz-q.z)<4**2||P.segment(u.x,u.z,m.x,m.z,.32))return null;
+ const side=Math.sign(w);
+ if(P.segment(q.x,q.z,q.x-nz*side*.3,q.z+nx*side*.3,.32)||
+    !P.segment(q.x,q.z,q.x+nx*2,q.z+nz*2,.32))return null;
+ const book=ctx.claims[u.t],key=cell(m.x,m.z);
+ let best=null,top=-Infinity;
+ for(const width of [1.38,1.68,2.04])for(const step of [.6,1.1,1.6,2]){
+  const shift=side*width-w,x=m.x+nz*shift+nx*step,z=m.z-nx*shift+nz*step;
+  const dx=x-m.x,dz=z-m.z,D=dx*dx+dz*dz;
+  if(D>2.4**2||sq(x-u.x,z-u.z)>16**2||!P.segment(m.x,m.z,x,z,.32))continue;
+  const gap=postGap(book,ctx.bins,m,x,z);
+  if(gap<1.35**2)continue;
+  let open=true;
+  scan:for(const k of neighbours)for(let p=ctx.bins.get(key+k);p;p=p.nextInBin){
+   if(p===m||p.team!==m.team)continue;
+   const a=p.x-m.x,b=p.z-m.z,t=Math.min(1,(a*dx+b*dz)/D);
+   if(t>0&&sq(a-t*dx,b-t*dz)<.84**2){open=false;break scan}
+  }
+  if(open){
+   const score=Math.min(gap,5)-D*.58;
+   if(score>top){
+    top=score;best={x,z,ax:u.x,az:u.z,until:now+9,arrived:false,givingWay:true,settleAt:now+1.65}
+   }
+  }
+ }
+ return best
+}
+
 // A settled guard may vacate a shoulder for someone trying to pass.
 // No attraction to a common point and no displacement of people in cover.
 export function shareLane(P,u,m,now,ctx){
@@ -104,6 +143,7 @@ export function shareLane(P,u,m,now,ctx){
   search([1.2,.9,.65],[1.6,2.1,2.6],false);
   if(best){best.givingWay=true;best.settleAt=now+1.65}
  }
+ if(!best)best=edgePost(P,u,m,q,now,ctx,nx,nz,w);
  m.yieldAfter=now+(best?8:1.6);
  if(best){
   m.post=best;m.tx=best.x;m.tz=best.z;
