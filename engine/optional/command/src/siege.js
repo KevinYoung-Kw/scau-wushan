@@ -1,3 +1,4 @@
+import {insideVehicle} from './vehiclePeople16.js';
 import {difficultyFor16,reviewSeconds16} from './seatDifficulty16.js';
 import {prepareField,reviewProjects,nearbyCrew} from './fieldEngineering.js';
 import {openSurface} from './openField.js';
@@ -139,7 +140,10 @@ export function arrive(s,u,P,eq,hull){
   if(u.k===2&&active.some(v=>v.men?.some(p=>p.hp&&(p.x-x)**2+(p.z-z)**2<11**2)))continue;
   // The old unit can have died facing a different direction. Test the
   // actual heading assigned to the replacement before accepting this cell.
-  if(!P.clear(x,z,m.r)||!hull(x,z,gateHeading(u.t),m,s.damage))continue;
+  const yaw=gateHeading(u.t);
+  if(!P.clear(x,z,m.r)||!hull(x,z,yaw,m,s.damage))continue;
+  // An infantry file can extend far beyond the marker checked above.
+  if(u.k!==2&&active.some(v=>v.men?.some(p=>p.hp&&insideVehicle(u.k,x,z,yaw,p.x,p.z))))continue;
   if(P.connected&&!P.connected(...u.home,x,z,m.r))continue;
   return [x,z]
  }

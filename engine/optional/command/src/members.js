@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {insideVehicle} from './vehiclePeople16.js';
 import {alertAt,warningFor} from './impact15.js';
 import {requestLink,restoreLink} from './formationLink.js';
 import {marchSignal} from './marchSignals15.js';
@@ -20,9 +21,13 @@ const active=u=>u.k===2&&u.people>0&&!u.dead&&!u.out;
 const layout=Array.from({length:15},(_,j)=>j?[(j%2?1:-1)*(1.32+((j>>1)%2)*1.16),1.4-Math.floor((j-1)/2)*1.32]:[0,0]);
 export function enlist(P,u,s){
  if(!active(u))return;
- const crowd=[];
+ const crowd=[],vehicles=[];
  if(s?.battle)for(const a of s.u){
-  if(a===u||a.dead||a.out||!a.men)continue;
+  if(a===u||a.dead||a.out)continue;
+  if(!a.men){
+   if(a.k!==2&&!a.hidden&&sq(a.x-u.x,a.z-u.z)<20**2)vehicles.push(a);
+   continue
+  }
   for(const p of a.men)if(p.hp&&sq(p.x-u.x,p.z-u.z)<20**2)crowd.push(p)
  }
  const cs=Math.cos(u.yaw),sn=Math.sin(u.yaw),hp=u.maxHp/u.cap;
@@ -39,6 +44,8 @@ export function enlist(P,u,s){
     const X=k?u.x+Math.cos(a)*d:u.x+side*3*cs+depth*1.85*sn;
     const Z=k?u.z+Math.sin(a)*d:u.z-side*3*sn+depth*1.85*cs;
     if(!P.segment(u.x,u.z,X,Z,.32))continue;
+    // A legal gate marker does not guarantee every formation slot is free.
+    if(vehicles.some(v=>insideVehicle(v.k,v.x,v.z,v.yaw,X,Z)))continue;
     let clearance=21;
     for(const p of crowd){clearance=Math.min(clearance,sq(X-p.x,Z-p.z));if(clearance<=best)break}
     if(clearance>best){x=X;z=Z;best=clearance;if(best>=16)break}

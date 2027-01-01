@@ -15,6 +15,14 @@ function gap(h,dx,dz,s,c){
  return x>0&&a>0?Math.sqrt(x*x+a*a):Math.max(x,a)
 }
 
+// The same contour works for both kinds of arrival. A replacement
+// has no previous pose for the swept contact test to start from.
+export function insideVehicle(k,x,z,yaw,X,Z){
+ const dx=X-x,dz=Z-z;
+ if(!shape[k]||dx*dx+dz*dz>25)return false;
+ return gap(shape[k],dx,dz,Math.sin(yaw),Math.cos(yaw))<body
+}
+
 // Query actual bodies, not the squad's route cursor. The previous
 // spread was sampled before the last step. Allow room for both steps
 // and the full radius of the rotating bumper. A missing spread in an
