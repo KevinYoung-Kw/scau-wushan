@@ -21,6 +21,7 @@
 
 - [seatDifficulty16.js](src/seatDifficulty16.js) 在创建对局时判定玩家席位。新单人局将对手写在私有状态，双方真人的房间记为 `null`，未含此字段的存档保留旧版全局难度。启停自动调度、切换观察视角、处理重连都不会改写这个值。
 - [sectorSpace.js](src/sectorSpace.js) 按据点分配席位，交换时交接职责和席位号。计算接替人选时只统计同队在同一条接近路线上的队员。[fieldPosts.js](src/fieldPosts.js) 只在连续观测到压力且到位人数不足时启用下一名候选。手动命令、尚未完成的换区和交接冷却优先。
+- [vehiclePeople16.js](src/vehiclePeople16.js) 在攻防中使用同一套近远景车体范围。转向和移动检查班内活跃队员，脚步检查车体。旧档已有的重叠允许向外脱离，禁止进一步挤入。镜头和选中状态不参与判定。
 - [vehicleMeeting.js](src/vehicleMeeting.js) 将两辆车的暂让、停靠与重新汇入作为一项共享安排，和原路径、命令及地形版本绑定。每步只推进一次。局部路点仍由 [routeTransaction.js](src/routeTransaction.js) 更新。任一方换令、失效或地形变化都会释放同步等待，后续可按当前任务重算。验证覆盖三段中的每一段读档。
 - [vehicleFlow.js](src/vehicleFlow.js) 在每步开始时预测车队通行。转区时，短距离倒车也可能驶入前车的转向范围。只对同一自动任务、同一段路上已经在跟车或并线的车保留该步限速。脱困、接战、手动路线和已变更的路段均自行控制。
 - [vehicleTurnout.js](src/vehicleTurnout.js) 在换防通道连续受阻后，检查停留交火的友车是否确实挡在原路线。只有邻近通道足够宽且不影响既有命令，才可提交侧路。跨步搜索期间若遇敌、换令、移位或前路恢复则取消。[vehicleCorner16.js](src/vehicleCorner16.js) 在接收路线前核对车体转动空间和首段行程。同一处反复失败时保留恢复进度，连续可行的倒车转向和重新接入才能一起提交。换令、移动到新位置或条件变化后重新检查。

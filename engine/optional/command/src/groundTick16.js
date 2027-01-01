@@ -71,7 +71,7 @@ export function groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,dive
    const rolling=active&&!u.men&&clearLane(s,u,e);
    if((!active||closing||pressing||rolling)&&!brake&&!observing&&!u.lostLinkAt&&u.path.length&&!waitForSpace(s,u,pass)){
     const oldX=u.x,oldZ=u.z,goal=u.path.at(-1),command=u.mode;
-    if(move(u,s.u,dt,unitSpeed(u.k,equipment,doc,s)*speedScale(u)*(rolling?.38:pressing?.30:closing?.67:1)*(u.delayed?.24:1),s.damage,hull,present)===false){
+    if(move(u,s.u,dt,unitSpeed(u.k,equipment,doc,s)*speedScale(u)*(rolling?.38:pressing?.30:closing?.67:1)*(u.delayed?.24:1),s.damage,hull,present,!!s.battle)===false){
      const a=s.tasks[u.i];
      if(a){delete a.post;a.next=Math.max(s.time+.2,routeRecord(u)?.recovery?.retry??0);a.retries=(a.retries||0)+1}
      else if(goal&&['move','push'].includes(command)&&!u.infil&&!u.jobSite&&(u.recoveries||0)<3){

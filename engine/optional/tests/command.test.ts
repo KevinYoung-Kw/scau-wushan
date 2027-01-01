@@ -184,6 +184,9 @@ test('command / a vehicle stuck turning may rejoin its unchanged transfer after 
 test('command / queued vehicles reuse an exit only after the lead has cleared it',()=>{
   load('../command/src/verifyBranch16.cjs')
 })
+test('command / walking and driving respect moving hulls, turns and restored contacts',()=>{
+  load('../command/src/verifyVehiclePeople16.cjs')
+})
 test('command / blocked turns and two-way physical corner recovery',()=>{
   load('../command/src/verifyPivot16.cjs')
 })

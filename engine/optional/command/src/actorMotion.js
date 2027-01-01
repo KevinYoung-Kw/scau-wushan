@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {walkingFraction,leaveHull} from './vehiclePeople16.js';
+import {changePose} from './squadMotion.js';
 import {Intent} from './actorIntent16.js';
 import {adjustBend} from './actorRoute.js';
 import {opening} from './lowSpace.js';
@@ -151,7 +153,7 @@ function lookAround(u,m,now,dt){
 // A lateral step can meet a wall even if the original route is clear.
 // Prefer the legal route tangent, then slide on a free axis. The actual
 // accepted displacement, including the slide, determines gait and fatigue.
-function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest,others,corners){
+function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest,others,corners,near){
  const scale=Math.min(1,cap/(Math.sqrt(vx*vx+vz*vz)||1));
  const ease=Math.min(1,dt*7.8);
  let X=m.vx+(vx*scale-m.vx)*ease,Z=m.vz+(vz*scale-m.vz)*ease;
@@ -214,6 +216,13 @@ function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest,others,corners){
    const d=sq(a-q.x,b-q.z);
    if(d>=.64**2||d>=sq(x-q.x,z-q.z))continue;
    if(bodyBrake(P,{x:a,z:b},q,P.height(a,b),P.height(q.x,q.z),false)){X=Z=0;break}
+  }
+ }
+ if(near.length){
+  const f=walkingFraction(m,near,X*dt,Z*dt);
+  if(f<1){
+   X*=f;Z*=f;
+   if(!P.segment(x,z,x+X*dt,z+Z*dt,.32))X=Z=0
   }
  }
  // Come to rest before a sharp turn, including a forced wall slide.
@@ -309,8 +318,13 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  }
  const d=Math.sqrt(dx*dx+dz*dz);
  const nx=d?dx/d:0,nz=d?dz/d:0;
- const fixed=!m.avoid&&!m.crawling&&(m.pose!==0||m.cover?.arrived||m.aiming&&!m.relocating);
- const resting=post?.arrived&&!m.avoid&&!m.track&&!m.aiming&&!m.cover&&!m.role&&!m.rejoining&&
+ const aside=near.length?leaveHull(P,m,near):null;
+ if(aside&&m.pose){
+  m.crawling=false;m.strideUntil=now+1;
+  changePose(m,0,now)
+ }
+ const fixed=(!aside||m.pose)&&!m.avoid&&!m.crawling&&(m.pose!==0||m.cover?.arrived||m.aiming&&!m.relocating);
+ const resting=!aside&&post?.arrived&&!m.avoid&&!m.track&&!m.aiming&&!m.cover&&!m.role&&!m.rejoining&&
   !m.work&&!m.help&&!m.runner;
  // Turn into a selected run as the actor rises. A stale firing direction
  // must not send the first steps backwards while the torso catches up.
@@ -544,6 +558,9 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    blocked=true
   }
  }
+ if(aside&&!m.crawling){
+  vx=aside.nx*pace;vz=aside.nz*pace;blocked=m.passing16=true
+ }
  if(m.crawling){
   m.lookUntil=0;
   if(d>.25){
@@ -558,7 +575,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    vx=Math.sin(pull)*along;vz=Math.cos(pull)*along
   }else vx=vz=0
  }
- integrate(P,m,dt,vx,vz,pace,nx,nz,m.crawling?0:Math.min(forward,vx*nx+vz*nz),nearest,others,corners);
+ integrate(P,m,dt,vx,vz,pace,nx,nz,m.crawling?0:Math.min(forward,vx*nx+vz*nz),nearest,others,corners,near);
  const progress=m.vx*nx+m.vz*nz;
  m.stuck=d>.37&&progress<.22?(m.stuck||0)+dt:0;
  if(post&&!m.aiming&&!job&&!m.avoid&&!m.role&&!m.cover&&!m.rejoining){

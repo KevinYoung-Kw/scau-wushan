@@ -171,7 +171,8 @@ export function individuals(P,s,dt){
     }
    }
   }else u.patient=null;
-  const near=vehicles.filter(v=>sq(v.x-u.x,v.z-u.z)<400);
+  const reach=s.battle?Math.max(20,u.spreadBound+8):20;
+  const near=vehicles.filter(v=>sq(v.x-u.x,v.z-u.z)<reach*reach);
   const threats=foes[u.t].filter(e=>sq(e.x-u.x,e.z-u.z)<(s.battle?84**2:72**2));
   const hazard=alerts[u.t].find(b=>!b.raid&&sq(u.x-b.x,u.z-b.z)<44**2);
   const works=s.sites?.filter(b=>!b.built&&sq(u.x-b.x,u.z-b.z)<400);

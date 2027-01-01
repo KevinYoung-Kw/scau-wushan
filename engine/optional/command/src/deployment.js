@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {footContact} from './vehiclePeople16.js';
 import {beginMeeting} from './vehicleMeeting.js';
 import {reviseRoute,routeRecord,blockedTurn} from './routeTransaction.js';
 import {relieveQueue,turnsIntoColumn} from './vehicleQueue.js';
@@ -298,7 +299,7 @@ export function deployment(P,equipment){
   }
   return false;
  }
- function move(u,all,dt,speed,damage,hull,present=all){
+ function move(u,all,dt,speed,damage,hull,present=all,battle=false){
   const m=equipment[u.k];if(!u.path.length)return stop(u,true);
   if(routeRecord(u)?.repair)return true;
   speed=flow.pace(u,nav.pace(u,speed));
@@ -443,9 +444,10 @@ export function deployment(P,equipment){
     if(amount>0&&amount>overlap(u.x,u.z,u.yaw,m,a)+1e-6)return a
    }
   };
+  const pedestrian=(x,z)=>battle&&u.k!==2&&footContact(u,present,x,z,yaw);
   // Rotation itself must also obey the same physical separation.
   if(fixed&&step>0&&Math.abs(delta)>.08&&hull(u.x,u.z,yaw,m,damage)&&hull(u.x,u.z,(u.yaw+yaw)*.5,m,damage)&&
-     !obstructionAt(u.x,u.z)){
+     !obstructionAt(u.x,u.z)&&!pedestrian(u.x,u.z)){
    u.yaw=yaw;u.v=0;u.wait=(u.wait||0)+dt*.5;return true;
   }
   if(fixed&&traffic&&!reverse&&u.engage<0){
@@ -462,7 +464,7 @@ export function deployment(P,equipment){
    if(traffic?.history)traffic.history.corner=u.path[1];
    return true
   }
-  const blocker=obstructionAt(nx,nz);
+  const blocker=obstructionAt(nx,nz)||!fixed&&pedestrian(nx,nz);
   if(!fixed&&!reverse&&traffic?.postTurn&&traffic.other!==blocker&&blocker?.t===u.t&&
      blocker.k!==2&&blocker.engage>=0&&u.engage<0&&
      leaveBend(P,nav,traffic,blocker,all,equipment,nav.active(u)?.end||u.path.at(-1),hull,damage,overlap,retreated.get(u.path)||0))return true;
