@@ -110,6 +110,13 @@ function queueEntry(s,a,frames){
  return u.path[0]
 }
 
+// A local branch that went nowhere blocks further experiments until
+// the commander has paid for a complete route retry. The audit record
+// remains ineffective. Never mistake renewal for physical movement.
+function renewedColumn({change:c,recovery:q},now){
+ return c.reason==='branch'&&q?.retry>c.at&&q.retry<=now&&q.attempts===0&&q.until==null
+}
+
 // A merging driver may be yielding to a single vehicle across the lane
 // while the next bend is already held by a firing column. Count only
 // stationary allies, and require a real blockage on this driver's leg.
@@ -120,7 +127,7 @@ function blockedTransfer(P,s,a,lane,memory){
     h.corner&&h.clearBy>s.time&&u.path.includes(h.corner))return false;
  const r=routeRecord(u);
  if(!r||r.end!==u.path.at(-1)||r.task!==s.tasks[u.i]||r.zone!==r.task?.zone||
-    r.change&&!r.change.effective)return false;
+    r.change&&!r.change.effective&&!renewedColumn(r,s.time))return false;
  let count=0,blocked=false;
  for(const b of lane){
   const w=b.u;

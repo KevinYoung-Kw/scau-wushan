@@ -47,7 +47,7 @@ for(const t of [0,1])for(const mirror of [-1,1]){
  P.route=(x,z,X,Z,r,{cursor16:c,blocked,localOnly})=>{
   assert(localOnly);assert(blocked instanceof Set);
   c.pending=false;
-  if(first){first=false;assert.equal(Math.abs(X),72);c.remaining=15360;return [pt(-110,32),[X,Z]]}
+  if(first){first=false;assert.equal(Math.abs(X),72);c.remaining=15360;return [pt(40,110),[X,Z]]}
   assert.equal(c.remaining,12288);assert(Math.abs(X)>144&&Math.abs(X)<160);
   return trip(pt,X,Z)
  };
@@ -76,6 +76,51 @@ for(const hit of ['spent','again','manual','map','pose','post','order','lost']){
  if(hit==='lost')s.sight[car.t][7]=0;
  s.time+=.05;flow.update(s);assert(!a.history.sideSearch);assert(!routeRecord(car).change)
 }
+// A route which starts by driving back down the queue cannot be
+// accepted. It may spend the remaining slices on a nearer rejoin once.
+for(const t of [0,1])for(const mirror of [-1,1])for(const hit of ['free','terrain','friend','again','spent']){
+ const q=scene(t,mirror),{P,car,a,pt,attempt,s,goal}=q;
+ let calls=0,firstMask;
+ P.route=(x,z,X,Z,r,{cursor16:c,blocked,localOnly})=>{
+  assert(localOnly);assert(blocked instanceof Set);c.pending=false;
+  if(!calls++){
+   firstMask=blocked;assert.equal(Math.abs(X),72);c.remaining=hit==='spent'?3072:15360;
+   return [pt(-12,-8),pt(48,-98),[X,Z]]
+  }
+  assert.equal(c.remaining,12288);assert.equal(Math.abs(X),72-3*equipment[car.k].length);
+  assert.notEqual(firstMask,blocked);assert(blocked.size>=firstMask.size);
+  return hit==='again'?[pt(-12,-8),pt(48,-98),[X,Z]]:[pt(0,-8),pt(36,-8),[X,Z]]
+ };
+ if(hit==='spent'){assert(!attempt());assert.equal(calls,1);continue}
+ assert(attempt());assert(a.history.sideSearch?.cursor.pending);assert.equal(calls,1);
+ s.time+=.05;a.now=s.time;
+ const hull=(x,z)=>hit!=='terrain'||Math.abs(x)<24;
+ const overlap=(x,z)=>hit==='friend'&&Math.abs(x)>20?1:0;
+ assert.equal(attempt(hull,overlap),hit==='free');
+ assert.equal(calls,2);assert(!a.history.sideSearch);assert.equal(car.path.at(-1),goal);
+ assert(!a.history.branchOpen)
+}
+
+// An ineffective branch cannot fuel repeated local repairs. A paid
+// retry with a new trial may search again while the old audit stays false.
+for(const flag of ['ready','unpaid','waiting','used','old','active','manual','locked','combat','other']){
+ const {s,flow,car}=scene();
+ const r=routeRecord(car);
+ r.change={reason:flag==='other'?'bend':'branch',at:2,x:0,z:0,effective:false};
+ r.recovery={retry:4,attempts:0};
+ if(flag==='unpaid')delete r.recovery.retry;
+ if(flag==='waiting')r.recovery.retry=12;
+ if(flag==='used')r.recovery.attempts=1;
+ if(flag==='old')r.recovery.retry=1;
+ if(flag==='active')r.recovery.until=9;
+ if(flag==='manual')car.manualOrder=true;
+ if(flag==='locked')car.lock=1;
+ if(flag==='combat')car.engage=7;
+ s.time+=.05;flow.update(s);
+ assert.equal(!!flow.frames.get(car).side,flag==='ready',flag);
+ assert.equal(r.change.effective,false)
+}
+
 // Only a moving friendly already cleared onto the same two legs can
 // be followed. A predicted conflict near the entrance always rejects.
 for(const flag of ['advance','stationary','short','turn','cross','reverse','contact','manual','queued','different','other','stale','expired','combat']){
