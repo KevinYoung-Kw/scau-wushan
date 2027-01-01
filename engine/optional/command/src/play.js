@@ -781,11 +781,6 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    return issue('defense',{action:list.every(u=>u.aa)?'auto':'guard'})
   }
   if(id==='coverage'){g.coverage=!g.coverage;return}
-  if(id==='raidNotice'){
-   const h=g.s.raids.find(r=>!r.done&&r.t!==g.team)||g.s.raids.find(r=>!r.done)||g.s.raids.find(r=>g.s.time<=r.until+2.6);
-   if(!h)return;
-   g.mx=h.end[0];g.mz0=h.end[2];g.mz=4.5;g.big=true;g.mode='';return
-  }
   if(id==='op'){
    const w=objective(g.s.rules,g.s.time);if(!w||g.lab)return;
    const take=g.selected.filter(i=>!g.s.u[i]?.out&&!g.s.plans[i]);
@@ -883,7 +878,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(['return','hold','safe'].includes(id))issue(id)
  }
  for(let k=0;k<3;k++)$('flight'+k).onclick=()=>airPick(k);
- for(let id of ['system13','sound','smoke','raidNotice','silent','coverage','defense','airDrop','airToggle','ground','airRoute','airHome','airFollow','lobby','formation','cinema','quality','tutorial','demoBreak','breach','in','out','north','help','room','pause','auto','follow','lab','leaveLab','shoot','wall','street','wide','map','expand','min','reach','safe','all','move','push','target','return','hold','x1','x2','x4'])$(id).onclick=()=>action(id);
+ for(let id of ['system13','sound','smoke','silent','coverage','defense','airDrop','airToggle','ground','airRoute','airHome','airFollow','lobby','formation','cinema','quality','tutorial','demoBreak','breach','in','out','north','help','room','pause','auto','follow','lab','leaveLab','shoot','wall','street','wide','map','expand','min','reach','safe','all','move','push','target','return','hold','x1','x2','x4'])$(id).onclick=()=>action(id);
   $('auto').onclick=()=>action(hoi.isEnabled()?'control':'auto');
  Array.from($('chips').children).forEach((el,i)=>el.onclick=()=>{let z=g.s.zones[i];if(z){if(g.mode==='drop')return launchDrop(i);if(g.mode==='hunt')return issue('air',{...z,air:g.air,action:'hunt'});if(g.air>=0)issue('air',{...z,air:g.air,action:'patrol'});else wide(z.x,z.z,campus()?164:84)}});
  $('brigade').onclick=cycleBrigade;

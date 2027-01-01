@@ -2,8 +2,7 @@ import {admissionShortfall} from './defence15.js';
 import {commandBar} from './commandBar13.js';
 import {createDirector} from './director.js';
 import {frontIds} from './breakthrough.js';
-import {missionPanel,warnings} from './floating.js';
-import {gridCoord} from './wargame.js';
+import {missionPanel} from './floating.js';
 import './r11.css';
 import {expanded,measure,chapters,headcount} from './organization.js';
 // PLA Joint Command Center UI & Real-Exercise Overlay (R8)
@@ -50,7 +49,7 @@ export function createHOI(g,api){
  $('hud').append(banner,missionCard,feed);
  const bar=commandBar(g,api,$('frontFlags13'),missionCard,feed),deck=bar.deck;
  const director=createDirector(g,api,$('hud'));
- const floating=missionPanel(missionCard,$('hud')),warn=warnings(g,api,$('hud'),gridCoord);
+ const floating=missionPanel(missionCard,$('hud'));
 
  function setMode(on){
   enabled=!!on;
@@ -251,9 +250,9 @@ export function createHOI(g,api){
   floating.view(!visible);
   status.hidden=!visible;
   updateSupport(g.s,visible);
-  if(!visible){banner.hidden=true;warn(false);return}
+  if(!visible){banner.hidden=true;return}
   if(performance.now()<lastRefresh)return;
-  lastRefresh=performance.now()+120;warn(true);
+  lastRefresh=performance.now()+120;
 
   const s=g.s,t=g.team,r=s.rules,wg=s.wg,modern=expanded(r),c=chapters[r.chapter];
   $('auto').title=g.auto?'切至手动指挥，保留已下发的命令':s.battle?'系统持续调度，你仍可单独改派分队':'开启自动指挥。手动下令时接管';

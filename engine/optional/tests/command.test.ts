@@ -202,6 +202,9 @@ test('command / vehicle acquisition, physical recipients and the public lock lin
 test('command / hold verified cover during a warning, with priority for physical contact',()=>{
   load('../command/src/verifyHaltCover16.cjs')
 })
+test('command / ground warning direction, actual footprint and alert click identity',()=>{
+  load('../command/src/verifyAlert16.cjs')
+})
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })

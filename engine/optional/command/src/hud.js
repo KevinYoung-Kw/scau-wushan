@@ -1,3 +1,4 @@
+import {createAlerts16} from './alert16.js';
 import {holdMargin} from './frontStatus13.js';
 import {fieldPlate} from './fieldPlate.js';
 import {createFieldTags15} from './fieldTags15.js';
@@ -146,6 +147,7 @@ export function ui(g,f,P,B,bytes){
  $('tools').innerHTML=[['all','全军','A'],['push','进攻','E'],['hold','固守','H'],['smoke','烟雾','W'],['defense','防空','Y'],['move','机动','Q',true],['target','锁定','T',true],['breach','破障','G',true],['return','回撤','R',true]].map(([id,n,k,adv])=>'<button id="'+id+'"'+(adv?' class="advTool"':'')+' title="'+(id==='breach'?'对地射击':id==='smoke'?'施放烟幕遮断直瞄':n)+' · '+k+'">'+icon(id)+n+'<kbd>'+k+'</kbd></button>').join('');
  $('inspect').querySelector('.unit-summary').addEventListener('click',e=>{if(e.target!==$('min'))$('min').click()});
  const map=new Image();map.src=assetURL('radar.webp');
+ const notify=createAlerts16(g,f,$('hud'),$('raidNotice'));
  const frontCanvas=document.createElement('canvas');frontCanvas.width=64;frontCanvas.height=40;
  const frontCtx=frontCanvas.getContext('2d');
  let frontStamp=-1;
@@ -1143,6 +1145,7 @@ export function ui(g,f,P,B,bytes){
  const PI=Math.PI;
  let prevBig,lastSeen='',prevLab,prevSelect='';
  return {draw(){
+    notify(g.s.air?.[g.air]);
     if($('hud').hidden)return;
     if(!g.big||!prevBig)field();
     // A bit mask aliases slots 32..47 with 0..15 at full strength.

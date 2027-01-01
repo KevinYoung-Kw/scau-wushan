@@ -136,18 +136,7 @@ export function skyLabels(c,g,f,P,queue){
 }
 export function infoAir(g,P,txt,plane,campus,picked){
  const {s,team,lab}=g;
- const alert=s.raids?.find(h=>!h.done&&h.t!==team)||s.raids?.find(h=>!h.done)||s.raids?.find(h=>s.time<h.until+2.6);
- const threat=plane?.hp&&s.time-plane.hurt<2.3?plane:s.air?.find(a=>a.hp&&s.time-a.hurt<2.3);
- $('raidNotice').hidden=(!alert&&!threat)||lab;$('raidNotice').disabled=!alert;
  $('hud').classList.toggle('aimDrop',aiming(g));
- if(alert){
-  const left=Math.max(0,alert.until-s.time);
-  txt('raidNotice',where(s,alert.zone)+'　'+(alert.done?(alert.blocked?'地形或建筑遮挡':alert.zone<0||s.rules.mode==='eliminate'?'演习弹落地':'暂停计分 12 秒'):(alert.t===team?'已投放':'投弹预警 · 点此定位')+'　'+left.toFixed(1)+' s'));
-  $('raidNotice').classList.toggle('danger',alert.t!==team)
- }else if(threat){
-  txt('raidNotice',airNames[threat.k]+' 遭遇防空 · '+threat.hp+'%'+(threat.evac?' · 自动返航':''));
-  $('raidNotice').classList.add('danger')
- }
  const support=picked.filter(u=>u.k===3);
  const dedicated=support.length&&support.every(u=>u.aa);
  $('defense').hidden=!campus||lab;
