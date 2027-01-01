@@ -23,6 +23,42 @@ export function insideVehicle(k,x,z,yaw,X,Z){
  return gap(shape[k],dx,dz,Math.sin(yaw),Math.cos(yaw))<body
 }
 
+// Check an entire proposed passing leg against friendly vehicles. For
+// a straight segment and an oriented rectangle, the minimum separation
+// occurs at a crossing, an endpoint or the projection of a corner.
+// This is a claim only. The live hull brake still checks every footstep.
+export function clearPassingLeg(all,m,x,z){
+ if(!all?.length)return true;
+ const dx=x-m.x,dz=z-m.z,n=dx*dx+dz*dz;
+ for(const v of all){
+  const h=shape[v.k],px=m.x-v.x,pz=m.z-v.z;
+  const t=n?Math.max(0,Math.min(1,-(px*dx+pz*dz)/n)):0;
+  if(!h||(px+t*dx)**2+(pz+t*dz)**2>25)continue;
+  const s=Math.sin(v.yaw),c=Math.cos(v.yaw);
+  const start=gap(h,px,pz,s,c);
+  if(gap(h,x-v.x,z-v.z,s,c)<body-1e-7)return false;
+  if(!n)continue;
+  if(start<0){
+   if(gap(h,px+dx*.001,pz+dz*.001,s,c)<=start)return false;
+   continue
+  }
+  const a=px*c-pz*s,b=px*s+pz*c,u=dx*c-dz*s,w=dx*s+dz*c;
+  const low=-h.rear,high=h.front,r=h.width;
+  const mid=(low+high)/2,zr=(high-low)/2;
+  if(Math.min(a,a+u)<=r&&Math.max(a,a+u)>=-r&&
+     Math.min(b,b+w)<=high&&Math.max(b,b+w)>=low&&
+     Math.abs(a*w-(b-mid)*u)<=r*Math.abs(w)+zr*Math.abs(u))return false;
+  const margin=Math.min(body,start)-1e-7;
+  if(margin<=0)continue;
+  for(let k=0;k<4;k++){
+   const X=a+(k&1?r:-r),Z=b-(k&2?high:low);
+   const proj=-(X*u+Z*w);
+   if(proj>0&&proj<n&&(X*w-Z*u)**2<margin*margin*n)return false
+  }
+ }
+ return true
+}
+
 // Query actual bodies, not the squad's route cursor. The previous
 // spread was sampled before the last step. Allow room for both steps
 // and the full radius of the rotating bumper. A missing spread in an
@@ -48,6 +84,11 @@ export function footContact(v,all,x,z,yaw){
  }
 }
 
+// A vehicle can keep a route while stationary in contact. A returning
+// walker may take its free tangent without learning an enemy order.
+const stopped=v=>!v.v&&!v.wait;
+const canSlide=(v,m)=>!v.path?.length||stopped(v)&&v.t===m.team&&v.engage!=null&&v.engage>=0&&(m.rejoining||m.track);
+
 // A parked hull can offer a tangent before terrain and crowd checks.
 // The final pass against all hulls only shortens the resulting step.
 // Neither pass ever displaces the other participant.
@@ -55,14 +96,14 @@ function contact(m,near,dx,dz,glide){
  let f=1,slide;
  for(const v of near){
   const x=m.x-v.x,z=m.z-v.z;
-  if(x*x+z*z>25||glide&&v.path?.length)continue;
+  if(x*x+z*z>25||glide&&!canSlide(v,m))continue;
   const s=Math.sin(v.yaw),c=Math.cos(v.yaw),h=shape[v.k];
   const a=x*c-z*s,b=x*s+z*c;
   const u=Math.abs(a)-h.width,w=b<0?-b-h.rear:b-h.front;
   const U=(a<0?-1:1)*(dx*c-dz*s),W=(b<0?-1:1)*(dx*s+dz*c);
   let D=Math.max(u,w),out=u>w?U:W;
   if(u>0&&w>0){D=Math.sqrt(u*u+w*w);out=(u*U+w*W)/D}
-  if(out>=0)continue;
+  if(out>=-1e-12)continue;
   const hit=Math.max(0,D-body)/-out;
   if(hit>=f)continue;
   f=hit;
@@ -96,7 +137,7 @@ export function leaveHull(P,m,near){
   if(D>=best)continue;
   const trapped=D<body-1e-5;
   if(!trapped){
-   if(m.team!==v.t||!v.path?.length||!v.v&&!v.wait||m.avoid)continue;
+   if(m.team!==v.t||!v.path?.length||stopped(v)||m.avoid)continue;
    const [X,Z]=v.path[0],dx=X-v.x,dz=Z-v.z;
    const ahead=dx*x+dz*z;
    const soon=ahead>0&&w<.83&&d>-.88&&d<1.23+Math.abs(v.v)*.65;

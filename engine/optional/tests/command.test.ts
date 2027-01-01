@@ -190,6 +190,12 @@ test('command / walking and driving respect moving hulls, turns and restored con
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })
+test('command / walk along a stationary vehicle that still has an active order',()=>{
+  load('../command/src/verifyVehicleTangent16.cjs')
+})
+test('command / validate the whole side step before claiming a passing place',()=>{
+  load('../command/src/verifyPassingLeg16.cjs')
+})
 test('command / blocked turns and two-way physical corner recovery',()=>{
   load('../command/src/verifyPivot16.cjs')
 })

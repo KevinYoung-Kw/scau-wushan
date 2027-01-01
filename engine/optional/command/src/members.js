@@ -127,7 +127,7 @@ export function individuals(P,s,dt){
  if(s.rules.roster!=='battalion')return;
  let bins=caches.get(s);if(!bins){bins=new Map();caches.set(s,bins)}
  bins.clear();
- const budget={route:null,places:7,edges:3,shifts:4,bins,claims:[new Map(),new Map()]};
+ const budget={route:null,places:7,edges:3,shifts:4,bins,claims:[new Map(),new Map()],hulls:[[],[]]};
  const now=s.time,foes=[[],[]],vehicles=[],alerts=[[],[]],infantry=[];
  for(const b of s.wg?.barrages||[])if(!b.done&&b.kind==='he')for(let i=0;i<2;i++)if(b.t!==i)alerts[i].push(b);
  if(s.battle)for(const h of s.raids||[])if(!h.done&&h.until>=now){
@@ -135,7 +135,11 @@ export function individuals(P,s,dt){
  }
  for(const u of s.u)if(!u.dead&&!u.out){
   if(s.sight[1-u.t]?.[u.i])foes[1-u.t].push(u);
-  if(u.k!==2){vehicles.push(u);continue}
+  if(u.k!==2){
+   vehicles.push(u);
+   if(s.battle&&!u.hidden)budget.hulls[u.t].push(u);
+   continue
+  }
   if(!u.men)enlist(P,u,s);
   if(!u.men)continue;
   infantry.push(u);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {cell,neighbours,postGap,claim} from './shelter.js';
+import {clearPassingLeg} from './vehiclePeople16.js';
 
 const sq=(x,z)=>x*x+z*z;
 
@@ -196,7 +197,8 @@ export function bypassFile(P,u,m,now,ctx){
  let step=m.stepAside;
  if(step?.short&&!allowed){m.stepAside=null;return}
  if(step){
-  if(now<step.until&&sq(m.x-step.x,m.z-step.z)>.5**2&&P.segment(m.x,m.z,step.x,step.z,.32)){
+  if(now<step.until&&sq(m.x-step.x,m.z-step.z)>.5**2&&P.segment(m.x,m.z,step.x,step.z,.32)&&
+     clearPassingLeg(ctx.hulls?.[u.t],m,step.x,step.z)){
    m.tx=step.x;m.tz=step.z;claim(ctx.claims[u.t],m,step);return
   }
   m.stepAside=null
@@ -217,7 +219,8 @@ export function bypassFile(P,u,m,now,ctx){
  const widths=short?[1.45,1.8]:[2.3,3.95,5.25];
  for(const side of [1,-1])for(const reach of widths)for(const along of short?[.25]:[1.8,.25]){
   const x=m.x+side*nz*reach+along*nx,z=m.z-side*nx*reach+along*nz;
-  if(!P.segment(m.x,m.z,x,z,.32)||!P.segment(x,z,lx,lz,.32))continue;
+  if(!P.segment(m.x,m.z,x,z,.32)||!P.segment(x,z,lx,lz,.32)||
+     !clearPassingLeg(ctx.hulls?.[u.t],m,x,z))continue;
   const gap=postGap(book,ctx.bins,m,x,z);
   if(gap<1.58**2)continue;
   const score=Math.min(14,gap)-.7*reach+along+(side===1?1.25:0);
