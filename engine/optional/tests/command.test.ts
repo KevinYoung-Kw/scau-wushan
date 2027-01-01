@@ -166,6 +166,12 @@ test('command / atomic route changes and saved resumable searches',()=>{
 test('command / ordered ray groups preserve seams, horizon crossings and room-specific openings',()=>{
   load('../command/src/verifyRayField16.cjs')
 })
+test('command / a vehicle stuck turning may rejoin its unchanged transfer after a swept approach',()=>{
+  load('../command/src/verifyVehicleGate16.cjs')
+})
+test('command / queued vehicles test open routes beside a stationary column',()=>{
+  load('../command/src/verifyColumn16.cjs')
+})
 test('command / short reverse entries respect queue priority without taking over recovery',()=>{
   load('../command/src/verifyDeparture16.cjs')
 })
@@ -174,7 +180,13 @@ test('command / vehicle negotiation, abort and exact resume',()=>{
 })
 test('command / shared corridors, independent actors and retained waypoints',()=>{
   load('../command/src/verifyCorridor16.cjs')
+})
+test('command / oncoming groups try a legal bypass without skipping an order',()=>{
+  load('../command/src/verifyFootGate16.cjs')
   load('../command/src/verifyActors16.cjs')
+})
+test('command / returning actors brake for the next shoulder, not through a wall',()=>{
+  load('../command/src/verifyReturnBrake16.cjs')
 })
 test('command / private sentry bypass, interruptions and saved steps',()=>{
   load('../command/src/verifySentry16.cjs')

@@ -3,6 +3,7 @@ import {escapeLanes,mergeAhead,sideLane,tailAhead} from './footTraffic.js';
 import {available,delegated} from './sectorCommand.js';
 import {reviseRoute} from './routeTransaction.js';
 import {reserveCorridor,passagePace,followFile} from './footCorridor.js';
+import {separate} from './footGate.js';
 // Moving queues are local to the match. Look at the next part of the
 // current order only. A second order can send the squad back the other way.
 const sq=(x,z)=>x*x+z*z;
@@ -204,10 +205,12 @@ function shoulder(P,s,u,a,records){
 }
 export function footFlow(P,nav){
  const records=new WeakMap(),refresh=[],drain=new Set();
+ const meeting=[];
  function update(s){
   if(!s.battle)return;
   escapeLanes(P,s);
   refresh.length=0;
+  meeting.length=0;
   for(const u of s.u){
    if(!u?.men)continue;
    if(u.dead||u.out||u.hidden||u.infil||u.jobSite){
@@ -249,6 +252,9 @@ export function footFlow(P,nav){
     last:mark,cap:Infinity,ahead:0,nextSide:same?old.nextSide:0,
     convoyUntil:same&&old.convoyUntil>s.time?old.convoyUntil:0,
     pressureAt:unbroken&&old.slot?.peers>=6?old.pressureAt:undefined,
+    retryDoor:unbroken&&old.retryDoor>s.time?old.retryDoor:0,
+    missedDoor:unbroken&&old.missedDoor||0,
+    shortGate:unbroken&&old.retryDoor>s.time?old.shortGate:null,
     exitUntil:unbroken&&old.exitUntil>s.time?old.exitUntil:0,
     side:side?.until>s.time&&(u.path[0]===side.turn||u.path[0]===side.exit||u.path[0]===side.goal)?side:null,
     task,zone:task?.zone,assigned:task?.since};
@@ -265,11 +271,14 @@ export function footFlow(P,nav){
      u.passUntil=Math.max(u.passUntil||0,s.time+1.5)
    }
    records.set(u,a);
+   if(task&&!link&&!a.side)meeting.push(u);
    if(bay!==u.path[0])a.tail=tailAhead(P,s,u,a);
    if((link||a.merge||a.tail||u.inFile||a.exitUntil>s.time&&u.spreadBound>24)&&bay!==u.path[0])refresh.push(u)
   }
   // Publish all approaches before assigning priority. Reversing the order
   // in which the roster is scanned must not reverse the right of way.
+  for(const u of meeting)separate(P,nav,s,u,records.get(u),records);
+  meeting.length=0;
   for(const u of refresh){
    const a=records.get(u);
    if(a.link){

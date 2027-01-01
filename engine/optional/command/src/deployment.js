@@ -7,7 +7,7 @@ import {sightState,restoreSight} from './visibility.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
 import {avoidCorner} from './vehicleCorner16.js';
-import {leaveBend,freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
+import {passColumn,leaveBend,freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
 // World-space positions in the original Five Hills scene. Four-unit platoons
@@ -363,6 +363,8 @@ export function deployment(P,equipment){
     if(pass!==null){history.scanned=other.i;history.scanAfter=now+2.5}
     if(pass){u.wait=0;return true}
    }
+   if(traffic.side===u.path[0]&&u.engage<0&&u.contact<0&&!u.pending&&!u.manualOrder&&passColumn(P,nav,traffic,all,equipment,nav.active(u)?.end||u.path.at(-1),
+      hull,damage,overlap,turnsIntoColumn))return true;
    if(traffic.pocket&&freePocket(P,nav,traffic,all,equipment,hull,damage))return true;
    if(traffic.queue&&relieveQueue(P,nav,traffic,cars.frames,all,equipment,hull,damage,overlap))return true;
    if(traffic.column&&u.engage<0&&other.engage>=0&&!u.manualOrder&&P.bounds&&P.route){

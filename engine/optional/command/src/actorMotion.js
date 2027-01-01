@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {Intent} from './actorIntent16.js';
 import {adjustBend} from './actorRoute.js';
 import {opening} from './lowSpace.js';
 import {mix} from './sectorSpace.js';
@@ -23,6 +24,22 @@ export function bodyBrake(P,m,q,h,y,close){
  if(P.hit(m.x,h+1.06,m.z,q.x,y+1.06,q.z)||P.hit(m.x,h+.20,m.z,q.x,y+.20,q.z))return false;
  const a=P.hit(m.x,h+1.06,m.z,m.x,h,m.z),b=P.hit(q.x,y+1.06,q.z,q.x,y,q.z);
  return !!(a?.solid&&b?.solid&&a.ny>.96&&b.ny>.96&&Math.abs(a.y-b.y)<.20)
+}
+
+// A waist ray can just clip the end of a wall. Check each side of
+// its midpoint for a clear two-leg bend shorter than one braking
+// gap plus one step. A solid divider still blocks at least one leg.
+// This test only affects braking. It grants no new walking surface.
+function shareCorner(P,m,q,h,y,d2){
+ if(d2<=0||d2>=.93**2||Math.abs(h-y)>=.32)return false;
+ const x=(m.x+q.x)*.5,z=(m.z+q.z)*.5,k=(h+y)*.5+.78;
+ const r=.5*Math.sqrt((.93**2-d2)/d2);
+ const dx=(m.z-q.z)*r,dz=(q.x-m.x)*r;
+ for(let i=-1;i<=1;i+=2){
+  const a=x+i*dx,b=z+i*dz;
+  if(!P.hit(m.x,h+.78,m.z,a,k,b)&&!P.hit(q.x,y+.78,q.z,a,k,b))return true
+ }
+ return false
 }
 
 // Sample the footprint ahead only at the actor's own decision cadence.
@@ -134,7 +151,7 @@ function lookAround(u,m,now,dt){
 // A lateral step can meet a wall even if the original route is clear.
 // Prefer the legal route tangent, then slide on a free axis. The actual
 // accepted displacement, including the slide, determines gait and fatigue.
-function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest){
+function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest,others,corners){
  const scale=Math.min(1,cap/(Math.sqrt(vx*vx+vz*vz)||1));
  const ease=Math.min(1,dt*7.8);
  let X=m.vx+(vx*scale-m.vx)*ease,Z=m.vz+(vz*scale-m.vz)*ease;
@@ -173,6 +190,32 @@ function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest){
    }
   }
  }
+ // The tangent chosen around the closest neighbour can face a second
+ // shoulder. Only shorten this legal step. Never displace a neighbour,
+ // and allow free motion away from an old overlap.
+ if(others){
+  let fraction=1;
+  for(const q of others){
+   const a=x-q.x,b=z-q.z,approach=-(a*X+b*Z);
+   if(approach<=0)continue;
+   const L=Math.sqrt(a*a+b*b);
+   fraction=Math.min(fraction,Math.max(0,L-.80)*L/(dt*approach))
+  }
+  if(fraction<1){
+   X*=fraction;Z*=fraction;
+   if(!P.segment(x,z,x+X*dt,z+Z*dt,.32))X=Z=0
+  }
+ }
+ // The last step past a wall can bring a previously screened shoulder
+ // into reach. Stop that step only if it would reveal a closer overlap.
+ if(corners){
+  const a=x+X*dt,b=z+Z*dt;
+  for(const q of corners){
+   const d=sq(a-q.x,b-q.z);
+   if(d>=.64**2||d>=sq(x-q.x,z-q.z))continue;
+   if(bodyBrake(P,{x:a,z:b},q,P.height(a,b),P.height(q.x,q.z),false)){X=Z=0;break}
+  }
+ }
  // Come to rest before a sharp turn, including a forced wall slide.
  if(m.vx*X+m.vz*Z<-.06||X*X+Z*Z<.002)X=Z=0;
  m.vx=X;m.vz=Z;m.x=x+X*dt;m.z=z+Z*dt;m.speed=Math.sqrt(X*X+Z*Z)
@@ -206,6 +249,19 @@ function shoulder(P,m,near,v,now,nx,nz,offset){
 function takePost(m,post,now){
  post.x=m.tx=m.x;post.z=m.tz=m.z;post.arrived=true;
  m.stuck=0;m.lookUntil=now
+}
+
+// The person in the doorway can start following a trail while the rest
+// of the file is still coming through. Check the reachable group in
+// the ordinary neighbourhood. Nothing persists past this step.
+function returningFile(P,m,bins){
+ const key=cell(m.x,m.z);
+ for(const k of neighbours)for(let q=bins.get(key+k);q;q=q.nextInBin){
+  if(q.team!==m.team||(q.id>>4)===(m.id>>4)||!q.rejoining||q.intent16!==Intent.gap||
+     sq(q.x-m.x,q.z-m.z)>4.5**2)continue;
+  if(P.segment(m.x,m.z,q.x,q.z,.32))return true
+ }
+ return false
 }
 
 export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
@@ -269,13 +325,18 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  // A returning file can meet a different file in a one-body bend.
  // Share only the soft spacing after stalled progress. No change to
  // the brake, same-squad right of way or normal traffic at the gate.
- const split=m.tight&&m.rejoining&&m.progress16&&m.returnPath&&!m.recover16&&!m.threat&&
-  u.path.length&&!u.manualOrder&&now-m.progress16.since>2.5;
+ const split=m.tight&&m.rejoining&&m.progress16&&m.returnPath&&!m.threat&&
+  u.path.length&&!u.manualOrder&&now-m.progress16.since>2.5&&(!m.recover16||returningFile(P,m,bins));
+ // Opposite files can still meet at the previous door after both
+ // markers have left it. Use normal passing space for the two
+ // returning walkers. Same-file spacing and braking stay unchanged.
+ const atGate=m.tight&&m.rejoining&&!m.threat&&!u.manualOrder&&
+  u.path.length&&!u.inFile&&!u.flowing&&u.engage<0;
  const turning=transit&&!m.track&&d<3.3;
  const single=file&&u.inFile&&u.leftWidth+u.rightWidth<.20;
  const gap=job?1.34:m.avoid?.spread?4.18:turning||m.avoid||m.cover||m.crawling||m.relocating?1.74:
   single?2.76:file?3.9:transit?4.28:post?3.82:4.18;
- let forward=drive,side=0,rx=0,rz=0,clearance=Infinity,blocked=false,nearest=null;
+ let forward=drive,side=0,rx=0,rz=0,clearance=Infinity,blocked=false,nearest=null,others=null,corners=null;
  if(!resting){
   const key=cell(m.x,m.z);
   for(const k of neighbours)for(let q=bins.get(key+k);q;q=q.nextInBin){
@@ -284,7 +345,9 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    const len=a*a+b*b;
    if(len>20.25)continue;
    const own=q.team===m.team;
-   const passLane=split&&own&&q.rejoining&&q.tight&&(q.id>>4)!==(m.id>>4);
+   const passLane=own&&q.rejoining&&q.tight&&(q.id>>4)!==(m.id>>4)&&
+     (split||atGate&&(m.intent16===Intent.gap||q.intent16===Intent.gap)&&
+      nx*(q.tx-q.x)+nz*(q.tz-q.z)<-.35);
    // A separated walker can briefly close the usual following distance.
    // Keep the same personal pace, terrain tests and minimum body gap.
    const space=!own?1.12:passLane||m.recover16?(m.threat?1.52:1.60):
@@ -300,24 +363,29 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     // At an inside corner a grid cell can hide a guard's body or
     // an incoming file from steering, even on one unobstructed floor.
     const overlapping=crossing&&len<.8**2;
-    // A returning walker and a friend entering cover can meet at the
-    // same seam while their squad is in contact. Keep the body brake.
-    const approaching=len<1.06**2&&(own&&(m.rejoining&&q.cover||q.rejoining&&m.cover)||
-     !m.rejoining&&!q.rejoining&&!u.inFile||
-     own&&!u.manualOrder&&!m.threat&&(m.rejoining&&q.post?.arrived||
-     u.engage<0&&u.inFile&&(m.rejoining||q.rejoining)));
-    if((overlapping||approaching)&&len<clearance*clearance){
+    // A blocked grid edge keeps steering on its own side of a bend.
+    // The squad marker may already be outside the opening. Check the
+    // two actual bodies here, even if both are on separate return legs.
+    const approaching=len<1.06**2&&(own||!m.rejoining&&!q.rejoining&&!u.inFile);
+    if((overlapping||approaching)&&(len<clearance*clearance||len<.93**2)){
      const h=P.height(m.x,m.z),y=P.height(q.x,q.z);
      const close=overlapping&&own&&!u.manualOrder&&u.engage<0&&!m.pose&&!q.pose&&
       !m.work&&!q.work&&!m.aiming&&!q.aiming&&!m.cover&&!q.cover&&!m.avoid&&!q.avoid;
-     if(bodyBrake(P,m,q,h,y,close)){
-      nearest=q;clearance=Math.sqrt(len)
+     if(bodyBrake(P,m,q,h,y,close)||own&&shareCorner(P,m,q,h,y,len)){
+      const L=Math.sqrt(len);
+      if(nearest&&L<.93&&clearance<.93)(others||=[]).push(L<clearance?nearest:q);
+      if(L<clearance){nearest=q;clearance=L}
+     }else if(own&&len<.8**2&&Math.abs(h-y)<.32){
+      (corners||=[]).push(q)
      }
     }
     continue
    }
    if(len<1e-6){a=m.id<q.id?-.01:.01;b=0}
    const L=Math.sqrt(a*a+b*b);
+   // Only a second body within one capped step of the brake needs
+   // a further check. Ordinary movement allocates no list.
+   if(nearest&&L<.93&&clearance<.93)(others||=[]).push(L<clearance?nearest:q);
    if(L<clearance){
     clearance=L;if(L<1.06)nearest=q
    }
@@ -375,7 +443,15 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     if(!file||Math.abs(cross)>.20)side+=cross/L*radial;
     // In a file, avoid braking against a parallel stream at shoulder level.
     if(ahead>0&&Math.abs(cross)<(crossing?1.15:1.7)&&!pass&&L<space*.82){
-     forward=Math.min(forward,Math.max(0,along)+(L-space*.8)*.74)
+     // A short bend is a weak indication of shared travel. Look for
+     // a straight queue on a longer leg. Under fire, avoid backing
+     // up even on the short bounds between cover positions.
+     // The radial separation at arm’s length remains active.
+     const follow=Math.max(0,along)+(L-space*.8)*.74;
+     const queue=own&&m.tight&&q.tight&&m.rejoining&&q.rejoining&&
+      m.intent16!==Intent.gap&&q.intent16!==Intent.gap&&
+      (m.threat||d>5)&&nx*(q.tx-q.x)+nz*(q.tz-q.z)>(m.threat?2:5);
+     forward=Math.min(forward,queue?Math.max(0,follow):follow)
     }
    }
   }
@@ -441,7 +517,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    vx=Math.sin(pull)*along;vz=Math.cos(pull)*along
   }else vx=vz=0
  }
- integrate(P,m,dt,vx,vz,pace,nx,nz,m.crawling?0:Math.min(forward,vx*nx+vz*nz),nearest);
+ integrate(P,m,dt,vx,vz,pace,nx,nz,m.crawling?0:Math.min(forward,vx*nx+vz*nz),nearest,others,corners);
  const progress=m.vx*nx+m.vz*nz;
  m.stuck=d>.37&&progress<.22?(m.stuck||0)+dt:0;
  if(post&&!m.aiming&&!job&&!m.avoid&&!m.role&&!m.cover&&!m.rejoining){

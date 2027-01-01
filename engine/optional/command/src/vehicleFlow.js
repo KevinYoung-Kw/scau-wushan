@@ -110,6 +110,37 @@ function queueEntry(s,a,frames){
  return u.path[0]
 }
 
+// A merging driver may be yielding to a single vehicle across the lane
+// while the next bend is already held by a firing column. Count only
+// stationary allies, and require a real blockage on this driver's leg.
+function blockedTransfer(P,s,a,lane){
+ const {u,m,history:h,other:v}=a;
+ if(!a.march||!v||a.kind!=='merge'&&a.kind!=='follow'||a.crossing||
+    a.held<5||u.v>.15||v.v>=.5||u.engage>=0||h.checkColumn>s.time||
+    h.corner&&h.clearBy>s.time&&u.path.includes(h.corner))return false;
+ const r=routeRecord(u);
+ if(!r||r.end!==u.path.at(-1)||r.task!==s.tasks[u.i]||r.zone!==r.task?.zone||
+    r.change&&!r.change.effective)return false;
+ let count=0,blocked=false;
+ for(const b of lane){
+  const w=b.u;
+  if(w===u||w.engage<0||w.v>=.5||a.sight&&a.sight[w.engage]!==1||
+     sq(w.x-u.x,w.z-u.z)>24**2)continue;
+  count++;
+  if(!blocked){
+   const r=m.r+Math.hypot(b.m.length*.5,b.m.r)+.35;
+   for(const p of a.dots){
+    if(p.d>18)break;
+    if(p.d&&sq(p.x-w.x,p.z-w.z)<r*r&&P.segment(p.x,p.z,w.x,w.z,.4)){
+     blocked=true;break
+    }
+   }
+  }
+  if(count>=2&&blocked)return true
+ }
+ return false
+}
+
 export function vehicleFlow(P,nav,equipment){
  const frames=new WeakMap(),memory=new WeakMap(),queues=new WeakMap();
  function update(s){
@@ -163,6 +194,7 @@ export function vehicleFlow(P,nav,equipment){
     history.by=other.i;history.at=s.time;history.tries=0
    }
    a.held=s.time-history.at;
+   if(a.held>=5&&blockedTransfer(P,s,a,lane))a.side=u.path[0];
    if(a.held>3.5&&s.battle&&u.v<.12&&other.v<.12&&u.engage<0&&other.engage<0&&a.kind!=='merge')a.meet=s;
    if(a.held>2.5&&a.kind==='follow'&&a.gap<5.5&&u.v<.45&&!u.pending&&other.engage>=0){
     const head=frames.get(other);
@@ -178,6 +210,18 @@ export function vehicleFlow(P,nav,equipment){
    // A moving line keeps its orders. An immobile lead must eventually
    // leave the local search and return to ordinary route recovery.
    if(a.held<17)u.waitLine=s.time+1.7
+  }
+  // An unfinished grid search belongs to this exact task and pose.
+  // Losing its queue, seeing a contact or changing course cancels it.
+  for(const lane of lanes)for(const a of lane){
+   const h=a.history,f=h?.sideSearch;
+   if(!f)continue;
+   const u=a.u,task=s.tasks[u.i];
+   if(!a.side||a.side!==f.first||a.epoch!==f.epoch||u.entryAt!==f.life||a.other!==f.other||
+      f.end!==u.path.at(-1)||task!==f.task||task?.post!==f.post||s.time<f.at||s.time-f.at>2||
+      u.x!==f.x||u.z!==f.z||u.yaw!==f.yaw){
+    delete h.sideSearch;h.checkColumn=s.time+1;a.side=null
+   }
   }
   // Drivers further back cannot see the turn directly. Give the whole
   // line time to follow a verified manoeuvre instead of abandoning the

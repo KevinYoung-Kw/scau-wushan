@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {reviseRoute} from './routeTransaction.js';
+import {reviseRoute,routeRecord} from './routeTransaction.js';
 // A centre grid may miss an overhang or a corner swept during rotation.
 // On contact, test a short reverse, a new heading and a return to the
 // current order with the driver's own body collision checks.
@@ -73,7 +73,7 @@ export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
 // Look for a street that rejoins beyond the local square, possibly via
 // a junction behind the driver.
 // The temporary exclusion covers only the known friendly obstruction.
-export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
+export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=null,search=null){
  const m=equipment[u.k],o=equipment[other.k],start=[u.x,u.z];
  if(other.t!==u.t||other.v>=.5||!end)return false;
  const radius=Math.hypot(o.r,o.length*.5)+m.r+.75;
@@ -92,8 +92,9 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
  const near=(x,z)=>(x-other.x)**2+(z-other.z)**2;
  let blocked={has:k=>near(k%w+x0,(k/w|0)+z0)<(radius+.72)**2};
  if(near(...start)<(radius+1.5)**2||near(...goal)<(radius+1.5)**2)return false;
- if(!nav.local(all))return null;
- if(column){
+ if(!nav.local(all,!!check))return null;
+ if(search?.blocked)blocked=search.blocked;
+ else if(column){
   // The first parked vehicle can mask several others on the same road.
   // Stamp only friendly stopped hulls into a temporary grid for this search.
   blocked=new Set();
@@ -101,14 +102,37 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
    if(!v||v===u||v.t!==u.t||v.k===2||v.dead||v.out||v.hidden||v.v>=.5)continue;
    const d=Math.hypot(v.x-u.x,v.z-u.z);
    if(d>84)continue;
-   const o=equipment[v.k],radius=Math.min(d-.72,Math.hypot(o.r,o.length*.5)+m.r+.75+.72);
+   const o=equipment[v.k],radius=Math.min(d-.72,Math.hypot(o.r,o.length*.5)+m.r+(search?.35:1.47));
    for(let z=Math.max(z0,Math.ceil(v.z-radius));z<=Math.min(P.bounds[3],v.z+radius);z++){
     const width=Math.sqrt(radius*radius-(v.z-z)**2);
     for(let x=Math.max(x0,Math.ceil(v.x-width));x<=Math.min(x1,v.x+width);x++)blocked.add(x-x0+(z-z0)*w)
    }
   }
  }
- const path=P.route(...start,...goal,m.r,{blocked,localBudget:column?3200:4600,localOnly:column});
+ if(search){
+  if(!search.blocked){
+   // Work backwards from the normal rejoin in four-metre steps.
+   // A stopped crew may occupy the original goal or its approach.
+   search.blocked=blocked;
+   for(let reach=72;reach>=32;reach-=4){
+    let p=start,walked=0,count=0;
+    for(const next of u.path){
+     const d=distance(p,next);
+     if(walked+d>reach){
+      const k=(reach-walked)/d;
+      p=[p[0]+k*(next[0]-p[0]),p[1]+k*(next[1]-p[1])];walked=reach;break
+     }
+     walked+=d;p=next;count++;if(next===end)break
+    }
+    if(blocked.has(Math.round(p[0])-x0+(Math.round(p[1])-z0)*w)||!P.clear(...p,m.r))continue;
+    search.join={goal:p,skip:count,left:72-walked};break
+   }
+  }
+  if(!search.join)return false;
+  ({goal,skip,left}=search.join)
+ }
+ const path=P.route(...start,...goal,m.r,{blocked,localBudget:search?24576:column?3200:4600,localOnly:column,cursor16:search?.cursor});
+ if(search?.cursor.pending)return null;
  if(!path?.length||distance(path.at(-1),goal)>.72)return false;
  path[path.length-1]=goal;
  let prev=start,total=0;
@@ -120,7 +144,44 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
   if(near(prev[0]+t*dx,prev[1]+t*dz)<radius**2)return false;
   prev=p
  }
+ if(check&&!check(path,goal,skip))return false;
  return reviseRoute(u,null,skip,path,'branch')
+}
+
+// Reuse the same lane search, but verify the connected exit against
+// live friendly hulls before changing a queued vehicle's course.
+export function passColumn(P,nav,a,all,equipment,end,hull,damage,overlap,turnsIntoColumn){
+ const {u,m,history:h,other,now}=a,start=[u.x,u.z];
+ const d=Math.hypot(end[0]-u.x,end[1]-u.z);
+ if(d<80)return false;
+ const task=routeRecord(u).task;
+ const f=h.sideSearch??={at:now,x:u.x,z:u.z,yaw:u.yaw,task,post:task.post,epoch:a.epoch,life:u.entryAt,
+  first:u.path[0],end,other,cursor:{}};
+ const pass=aroundQueue(P,nav,u,all,other,equipment,end,true,(path,goal,skip)=>{
+  if(goal!==end&&(!u.path[skip]||!P.segment(...goal,...u.path[skip],m.r)))return false;
+  if(turnsIntoColumn(P,u,all,equipment,path[0]))return false;
+  const fleet=all.filter(w=>w&&w!==u&&w.t===u.t&&w.k!==2&&!w.dead&&!w.out&&!w.hidden);
+  let budget=820;
+  const clear=(x,z,yaw,m,D)=>--budget>=0&&hull(x,z,yaw,m,D)&&
+   !fleet.some(w=>Math.abs(x-w.x)<10&&Math.abs(z-w.z)<10&&overlap(x,z,yaw,m,w)>0);
+  let p=start,yaw=u.yaw;
+  for(const next of path){
+   // A short pull into a bay is allowed. A return through the tail is not.
+   const along=(end[0]-u.x)*(next[0]-u.x)+(end[1]-u.z)*(next[1]-u.z);
+   if(along< -7*d)return false;
+   yaw=sweep(P,m,clear,damage,p,next,yaw,.06,.35);
+   if(yaw===undefined)return false;
+   p=next
+  }
+  return true
+ },f);
+ if(pass===null&&f.cursor.pending){u.v=0;u.waitLine=now+.35;return true}
+ delete h.sideSearch;
+ h.checkColumn=now+(pass===null?.25:pass?32:12);
+ if(!pass)return false;
+ h.corner=f.join.goal;h.clearBy=now+8;h.next=now+5;h.branchAfter=now+24;
+ u.wait=u.v=0;u.waitLine=now+3;
+ return true
 }
 
 // A turn behind the lead vehicle may need the tail to give it room.

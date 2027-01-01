@@ -43,7 +43,7 @@ export function avoidCorner(P,nav,a,all,end,hull,damage,overlap){
  const origin=[u.x,u.z],stop=u.path.indexOf(end);
  let at=0;
  while(at<Math.min(stop,10)&&dist(origin,u.path[at])<4*m.length)at++;
- const goal=u.path[at],direct=at?dist(origin,goal):0;
+ let goal=u.path[at],direct=at?dist(origin,goal):0;
  const fail=()=>{delete h.tight;h.cornerNext=now+8;return false};
  const hold=()=>{u.v=0;return true};
  if(r&&(!tight||r.first!==u.path[0]||r.goal!==goal||r.end!==end||r.task!==rec.task||
@@ -57,7 +57,7 @@ export function avoidCorner(P,nav,a,all,end,hull,damage,overlap){
  let left=600;
  const clear=(x,z,y,m,D)=>left-->0&&hull(x,z,y,m,D)&&!fleet.some(v=>
   Math.abs(v.x-x)<9&&Math.abs(v.z-z)<9&&overlap(x,z,y,m,v)>0);
- let pivot,yaw;
+ let pivot,yaw,lateral=false;
  if(r){
   if(occupied())return fail();
   if(!r.pivot)return rock(P,m,clear,damage,r)?hold():fail();
@@ -66,10 +66,28 @@ export function avoidCorner(P,nav,a,all,end,hull,damage,overlap){
   pivot=[u.x-m.length*.8*Math.sin(u.yaw),u.z-m.length*.8*Math.cos(u.yaw)];
   yaw=sweep(P,m,clear,damage,origin,pivot,u.yaw);
   if(yaw===undefined){
-   if(!tight||occupied())return fail();
-   h.tight={start:origin,angle:u.yaw,yaw:u.yaw,at:now,epoch:a.epoch,goal,first:u.path[0],
-    end,order:a.march,task:rec.task,changes:rec.changes,path:[],bearing:Math.atan2(goal[0]-u.x,goal[1]-u.z)};
-   return hold()
+   if(occupied())return fail();
+   if(tight){
+    h.tight={start:origin,angle:u.yaw,yaw:u.yaw,at:now,epoch:a.epoch,goal,first:u.path[0],
+     end,order:a.march,task:rec.task,changes:rec.changes,path:[],bearing:Math.atan2(goal[0]-u.x,goal[1]-u.z)};
+    return hold()
+   }
+   // A clear centre line can hide a wall on the turning side. Try the
+   // perpendicular grid lane on the open side before repeating the turn.
+   // No backwards exit into a following queue, no change to a crossing.
+   if(a.passage||a.crossing||!rec||rec.end!==end||!rec.task||rec.zone!==rec.task.zone||
+      u.contact>=0||u.lock>=0||u.lostLinkAt||u.path.at(-1)!==end)return fail();
+   let j=0;
+   while(j<at&&dist(origin,u.path[j])<2*m.length)j++;
+   if(!j)return fail();
+   const q=u.path[j],bearing=Math.atan2(q[0]-u.x,q[1]-u.z);
+   const right=Math.PI*.5,side=Math.sign(Math.sin(bearing-u.yaw));
+   const axis=(Math.round(u.yaw/right)-side)*right;
+   if(!side||Math.cos(axis-u.yaw)<-.001)return fail();
+   pivot=[u.x+m.length*Math.sin(axis),u.z+m.length*Math.cos(axis)];
+   yaw=sweep(P,m,clear,damage,origin,pivot,u.yaw);
+   if(yaw===undefined)return fail();
+   lateral=true;at=j;goal=q;direct=dist(origin,goal)
   }
  }
  const [x0,z0,x1]=P.bounds,w=x1-x0+1;
@@ -88,7 +106,7 @@ export function avoidCorner(P,nav,a,all,end,hull,damage,overlap){
   if(yaw===undefined)return fail();
   p=q
  }
- if(!reviseRoute(u,now,at,[...approach,...path.slice(0,-1)],r?'shunt':'back-out'))return fail();
+ if(!reviseRoute(u,now,at,[...approach,...path.slice(0,-1)],r?'shunt':lateral?'turn':'back-out'))return fail();
  h.corner=goal;h.clearBy=now+18+Math.min(24,(approach.length-1)*.75);h.cornerNext=now+30;
  u.waitLine=Math.max(u.waitLine||0,h.clearBy);u.v=0;return true
 }
