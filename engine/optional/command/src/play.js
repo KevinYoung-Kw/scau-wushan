@@ -511,7 +511,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   Object.assign(g,{s:display,team:world.team,exercise:rec.config.exercise||state.rules.exercise,doctrine:rec.config.doctrine||state.doctrines?.[world.team]||'balanced',room:null,paused:true,planning:!!savedUI.planning,auto:!!world.auto,lab:false,rate:1,reach:false});
   g.storyWatch15=rec.config.entry==='campaign13'?state.rules.chapter:null;
   if(watchFor(g.storyWatch15))g.weather=watchFor(g.storyWatch15).name;
-  formationStart(savedUI.traces15,archive);
+  formationStart(savedUI.traces15,archive,!!savedUI.camera);
   for(const k of ['big','mx','mz0','mz','group','formation','custom','weather','watchMan'])if(savedUI[k]!=null)g[k]=savedUI[k];
   const selected=savedUI.selected?.filter(i=>display.u[i]?.t===g.team);
   if(selected?.length)g.selected=selected;
@@ -588,7 +588,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   desk.close();
   systemMenu(g,{modal,close,action,canLoad,canSave,review:echo.ready,save:saveSlot,read:async slot=>loadSlot(await loadGame(slot))})
  }
- function formationStart(traces=null,archive=true){
+ function formationStart(traces=null,archive=true,restoringCamera=false){
   observer.reset();
   if(archive)timeline.reset();
   g.s={...g.s,traces15:captureTraces(P,g.s,g.team,traces)};
@@ -597,7 +597,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   hud.resetRadar();drawHQ.editor.close();reports.reset();g.starting=null;confirmations.clear();perf?.reset();
   mapOrigin=null;returnMap=null;g.frameMap13=null;
   g.custom={};g.quickStrike=false;g.ghost=null;g.pointer=null;g.coverage=false;g.air=-1;g.selected=Array.from({length:4*g.s.rules.brigades},(_,i)=>offset()+i);g.group=0;g.formation='auto';g.mode='';g.drag=null;
-  g.mx=campus()?0:-600;g.mz0=campus()?-160:-140;g.mz=1;wide();g.big=innerWidth<=740;previous=null;acc=0;realtime.reset();held={};close()
+  g.mx=campus()?0:-600;g.mz0=campus()?-160:-140;g.mz=1;
+  // A saved camera is applied synchronously below the formation reset.
+  // Keep the map origin without starting a second trip to the spawn.
+  if(!restoringCamera)wide();
+  else if(g.s.battle)centerLine(g.s);
+  g.big=innerWidth<=740;previous=null;acc=0;realtime.reset();held={};close()
  }
  // The original deployment remains paused until the new world and its
  // own-seat follow camera are both ready. Cancelling keeps the old timeline.

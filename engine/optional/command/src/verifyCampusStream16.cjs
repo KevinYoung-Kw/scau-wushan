@@ -87,7 +87,55 @@ function compareGeometry(){
  }
 }
 
+// A camera cut can change only the next eligible site. Preserve retries,
+// queue order and the original hooks on failure, a new map, or exit.
+async function verifyLanding16(){
+ const page=(lod,x,key)=>[lod,0,0,0,x,0,-5,x+5,0,5,0,key];
+ const slot=(id,page,count)=>({record:{asset:id,bounds:[-9,-9,9,9],
+  source:{render:[{page,lower:Array(count)}]}},distance:0,retry:0});
+ const native=slot('native','floor',0),a=slot('edge','floor',1),b=slot('centre','floor',6),
+  remote=slot('remote','other',80),lod=slot('lod','far',90);
+ const slots=[native,a,b,remote,lod],order=slots.slice(),calls=[];
+ let fail=false,clock=0,pauses=0;
+ const jobs={ms:3,async pause(){pauses++}},sites={draining:0},atlas={pages:[page(0,-1,'floor'),page(0,60,'other'),page(1,0,'far')]};
+ const host={slots,source:{},enter:78,show(){},issue(){
+  assert.equal(this.slots.length,order.length);
+  assert.deepEqual(new Set(this.slots),new Set(order));
+  assert(this.slots.every(s=>s.distance>=0));
+  if(fail)throw Error('reader failed');
+  if(this.pending)return;
+  let first;
+  for(const s of this.slots)if(!s.visible&&s.retry<=performance.now()&&s.distance<=this.enter&&(!first||first.distance>s.distance))first=s;
+  calls.push(first?.record.asset)
+ }};
+ const saved=[host.issue,host.show,jobs.pause];
+ const land={models:host,atlas,jobs,sites,prepareArrival(){host.issue()}};
+ const stream=campusStream(land,{clock:()=>clock}),cut=cameraArrival(land);
+ function verify(label){assert.equal(calls.at(-1),label);assert.equal(host.slots,slots);assert.deepEqual(slots,order)}
+ host.issue();verify('native');
+ cut.prepare([0,0,0]);verify('centre');
+ b.retry=Infinity;host.issue();verify('edge');
+ b.retry=0;b.visible={};host.issue();verify('edge');
+ b.visible=undefined;b.distance=1;host.issue();verify('edge');
+ b.distance=0;host.pending={};const n=calls.length;host.issue();assert.equal(calls.length,n);delete host.pending;
+ fail=true;assert.throws(()=>host.issue(),/reader failed/);verify('edge');fail=false;
+ cut.prepare([61,0,0]);verify('native');
+ cut.prepare([0,0,0]);verify('centre');land.contacts={};host.issue();verify('native');
+ cut.prepare([0,0,0]);land.atlas={...atlas};host.issue();verify('native');
+ cut.prepare([0,0,0]);verify('centre');
+ sites.draining=1;stream.frame();
+ for(let i=0;i<6;i++)await jobs.pause();
+ assert.equal(pauses,6);
+ const gate=jobs.pause();assert.equal(stream.stats.waits,1);stream.frame();await gate;
+ cut.release();host.issue();verify('native');
+ for(let i=0;i<10;i++)await jobs.pause();
+ assert.equal(pauses,16);
+ stream.dispose();assert.deepEqual([host.issue,host.show,jobs.pause],saved);
+ assert.deepEqual(slots,order)
+}
+
 async function verifyCampusStream16(){
+ await verifyLanding16();
  compareShade();
  compareGeometry();
  compareViews();
