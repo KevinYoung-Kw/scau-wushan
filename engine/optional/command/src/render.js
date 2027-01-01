@@ -21,7 +21,7 @@ import {dressRoads} from './roads.js'
 import {photographic,shotDistrict} from './optics.js'
 import {fieldSky} from './fieldSky.js'
 import {visualGround} from './visualGround.js'
-import {makeUnit,releaseUnitAssets} from './units.js'
+import {actorPool16,releaseUnitAssets} from './units.js'
 import {clamp,diff} from './sim.js'
 const V=T.Vector3, PI=Math.PI;
 const formation=[[0,0],[-.95,-1.45],[.95,-2.35],[-.24,-3.5]];
@@ -65,23 +65,8 @@ export function createField(view,P,{session,horizon}={}){
  image.colorSpace=T.SRGBColorSpace;
  const base=new T.Mesh(relief,new T.MeshBasicMaterial({map:image,color:0xb6c5b7,toneMapped:false}));
  base.name='Wushan / distant terrain';base.renderOrder=15;base.visible=false;sc.add(base);
- const ground=visualGround(view.landscape,P),pools=[[],[]],crowd=createCrowd(sc,ground);
+ const ground=visualGround(view.landscape,P),pool=actorPool16(sc),crowd=createCrowd(sc,ground);
  let frame=0,prevTime=-1,context='';
- function actors(u,size){
-   const pool=pools[u.t],slot=(u.slot??(u.i-u.t*size))+64*u.k;
-   let entry=pool[slot];
-   if(!entry){
-     const group=new T.Group(),members=[];
-     group.name='Field / '+u.t+' / '+slot;
-     for(let j=0;j<(u.k===2?4:1);j++){
-       const actor=makeUnit(u.k,u.t,slot%64+1,j);group.add(actor.root);members.push(actor);
-     }
-     entry=pool[slot]={group,members};
-   }
-   if(!entry.group.parent)sc.add(entry.group);
-   entry.frame=frame;
-   return entry.members;
- }
  const stageShot=shotDistrict(view.landscape?.models);
  const timber=fallingTrees(view,P),grove=createGrove(view,P),quality=photographic(view),weather=fieldSky(view.sky,view.finish?.finish?.material,view,P),
    roads=dressRoads(view,P), damage=makeDemolition(view,P),fx=makeFX(view,P,ground);
@@ -241,7 +226,7 @@ export function createField(view,P,{session,horizon}={}){
   crowd.draw(s,eye,dt,reset,game.quality==='low',shown,aim,{fov,aspect,far:cam.far,muzzle:fx.muzzle,team:game.team,lab:game.lab});
   for(let u of s.u){
    if((u.people!=null&&u.k===2)||!shown(u,lab))continue;
-   const group=actors(u,size),sin=Math.sin(u.yaw),cos=Math.cos(u.yaw);
+   const group=pool.actors(u,size,frame),sin=Math.sin(u.yaw),cos=Math.cos(u.yaw);
    for(let j=0;j<group.length;j++){
     const obj=group[j],[a,b]=formation[j];
     let x=u.x+a*cos+b*sin,z=u.z-a*sin+b*cos;
@@ -250,8 +235,7 @@ export function createField(view,P,{session,horizon}={}){
     place(obj,x,z,u.yaw,u,dt,s.time+j*.196)
    }
   }
-  for(const pool of pools)for(const entry of pool)
-   if(entry?.group.parent&&entry.frame!==frame)sc.remove(entry.group);
+  pool.finishFrame(frame);
   timber(rig,game,reset);grove(rig,game,dt,reset);roads(rig,game,dt,reset);damage(rig,game,dt);fx(rig,game,dt,reset);
   zones.forEach((ring,j)=>{
    const zone=s.zones[j];
@@ -309,7 +293,7 @@ export function createField(view,P,{session,horizon}={}){
   arrival.release();
   stageShot();ground.dispose();crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
   const trash=new Set();
-  for(const pool of pools)for(const entry of pool)if(entry){
+  for(const entry of pool.entries){
    entry.group.removeFromParent();
    entry.group.traverse(o=>{
     o.skeleton?.dispose();

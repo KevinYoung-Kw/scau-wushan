@@ -175,12 +175,15 @@ function bake(key,build,detailed){
  const numerals=[];
  function stencil(x,y,z,scale,col){
    box(col,x,y,z,scale*3.55,scale*2.25,.019);
-   for(let i=0;i<2;i++){
-     const a=x-(i-.5)*scale*1.35;
-     for(let [mark,s,t] of [['a',0,1],['b',1,.5],['c',1,-.5],['d',0,-1],['e',-1,-.5],['f',-1,.5],['g',0,0]]){
+   // Share both layouts across all serials. The private index selects
+   // one centred row. Two-digit silhouettes retain their original width.
+   for(const width of [2,3])for(let i=0;i<width;i++){
+     const sx=scale*(width===3?.79:1);
+     const a=x-(i-(width-1)*.5)*sx*1.35;
+     for(const [mark,s,t] of [['a',0,1],['b',1,.5],['c',1,-.5],['d',0,-1],['e',-1,-.5],['f',-1,.5],['g',0,0]]){
        const from=faces.length;
-       box(white,a-s*scale*.45,y+t*scale*.8,z-.013,scale*(s?.145:.74),scale*(s?.68:.16),.01);
-       numerals.push({i,mark,from,end:faces.length})
+       box(white,a-s*sx*.45,y+t*scale*.8,z-.013,sx*(s?.145:.74),scale*(s?.68:.16),.01);
+       numerals.push({width,i,mark,from,end:faces.length})
      }
    }
  }
@@ -196,13 +199,13 @@ function bake(key,build,detailed){
 const segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
 function numbered(k,geometry,id){
  const marks=geometry.userData.numerals;
- if(!marks||!Number.isInteger(id)||id<1||id>99)return geometry;
+ if(!marks||!Number.isInteger(id)||id<1||id>999)return geometry;
  const ref=k+'#'+id;
  if(cache.has(ref))return cache.get(ref);
- const digits=[segments[Math.floor(id/10)],segments[id%10]];
+ const digits=Array.from(String(id).padStart(2,'0'),n=>segments[Number(n)]);
  const arr=geometry.index.array,faces=new arr.constructor(arr.length);
  let read=0,write=0;
- for(const mark of marks)if(!digits[mark.i].includes(mark.mark)){
+ for(const mark of marks)if(mark.width!==digits.length||!digits[mark.i].includes(mark.mark)){
   faces.set(arr.subarray(read,mark.from),write);write+=mark.from-read;read=mark.end
  }
  faces.set(arr.subarray(read),write);write+=arr.length-read;
@@ -683,6 +686,34 @@ function vehicle(kind,team,number=kind+1){
  return {root,muzzle,update}
 }
 export function makeUnit(type,team,number,member=0){return type===2?makeTrooper(team,false,(number+member)&3):vehicle(type,team,number)}
+// Cache the full identity. Network indices shift when the roster changes,
+// and a single numbered slot can serve different branches in different
+// scenarios. Only walk entries that were actually created.
+export function actorPool16(scene){
+ const sides=[[],[]],entries=[];
+ function actors(u,size,frame){
+  const slot=u.slot??(u.i-u.t*size);
+  const bySlot=sides[u.t][u.k]??=[];
+  let entry=bySlot[slot];
+  if(!entry){
+   const group=new T.Group(),members=[];
+   group.name='Field / '+u.t+' / '+slot;
+   for(let j=0;j<(u.k===2?4:1);j++){
+    const actor=makeUnit(u.k,u.t,slot+1,j);
+    group.add(actor.root);members.push(actor)
+   }
+   entry=bySlot[slot]={group,members};
+   entries.push(entry)
+  }
+  if(!entry.group.parent)scene.add(entry.group);
+  entry.frame=frame;
+  return entry.members
+ }
+ function finishFrame(frame){
+  for(const entry of entries)if(entry.group.parent&&entry.frame!==frame)scene.remove(entry.group)
+ }
+ return {actors,entries,finishFrame}
+}
 export function releaseUnitAssets(){
  releaseArmor();releaseTrooperAssets();
  for(let g of [...cache.values(),...prims.values()])g.dispose();

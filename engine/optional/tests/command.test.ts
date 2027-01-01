@@ -141,6 +141,9 @@ test('command / deformation and planted boots on moving and stopped rigs',()=>{
 test('command / equipment continuity, posture and visible reactions',()=>{
   return load('../command/src/verifyWardrobe15.cjs')
 })
+test('command / full roster identity in the vehicle pool and number stencils',()=>{
+  return load('../command/src/verifyIdentity16.cjs')
+})
 test('command / impact placement, field memory, mist and contact budgets',()=>{
   return load('../command/src/verifyEffects15.cjs')
 })
