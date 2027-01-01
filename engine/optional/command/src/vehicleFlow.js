@@ -113,7 +113,7 @@ function queueEntry(s,a,frames){
 // A merging driver may be yielding to a single vehicle across the lane
 // while the next bend is already held by a firing column. Count only
 // stationary allies, and require a real blockage on this driver's leg.
-function blockedTransfer(P,s,a,lane){
+function blockedTransfer(P,s,a,lane,memory){
  const {u,m,history:h,other:v}=a;
  if(!a.march||!v||a.kind!=='merge'&&a.kind!=='follow'||a.crossing||
     a.held<5||u.v>.15||v.v>=.5||u.engage>=0||h.checkColumn>s.time||
@@ -136,9 +136,22 @@ function blockedTransfer(P,s,a,lane){
     }
    }
   }
-  if(count>=2&&blocked)return true
  }
- return false
+ if(!count||!blocked&&a.kind!=='merge')return false;
+ // A lead that left this queue can mark an open branch for a second
+ // crew on the same order. Use only the record of a successful movement.
+ // The follower still searches from its own pose and sweeps every turn.
+ for(const b of lane){
+  const w=b.u,open=memory.get(w.path)?.branchOpen;
+  if(!open||open.epoch!==s.terrainEpoch||s.time<open.at||s.time-open.at>20)continue;
+  const r=routeRecord(w),move=r?.change;
+  if(w===u||move?.reason!=='branch'||!move.effective||move.at!==open.at||
+     w.engage>=0||w.v<1.1||w.lostLinkAt||!onMarch(s,w)||r.task!==s.tasks[w.i]||
+     r.zone!==s.tasks[u.i].zone||r.end!==w.path.at(-1)||
+     sq(u.x-move.x,u.z-move.z)>(3*m.length)**2||sq(w.x-move.x,w.z-move.z)<30**2)continue;
+  a.openLane=true;break
+ }
+ return blocked&&count>=2||a.openLane
 }
 
 export function vehicleFlow(P,nav,equipment){
@@ -194,7 +207,7 @@ export function vehicleFlow(P,nav,equipment){
     history.by=other.i;history.at=s.time;history.tries=0
    }
    a.held=s.time-history.at;
-   if(a.held>=5&&blockedTransfer(P,s,a,lane))a.side=u.path[0];
+   if(a.held>=5&&blockedTransfer(P,s,a,lane,memory))a.side=u.path[0];
    if(a.held>3.5&&s.battle&&u.v<.12&&other.v<.12&&u.engage<0&&other.engage<0&&a.kind!=='merge')a.meet=s;
    if(a.held>2.5&&a.kind==='follow'&&a.gap<5.5&&u.v<.45&&!u.pending&&other.engage>=0){
     const head=frames.get(other);

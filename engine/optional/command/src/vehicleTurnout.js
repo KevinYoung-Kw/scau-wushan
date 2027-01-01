@@ -73,7 +73,7 @@ export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
 // Look for a street that rejoins beyond the local square, possibly via
 // a junction behind the driver.
 // The temporary exclusion covers only the known friendly obstruction.
-export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=null,search=null){
+export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=null,search=null,sight=null){
  const m=equipment[u.k],o=equipment[other.k],start=[u.x,u.z];
  if(other.t!==u.t||other.v>=.5||!end)return false;
  const radius=Math.hypot(o.r,o.length*.5)+m.r+.75;
@@ -102,7 +102,12 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=n
    if(!v||v===u||v.t!==u.t||v.k===2||v.dead||v.out||v.hidden||v.v>=.5)continue;
    const d=Math.hypot(v.x-u.x,v.z-u.z);
    if(d>84)continue;
-   const o=equipment[v.k],radius=Math.min(d-.72,Math.hypot(o.r,o.length*.5)+m.r+(search?.35:1.47));
+   // Only a firing line reaching the original merge needs a longer
+   // reservation. One local obstruction keeps the ordinary search.
+   if(search?.mayExtend&&v.engage>=0&&(!sight||sight[v.engage]===1)&&
+      Math.hypot(v.x-goal[0],v.z-goal[1])<24)search.farEnd=true;
+   const o=equipment[v.k],margin=!search?1.47:search.near ? .75 : .35;
+   const radius=Math.min(d-.72,Math.hypot(o.r,o.length*.5)+m.r+margin);
    for(let z=Math.max(z0,Math.ceil(v.z-radius));z<=Math.min(P.bounds[3],v.z+radius);z++){
     const width=Math.sqrt(radius*radius-(v.z-z)**2);
     for(let x=Math.max(x0,Math.ceil(v.x-width));x<=Math.min(x1,v.x+width);x++)blocked.add(x-x0+(z-z0)*w)
@@ -110,11 +115,13 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=n
   }
  }
  if(search){
-  if(!search.blocked){
-   // Work backwards from the normal rejoin in four-metre steps.
-   // A stopped crew may occupy the original goal or its approach.
+  if(!search.join){
+   // Work backwards to a free rejoin on this order. An extended search
+   // needs a second block and room to straighten before merging.
    search.blocked=blocked;
-   for(let reach=72;reach>=32;reach-=4){
+   const far=search.extended,limit=far?72+4*m.length:32;
+   const range=far?2*72+2*m.length:search.near?72-3*m.length:72;
+   for(let reach=range;reach>=limit;reach-=4){
     let p=start,walked=0,count=0;
     for(const next of u.path){
      const d=distance(p,next);
@@ -139,13 +146,46 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false,check=n
  for(const p of path){
   const dx=p[0]-prev[0],dz=p[1]-prev[1],d2=dx*dx+dz*dz;
   total+=Math.sqrt(d2);
-  if(total>72-left+96||!P.segment(...prev,...p,m.r))return false;
+  if(total>72-left+96){
+   // A line of stationary vehicles can force the branch much farther
+   // along the road and then back into the same queue. Try to rejoin
+   // beyond that line once. Charge the entire last slice even if it
+   // ended early, and wait for the next local navigation slot.
+   if(search?.farEnd&&!search.near&&!search.extended&&goal!==end&&
+      u.path.at(-1)===end&&distance(goal,end)>4*m.length){
+    const remaining=(search.cursor.remaining??24576)-3072;
+    if(remaining>0){
+     search.extended=true;delete search.join;
+     search.cursor={remaining,pending:true};
+     return null
+    }
+   }
+   return false
+  }
+  if(!P.segment(...prev,...p,m.r))return false;
   const t=d2?Math.min(1,Math.max(0,((other.x-prev[0])*dx+(other.z-prev[1])*dz)/d2)):0;
   if(near(prev[0]+t*dx,prev[1]+t*dz)<radius**2)return false;
   prev=p
  }
  if(check&&!check(path,goal,skip))return false;
  return reviseRoute(u,null,skip,path,'branch')
+}
+
+// A moving lead may have already taken this exact branch. Reserve
+// entry only after it has cleared the entire 30 m driving forecast.
+// Keep the full test for a stop, turn, crossing or unrelated order.
+function followingBranch(w,u,task,from,next,after,now){
+ if(!after||w.v<1.1||w.engage>=0||w.contact>=0||w.lock>=0||w.lostLinkAt||
+    w.mode!=='push'||w.manualOrder||w.pending||w.routeFailed||w.retryOrder||w.brakeUntil>now||w.contactAt>now||
+    w.serial15||w.march15||w.paused15||Math.hypot(w.x-u.x,w.z-u.z)<30)return false;
+ const r=routeRecord(w),link=r?.task;
+ if(r?.change?.reason!=='branch'||!r.change.effective||now<r.change.at||now-r.change.at>20||r.end!==w.path.at(-1)||
+    !link?.autoSector||link.zone!==task.zone||r.zone!==link.zone||
+    link.held!=null||link.handoff!=null||link.duty)return false;
+ const same=(a,b)=>a&&a[0]===b[0]&&a[1]===b[1];
+ if(!same(w.path[0],next)||!same(w.path[1],after))return false;
+ const dx=next[0]-from[0],dz=next[1]-from[1];
+ return dx*Math.sin(w.yaw)+dz*Math.cos(w.yaw)>.95*Math.hypot(dx,dz)
 }
 
 // Reuse the same lane search, but verify the connected exit against
@@ -155,17 +195,34 @@ export function passColumn(P,nav,a,all,equipment,end,hull,damage,overlap,turnsIn
  const d=Math.hypot(end[0]-u.x,end[1]-u.z);
  if(d<80)return false;
  const task=routeRecord(u).task;
+ const rejected=h.blockedExit;
+ const near=!!(rejected&&rejected.until>=now&&rejected.task===task&&rejected.post===task.post&&
+  rejected.epoch===a.epoch&&rejected.life===u.entryAt&&rejected.other===other&&rejected.end===end&&
+  rejected.first===u.path[0]&&Math.hypot(rejected.x-u.x,rejected.z-u.z)<.5&&Math.abs(rejected.yaw-u.yaw)<.1);
+ if(rejected)delete h.blockedExit;
  const f=h.sideSearch??={at:now,x:u.x,z:u.z,yaw:u.yaw,task,post:task.post,epoch:a.epoch,life:u.entryAt,
-  first:u.path[0],end,other,cursor:{}};
+  first:u.path[0],end,other,cursor:{},near,extended:!!a.openLane,
+  mayExtend:other.engage>=0&&(!a.sight||a.sight[other.engage]===1)};
  const pass=aroundQueue(P,nav,u,all,other,equipment,end,true,(path,goal,skip)=>{
   if(goal!==end&&(!u.path[skip]||!P.segment(...goal,...u.path[skip],m.r)))return false;
   if(turnsIntoColumn(P,u,all,equipment,path[0]))return false;
   const fleet=all.filter(w=>w&&w!==u&&w.t===u.t&&w.k!==2&&!w.dead&&!w.out&&!w.hidden);
-  let budget=820;
-  const clear=(x,z,yaw,m,D)=>--budget>=0&&hull(x,z,yaw,m,D)&&
-   !fleet.some(w=>Math.abs(x-w.x)<10&&Math.abs(z-w.z)<10&&overlap(x,z,yaw,m,w)>0);
-  let p=start,yaw=u.yaw;
-  for(const next of path){
+  let budget=820,p=start,yaw=u.yaw,k=0;
+  const clear=(x,z,yaw,m,D)=>{
+   if(--budget<0)return false;
+   if(!hull(x,z,yaw,m,D)){
+    // At the next normal retry, rejoin before a blocked distant turn.
+    if(!f.near&&!f.extended&&Math.hypot(x-u.x,z-u.z)>72-3*m.length){
+     const {x,z,yaw,task,post,epoch,life,first,end,other}=f;
+     h.blockedExit={x,z,yaw,task,post,epoch,life,first,end,other,until:now+20}
+    }
+    return false
+   }
+   return !fleet.some(w=>Math.abs(x-w.x)<10&&Math.abs(z-w.z)<10&&overlap(x,z,yaw,m,w)>0&&
+    !followingBranch(w,u,task,p,path[k],path[k+1],now))
+  };
+  for(;k<path.length;k++){
+   const next=path[k];
    // A short pull into a bay is allowed. A return through the tail is not.
    const along=(end[0]-u.x)*(next[0]-u.x)+(end[1]-u.z)*(next[1]-u.z);
    if(along< -7*d)return false;
@@ -174,11 +231,12 @@ export function passColumn(P,nav,a,all,equipment,end,hull,damage,overlap,turnsIn
    p=next
   }
   return true
- },f);
+ },f,a.sight);
  if(pass===null&&f.cursor.pending){u.v=0;u.waitLine=now+.35;return true}
  delete h.sideSearch;
  h.checkColumn=now+(pass===null?.25:pass?32:12);
  if(!pass)return false;
+ if(f.extended)h.branchOpen={at:now,epoch:a.epoch};
  h.corner=f.join.goal;h.clearBy=now+8;h.next=now+5;h.branchAfter=now+24;
  u.wait=u.v=0;u.waitLine=now+3;
  return true

@@ -181,6 +181,9 @@ test('command / ordered ray groups preserve seams, horizon crossings and room-sp
 test('command / a vehicle stuck turning may rejoin its unchanged transfer after a swept approach',()=>{
   load('../command/src/verifyVehicleGate16.cjs')
 })
+test('command / queued vehicles reuse an exit only after the lead has cleared it',()=>{
+  load('../command/src/verifyBranch16.cjs')
+})
 test('command / blocked turns and two-way physical corner recovery',()=>{
   load('../command/src/verifyPivot16.cjs')
 })
@@ -208,6 +211,9 @@ test('command / returning actors brake for the next shoulder, not through a wall
 })
 test('command / leave the approach to an automatic halt clear',()=>{
   load('../command/src/verifyGuardLane16.cjs')
+})
+test('command / opposing walkers clear the shoulder and leave room to return',()=>{
+  load('../command/src/verifyYield16.cjs')
 })
 test('command / private sentry bypass, interruptions and saved steps',()=>{
   load('../command/src/verifySentry16.cjs')

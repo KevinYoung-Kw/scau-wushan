@@ -264,6 +264,40 @@ function returningFile(P,m,bins){
  return false
 }
 
+// Check both the shoulder and the first step out of it. Avoid steering
+// into a third walker. Only reachable allies can occupy this lane.
+function freeShoulder(P,m,q,bins,x,z,nx,nz){
+ const X=x+nx*.65,Z=z+nz*.65;
+ if(!P.segment(m.x,m.z,x,z,.32)||!P.segment(x,z,X,Z,.32))return false;
+ const dx=x-m.x,dz=z-m.z,D=dx*dx+dz*dz||1;
+ const key=cell(x,z);
+ for(const k of neighbours)for(let p=bins.get(key+k);p;p=p.nextInBin){
+  if(p===m||p===q||p.team!==m.team)continue;
+  const a=p.x-m.x,b=p.z-m.z;
+  if(a*a+b*b>=2.2**2)continue;
+  const t=Math.max(0,Math.min(1,(a*dx+b*dz)/D));
+  const r=p.x-x,s=p.z-z,h=Math.max(0,Math.min(.65,r*nx+s*nz));
+  if((sq(a-t*dx,b-t*dz)<.80**2||sq(r-h*nx,s-h*nz)<.80**2)&&
+     P.segment(m.x,m.z,p.x,p.z,.32))return false
+ }
+ return true
+}
+
+// Yield only to a detached walker unable to advance along a checked
+// return leg. Follow the side already taken if there is still room.
+function meet(P,m,q,nx,nz,a,b,bins){
+ const cross=a*nz-b*nx,dx=q.tx-q.x,dz=q.tz-q.z;
+ const along=nx*dx+nz*dz;
+ if(-a*nx-b*nz<.10||Math.abs(cross)>1.22||along>-.65||
+    along*along<.5*(dx*dx+dz*dz))return 0;
+ const first=Math.abs(cross)>.22?Math.sign(cross):1;
+ for(let j=0;j<2;j++){
+  const side=j?-first:first,shift=side*.92-cross;
+  if(Math.abs(shift)<=1.20&&freeShoulder(P,m,q,bins,m.x+nz*shift,m.z-nx*shift,nx,nz))return side
+ }
+ return 0
+}
+
 export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const post=m.post;
  m.passing16=false;
@@ -345,7 +379,14 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    const len=a*a+b*b;
    if(len>20.25)continue;
    const own=q.team===m.team;
-   const passLane=own&&q.rejoining&&q.tight&&(q.id>>4)!==(m.id>>4)&&
+   const shoulderSign=q.recover16&&q.rejoining&&q.intent16===Intent.route&&q.stuck>.35&&q.returnPath?.length&&
+     own&&m.tight&&q.tight&&len<2.8**2&&(q.id>>4)!==(m.id>>4)&&
+     !m.rejoining&&m.intent16===Intent.follow&&!u.manualOrder&&!post&&!job&&
+     !m.aiming&&!m.avoid&&!m.cover&&!m.role&&!m.crawling&&!m.relocating&&!m.reposition&&!m.stepAside&&
+     !q.post&&!q.aiming&&!q.avoid&&!q.cover&&!q.role&&!q.work&&!q.crawling&&
+     !q.help&&!q.runner&&!q.relocating&&!q.reposition&&!q.stepAside&&
+     meet(P,m,q,nx,nz,a,b,bins);
+   const passLane=shoulderSign||own&&q.rejoining&&q.tight&&(q.id>>4)!==(m.id>>4)&&
      (split||atGate&&(m.intent16===Intent.gap||q.intent16===Intent.gap)&&
       nx*(q.tx-q.x)+nz*(q.tz-q.z)<-.35);
    // A separated walker can briefly close the usual following distance.
@@ -424,7 +465,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
      // Keep the side already taken. A late crossover in a confined lane
      // can turn a glancing encounter into a head-on collision.
      const threshold=passLane&&headOn?1.0:headOn?(crossing?.16:.48):.22;
-     const sign=Math.abs(cross)>threshold?Math.sign(cross):headOn?1:m.id%2?1:-1;
+     const sign=shoulderSign||(Math.abs(cross)>threshold?Math.sign(cross):headOn?1:m.id%2?1:-1);
      side+=sign*Math.min(1.65,(space-L)*1.35)*(1-.45*Math.abs(cross))
     }
    }
