@@ -104,7 +104,8 @@ function chooseGoal(P,s,u,m,enemies,danger,now,budget){
    m.cover=refuge(P,s,m,best,now)
   }
   if(s.battle){
-   if(attend(P,s,u,m,best,now,soldierLine,fire,budget,role)){
+   if(attend(P,s,u,m,best,now,soldierLine,fire,budget,role,onTask?null:enemies)){
+    best=s.u[m.foe];
     // Finishing a crawl should not lock the entire supporting group
     // prone. Restore the kneeling preference from firingPose once at
     // handoff, only if the new height also has a clear line of sight.

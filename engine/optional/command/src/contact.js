@@ -1,4 +1,5 @@
-import {changePose,firingPose} from './squadMotion.js';
+import {seenBy} from './visibility.js';
+import {changePose,firingPose,muzzle} from './squadMotion.js';
 import {exposed} from './exposure.js';
 import {heldZone,stays} from './shelter.js';
 // Breakthrough only. Numbers here tune the on-screen spacing of the game actors.
@@ -57,12 +58,53 @@ function pick(m,v,now){
  }
  return target
 }
-export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
- let q=pick(m,v,now);if(!q)return false;
+// A revealed marker can be in reach while every member is outside it.
+// Review at most two other bodies. The team budget is local to this tick.
+function secondLook(P,s,u,m,primary,rejected,enemies,now,clear,ctx){
+ if(!ctx||!enemies||!s.sight||!s.battle||m.cover||m.crawling||m.avoid||
+  m.relocating||m.speed>.28||u.infil||u.jobSite||!primary.men)return;
+ const counts=ctx.contactRays??=[0,0],t=u.t;
+ if(counts[t]>=12)return;
+ let left=2;
+ const test=(v,q)=>{
+  if(!q?.hp||q.hidden||q===rejected||q.j===m.victim&&m.foe===v.i&&m.skipUntil>now||
+     dist2(m,q)>footReach**2)return;
+  left--;
+  counts[t]++;
+  if(!clear(P,s,m,q)||obstructed(s,u,m,q))return;
+  const h=muzzle(m);
+  const pose=firingPose(P,s,m,q,now,(P,s,m,q,y)=>{
+   if(y===h)return true;
+   if(counts[t]>=12)return false;
+   counts[t]++;
+   return clear(P,s,m,q,y)
+  });
+  if(pose>=0)return {v,q,pose}
+ };
+ // When a body is obscured, look inside its squad. Crossing to a
+ // different marker requires an empty range and no retained focus.
+ const focus=now<m.focusUntil?m.foe:-1;
+ const only=u.lock>=0?u.lock:rejected?primary.i:focus;
+ for(const e of enemies){
+  if(only>=0&&e.i!==only||e===primary&&!rejected||
+     !seenBy(s,t,e.i)||s.u[e.i]!==e||!e.men)continue;
+  const a=e.men,n=a.length;
+  const start=e.i===focus&&m.life===(e.cycles||0)?m.victim:(m.id*7+Math.floor(now/5))%n;
+  for(let k=0;k<n;k++){
+   const chosen=test(e,a[(k+start)%n]);
+   if(chosen)return chosen;
+   if(!left||counts[t]>=12)return
+  }
+ }
+}
+
+export function attend(P,s,u,m,v,now,clear,fire,ctx,role,enemies){
+ if(u.lock>=0&&u.lock!==v.i||s.battle&&s.sight&&!seenBy(s,u.t,v.i))return false;
+ let q=pick(m,v,now);
  // A long-lived focus should not hide a much closer visible contact.
  // Only inspect this already revealed squad, and respect explicit locks.
  const free=u.lock<0&&!u.jobSite&&!u.infil&&!m.cover;
- if(free&&v.men&&dist2(m,v)<((v.spreadBound??25)+7)**2){
+ if(q&&free&&v.men&&dist2(m,v)<((v.spreadBound??25)+7)**2){
   let close=q,best=Math.min(7**2,dist2(m,q)*.64);
   for(const w of v.men)if(w.hp&&!(m.foe===v.i&&m.victim===w.j&&now<m.skipUntil)){
    const d=dist2(m,w);
@@ -70,8 +112,13 @@ export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
   }
   if(close!==q&&clear(P,s,m,close))q=close
  }
+ let pose=q?firingPose(P,s,m,q,now,clear):-1;
+ if(pose<0){
+  const other=secondLook(P,s,u,m,v,q,enemies,now,clear,ctx);
+  if(other)({v,q,pose}=other);
+  else if(!q)return false
+ }
  const d=dist2(m,q);
- const pose=firingPose(P,s,m,q,now,clear);
  if(pose<0){
   m.retry=(m.retry||0)+1;m.blocked=v.i;m.blockedUntil=now+1.05;
   m.skipUntil=now+.87;return false
