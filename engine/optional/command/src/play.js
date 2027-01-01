@@ -15,7 +15,8 @@ import {firstSkirmish15,entryProgress15} from './opening15.js';
 import {saveGame,loadGame,resolveGameMenu} from './save13.js';
 import {simulationChannel} from './simulationChannel.js';
 import {foregroundTime} from './foreground15.js';
-import {checkpoint,resumeCheckpoint,setAutonomy} from './match13.js';
+import {checkpoint,setAutonomy} from './match13.js';
+import {openSession} from './session16.js';
 import {campaignBrief,campaignEnd} from './campaign13.js';
 import {wheelScale,createMapZoom,frameCampus,pinchGesture} from './zoom.js';
 import {frontIds,objectiveOpen,focusSector} from './breakthrough.js';
@@ -58,9 +59,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  const B=exercise(P);P=layered(P);const f=createField(view,P,{session,horizon}),r=f.rig;
  const events=new AbortController(),listen=(target,type,fn,options={})=>target.addEventListener(type,fn,{...options,signal:events.signal});
  let disposed=false,raf=0;
- let live=B.init(config);
- const g={s:B.perspective(live,config.team),quality:'auto',weather:'clear',muted:false,cinema:false,team:config.team,doctrine:config.doctrine||'balanced',selected:[],air:-1,auto:false,paused:true,planning:true,formation:'auto',group:0,rate:1,mode:'',reach:false,lab:false,big:true,mx:-600,mz0:-140,mz:1};
- let replayRec=makeRecord(config),replayPlay=null,track=reviewTrack(live),lastCut=0;
+ const first=openSession(B,config);
+ let {s:live,track,rec:replayRec}=first;
+ const g={s:first.view,quality:'auto',weather:'clear',muted:false,cinema:false,team:first.team,doctrine:first.rec.config.doctrine||'balanced',selected:[],air:-1,auto:false,paused:true,planning:true,formation:'auto',group:0,rate:1,mode:'',reach:false,lab:false,big:true,mx:-600,mz0:-140,mz:1};
+ let replayPlay=null,lastCut=0;
  const audio=createAudio(P,f.camera,view.landscape,f.effects?.wind);
  listen(window,'pointerdown',audio.unlock,{capture:true,once:true});
  const hud=ui(g,f,P,B,bytes),url=new URLSearchParams(location.search);
@@ -499,13 +501,14 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   }).finally(()=>{autoSaving=false})
  }
  function loadSlot(game,archive=true,run=true){
-  const {world,rec,ui:savedUI={}}=game;
   if(disposed||!canLoad())return;
-  const state=resumeCheckpoint(B,world);
-  const display=B.perspective(state,world.team);
+  showSaved(openSession(B,{entry:'resume13',resume:game}),archive,run)
+ }
+ function showSaved({s:state,track:log,view:display,game},archive=true,run=true){
+  const {world,rec,ui:savedUI={}}=game;
   channel.stop();lesson.end();tour.end();replayPlay=null;saved=null;
-  live=state;replayRec=rec;track=world.review15||reviewTrack(state);lastCut=live.time;
-  Object.assign(g,{s:display,team:world.team,exercise:rec.config.exercise,doctrine:rec.config.doctrine,room:null,paused:true,planning:!!savedUI.planning,auto:!!world.auto,lab:false,rate:1,reach:false});
+  live=state;replayRec=rec;track=log;lastCut=live.time;
+  Object.assign(g,{s:display,team:world.team,exercise:rec.config.exercise||state.rules.exercise,doctrine:rec.config.doctrine||state.doctrines?.[world.team]||'balanced',room:null,paused:true,planning:!!savedUI.planning,auto:!!world.auto,lab:false,rate:1,reach:false});
   g.storyWatch15=rec.config.entry==='campaign13'?state.rules.chapter:null;
   if(watchFor(g.storyWatch15))g.weather=watchFor(g.storyWatch15).name;
   formationStart(savedUI.traces15,archive);
@@ -630,21 +633,24 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   opening?.abort();opening=null;
   tour.end();lesson.end();replayPlay=null;
   if(cfg.entry==='resume13')return loadSlot(cfg.resume);
-  const cleanCfg={...cfg,doctrine:cfg.doctrine||g.doctrine||'balanced',exercise:cfg.exercise||g.exercise||'standard'};
-  live=B.init(cleanCfg);
-  if(cleanCfg.entry==='campaign13'&&watchFor(live.rules.chapter))g.weather=watchFor(live.rules.chapter).name;
+  showNew(openSession(B,cfg,g))
+ }
+ function showNew({s,view:display,rec,track:log}){
+  const cfg=rec.config;
+  live=s;
+  if(cfg.entry==='campaign13'&&watchFor(live.rules.chapter))g.weather=watchFor(live.rules.chapter).name;
   else if(Number.isInteger(live.rules.chapter))g.weather=chapterWeather16(live.rules.chapter)||'clear';
   else if(byWatch(g.weather)||['afterrain','rain','dawn'].includes(g.weather))g.weather='clear';
-  g.storyWatch15=cleanCfg.entry==='campaign13'?live.rules.chapter:null;
-  replayRec=makeRecord(cleanCfg);track=reviewTrack(live);lastCut=0;
-  Object.assign(g,{team:cleanCfg.team,doctrine:cleanCfg.doctrine,exercise:cleanCfg.exercise,s:B.perspective(live,cleanCfg.team),room:null,auto:false,paused:true,planning:true,lab:false,rate:1,reach:false});
+  g.storyWatch15=cfg.entry==='campaign13'?live.rules.chapter:null;
+  replayRec=rec;track=log;lastCut=0;
+  Object.assign(g,{team:cfg.team,doctrine:cfg.doctrine,exercise:cfg.exercise,s:display,room:null,auto:false,paused:true,planning:true,lab:false,rate:1,reach:false});
   saved=null;formationStart();$('toast').hidden=true;
   if(!['room','join','host'].includes(cfg.entry))timeline.remember(structuredClone(checkpoint(B,live,g.team,false,track)));
-  if(live.battle&&!['room','join','host'].includes(cfg.entry))channel.start(cleanCfg);
+  if(live.battle&&!['room','join','host'].includes(cfg.entry))channel.start(cfg);
   else channel.stop();
   const c=chapters[g.s.rules.chapter];
   if(c)g.big=true;
-  if(c&&!campaignBrief(cleanCfg,g.s,{modal,close,setup,action,reset})){
+  if(c&&!campaignBrief(cfg,g.s,{modal,close,setup,action,reset})){
    modal('story','<h2>雨过五山　/　'+c.part+' · '+c.name+'</h2><p>'+c.dispatch+'</p><div class="r9dispatch"><b>'+c.goal+'</b><p>时限 '+c.limit/60+' 分钟　｜　我方 '+headcount(g.s.rules)+' 人　｜　低于 35% 失败</p><p>'+c.tip+'</p></div><button id="storyGo" class="primary">展开开战</button><button id="back">自行部署</button><button id="storyHome">返回备战</button>');
    $('storyGo').onclick=()=>{close();action('front');action('pause')};$('back').onclick=close;$('storyHome').onclick=()=>{close();setup()}
   }
@@ -1331,7 +1337,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(g.s.win>=0&&!dialog&&!g.lab)finish();
    timeline.update();autoSave();tour.frame();present(now,dt);perf?.sample(now);frame++;if(!session||session.manualFrame)raf=requestAnimationFrame(tick)
  }
- reset(config);
+ if(first.game)showSaved(first);else showNew(first);
  if(url.has('overview')&&g.s.battle)showOverview(url.get('overview')==='sector');
  if(url.has('cinema'))cinema(true);
  if(['high','low'].includes(url.get('quality')))g.quality=url.get('quality');

@@ -18,9 +18,14 @@ export function resumeCheckpoint(B,save){
  B.restoreRoutes(save.s,save.routes);
  return save.s
 }
-export function matchEngine(B,config,save){
+// Main thread and worker share one entry point for the authority and
+// its journal. The checkpoint owns both, even for a partial review.
+export function openMatch(B,config,save){
  const team=save?.team??config.team??0,s=save?resumeCheckpoint(B,save):B.init(config);
- const track=save?.review15||reviewTrack(s);
+ return {s,team,track:save?.review15||reviewTrack(s)}
+}
+export function matchEngine(B,config,save){
+ const {s,team,track}=openMatch(B,config,save);
  let auto=!!save?.auto,lastBackup=s.time;
  function perform(op,catchup=false){
   const at=s.time,times=[];

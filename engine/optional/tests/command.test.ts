@@ -197,6 +197,9 @@ test('command / rules compatibility, reserves and asymmetric outcomes',()=>{
 test('command / opponent difficulty, both seats, old saves and room parity',()=>{
   load('../command/src/verifySeat16.cjs')
 })
+test('command / saved rules prime the original seats from compact journals',()=>{
+  load('../command/src/verifySaveEntry16.cjs')
+})
 test('command / pressure, relief, occupancy and private observations',()=>{
   load('../command/src/verifyRelief16.cjs')
 })
