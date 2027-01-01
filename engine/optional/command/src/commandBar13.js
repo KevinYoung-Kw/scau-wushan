@@ -8,7 +8,7 @@ import {watchFor,watchLabel} from './watchTime15.js';
 import {expanded,measure,chapters,role,post} from './organization.js';
 import {equipment} from './sim.js';
 import {canDrop} from './airSupport.js';
-import {decision,routeLength,sign,viewTrack16} from './directorData.js';
+import {decision,scopeRoutes16,sign,viewTrack16} from './directorData.js';
 import {orderSource16,describeOrder16} from './orderAuthority16.js';
 import {commandSummary16} from './hierarchy15.js';
 import {directorButton} from './director.js';
@@ -350,21 +350,18 @@ export function commandBar(g,api,flags,mission,feed){
    label('scopeCount15','已选 '+picked.length+' 队　·　'+liveText+(due?'　·　待进 '+due+' 队':''));
    const authority=commandSummary16(picked,t,g.planning);
    label('scopeOrder16',authority||'按所选分队统计');
-   const tally=new Map(),routes=new Map();
+   const tally=new Map();
    for(const u of live){
     const d=decision(s,u,t,g.planning);
     if(d)tally.set(d.state,(tally.get(d.state)||0)+1);
-    const zone=s.tasks[u.i]?.zone,z=Number.isInteger(zone)&&s.zones[zone]?zone:-1;
-    if(u.paused15||u.pending||u.routeFailed||!u.path?.length)continue;
-    const metres=Math.ceil(routeLength(u));
-    if(Number.isFinite(metres))routes.set(z,Math.min(metres,routes.get(z)??Infinity))
    }
    const states=[...tally].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>k+' '+n+' 队');
    label('scopeTask15',why||states.join('　')||'等待梯队入场');
-   const list=[...routes].sort(([a],[b])=>a-b).map(([z,m])=>(z<0?'机动':tagZone(z))+' '+m+' 米');
+   const range=scopeRoutes16(s,live,t,g.planning);
    const receipt=routesInHand.length?'行军令　'+routesInHand.length+' 队受令'+(pausedRoutes?' · '+pausedRoutes+' 队暂停':''):'';
-   visible('scopeRoute15',!!list.length||!!receipt);
-   if(list.length||receipt)label('scopeRoute15',[receipt,list.length?'最短在途余程　'+list.join('　'):''].filter(Boolean).join('\n'));
+   visible('scopeRoute15',!!range.line||!!receipt);
+   label('scopeRoute15',[receipt,range.line].filter(Boolean).join('\n'));
+   setTitle($('scopeRoute15'),range.detail);
    visible('scopeCamera15',!!cameraTip);label('scopeCamera15',cameraTip);
    label('scopeRule15',reviewing?'回看中保留原令，接管后才能下令。':b?'顶部目标只定位。底栏派兵含待进梯队，入场后执行。行军令可勾选后续梯队，到场后接令。':'机动、推进和驻守只派遣在场分队。全军分线会重新分配所有分队。')
   }

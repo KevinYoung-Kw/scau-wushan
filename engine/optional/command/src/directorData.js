@@ -109,6 +109,42 @@ export function routeLength(u){
  return total
 }
 
+// Only a published path measures travel. Never substitute a straight line
+// to a sector centre or give an unplanned reinforcement a zero-metre leg.
+export function scopeRoutes16(s,units,team,planning=false){
+ const empty={line:'',detail:''};
+ if(team!==0&&team!==1)return empty;
+ const groups=new Map(),all=[];
+ let pending=0,blocked=0,unset=0;
+ for(const u of units){
+  if(!own(u,team)||u.out||u.dead||u.paused15)continue;
+  if(u.pending||u.replanning&&!u.path?.length){pending++;continue}
+  if(u.routeFailed||u.blocked15){blocked++;continue}
+  const distance=u.path?.length?routeLength(u):NaN;
+  if(!Number.isFinite(distance)){unset++;continue}
+  const z=s.tasks?.[u.i]?.zone;
+  const name=Number.isInteger(z)&&s.zones?.[z]&&LETTERS[z]||'机动';
+  if(!groups.has(name))groups.set(name,[]);
+  groups.get(name).push(distance);all.push(distance)
+ }
+ // Match the drawer's metre rounding. Keep mixed fronts on a single line,
+ // with the full breakdown available in the existing dispatch control.
+ const span=values=>{
+  const lo=metres(Math.min(...values)),hi=metres(Math.max(...values));
+  return values.length+'队 '+(lo===hi?lo:lo.replace(/ 米$/,'')+'–'+hi)
+ };
+ const other=[pending&&pending+'队选路中',blocked&&blocked+'队受阻',unset&&unset+'队暂无路线'].filter(Boolean);
+ if(!all.length)return other.length?{line:other.join(' · '),detail:''}:empty;
+ const names=[...groups.keys()].sort();
+ const target=names.length<=2?names.join('/'):'多目标';
+ const extra=other.length>1?(pending+blocked+unset)+'队未计':other[0];
+ const prefix=extra?(planning?'计划':'余程'):(planning?'计划路程':'本段余程');
+ const group=extra&&(!/^[A-I](\/[A-I])?$/.test(target))?'':target+' ';
+ const range=prefix+'　'+group+span(all);
+ const detail=names.map(k=>k+' '+span(groups.get(k)));
+ return {line:extra?range+' · '+extra:range,detail:['按当前路线至本段终点计算，不含后续站。',...detail,...other].join('\n')}
+}
+
 // Use observed *route progress* per simulation second. A turn, an interrupted
 // route, a stalled column, a changed destination or a sample gap invalidates it.
 export function makeETA(){

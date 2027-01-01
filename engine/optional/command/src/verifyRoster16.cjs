@@ -5,12 +5,28 @@ const {packFoot}=require('./members.js');
 const {Intent,packIntent16}=require('./actorIntent16.js');
 const {orderView16}=require('./orderAuthority16.js');
 const {trackRoute,reviseRoute,routeStatus}=require('./routeTransaction.js');
-const {roster,decision,trafficStatus,viewTrack16}=require('./directorData.js');
+const {roster,decision,trafficStatus,viewTrack16,scopeRoutes16}=require('./directorData.js');
 const {unitContext15}=require('./memberNotes15.js');
 const {routeNotice16,marchWatch15}=require('./marchWatch15.js');
 const {commandSummary16,situation,unitSummary}=require('./hierarchy15.js');
 
 for(const team of [0,1]){
+ const routeState={zones:[{},{}],tasks:[{zone:0},{zone:1}]};
+ const at=(n,flags={})=>({t:team,i:0,x:0,z:0,path:[[0,n]],...flags});
+ const routes=(units,planning=false)=>scopeRoutes16(routeState,units,team,planning);
+ const spread=[at(2279.69),at(2264.27),at(2237.55),at(189.89),at(0,{dead:120})];
+ assert.equal(routes(spread,true).line,'计划路程　A 4队 190–2280 米');
+ assert.equal(routes(spread.reverse()).line,'本段余程　A 4队 190–2280 米');
+ assert.equal(routes([at(0,{path:[[3,0],[3,4]]})]).line,'本段余程　A 1队 7 米');
+ assert.equal(routes([at(.3),at(.8)]).line,'本段余程　A 2队 <1 米');
+ const mixed=routes([at(8,{i:1}),at(3),at(25,{pending:true}),at(0,{path:[]}),at(2,{routeFailed:true})]);
+ assert.match(mixed.line,/A\/B 2队 3–8 米/);
+ assert.match(mixed.detail,/A 1队 3 米\nB 1队 8 米\n1队选路中\n1队受阻\n1队暂无路线/);
+ assert.equal(routes([at(5,{routeFailed:true}),at(8,{pending:true})]).line,'1队选路中 · 1队受阻');
+ assert.equal(routes([at(5,{paused15:true}),at(5,{out:true})]).line,'');
+ assert.equal(routes([at(1,{i:3})]).line,'本段余程　机动 1队 1 米');
+ assert.equal(routes([at(NaN)]).line,'1队暂无路线');
+ assert.equal(scopeRoutes16(routeState,spread,null).line,'');
  const s={time:4,win:-1,rules:{pace:'realism',brigades:13,operation:'siege'},tasks:[],zones:[]};
  const model={i:0,t:team,k:2,army:0,slot:0,cap:5,maxHp:50,engage:-1,contact:-1,mode:'push',x:0,z:0,
   path:[[32,0]],flowing:true,stagingAt:1,waitLine:10,v:0,manualOrder:true};
@@ -104,6 +120,7 @@ for(const team of [0,1]){
   for(const key of ['intent16','route16','command16','foot']){
    Object.defineProperty(forbidden,key,{get(){throw Error('private '+key)}})
   }
+  assert.equal(routes([forbidden]).line,'');
   assert.deepEqual(roster(forbidden,s.rules,team),[]);
   assert.equal(decision(s,forbidden,team),undefined);
   assert.equal(routeNotice16(forbidden,team),undefined);
