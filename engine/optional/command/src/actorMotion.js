@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {walkingFraction,leaveHull} from './vehiclePeople16.js';
+import {walkingFraction,hullTangent,leaveHull} from './vehiclePeople16.js';
 import {changePose} from './squadMotion.js';
 import {Intent} from './actorIntent16.js';
 import {adjustBend} from './actorRoute.js';
@@ -173,6 +173,14 @@ function integrate(P,m,dt,vx,vz,cap,nx,nz,forward,nearest,others,corners,near){
   else if(Math.abs(X)>.07&&P.segment(x,z,x+X*dt,z,.32))Z=0;
   else if(Math.abs(Z)>.07&&P.segment(x,z,x,z+Z*dt,.32))X=0;
   else X=Z=0
+ }
+ // Salvage a legal tangent before checking neighbouring shoulders.
+ // The final hull clip below still checks every accepted step.
+ if(near.length&&!m.crawling){
+  const slide=hullTangent(m,near,X*dt,Z*dt);
+  if(slide&&P.segment(x,z,x+slide.x,z+slide.z,.32)){
+   X=slide.x/dt;Z=slide.z/dt
+  }
  }
  if(nearest){
   // Apply the brake after terrain sliding as well. Turning a blocked lateral

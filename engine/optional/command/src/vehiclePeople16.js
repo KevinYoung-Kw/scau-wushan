@@ -40,29 +40,44 @@ export function footContact(v,all,x,z,yaw){
  }
 }
 
-// Clip a legal step against a supporting plane of each rounded hull.
-// This can only shorten the walk. It never moves either participant.
-export function walkingFraction(m,near,dx,dz){
- let f=1;
+// A parked hull can offer a tangent before terrain and crowd checks.
+// The final pass against all hulls only shortens the resulting step.
+// Neither pass ever displaces the other participant.
+function contact(m,near,dx,dz,glide){
+ let f=1,slide;
  for(const v of near){
   const x=m.x-v.x,z=m.z-v.z;
-  if(x*x+z*z>25)continue;
+  if(x*x+z*z>25||glide&&v.path?.length)continue;
   const s=Math.sin(v.yaw),c=Math.cos(v.yaw),h=shape[v.k];
   const a=x*c-z*s,b=x*s+z*c;
   const u=Math.abs(a)-h.width,w=b<0?-b-h.rear:b-h.front;
   const U=(a<0?-1:1)*(dx*c-dz*s),W=(b<0?-1:1)*(dx*s+dz*c);
   let D=Math.max(u,w),out=u>w?U:W;
   if(u>0&&w>0){D=Math.sqrt(u*u+w*w);out=(u*U+w*W)/D}
-  if(out<0)f=Math.min(f,Math.max(0,D-body)/-out)
+  if(out>=0)continue;
+  const hit=Math.max(0,D-body)/-out;
+  if(hit>=f)continue;
+  f=hit;
+  if(glide){
+   // The hull normal changes continuously around the rounded corner.
+   const side=(a<0?-1:1)*(u>0&&w>0?u/D:u>w?1:0);
+   const end=(b<0?-1:1)*(u>0&&w>0?w/D:u>w?0:1);
+   const trim=(1-f)*out;
+   slide={x:dx-trim*(side*c+end*s),z:dz-trim*(end*c-side*s)}
+  }
  }
- return f
+ return glide?slide:f
 }
+export const walkingFraction=(m,near,dx,dz)=>contact(m,near,dx,dz,false);
+export const hullTangent=(m,near,dx,dz)=>contact(m,near,dx,dz,true);
 
 // Select a feasible shoulder before a moving end reaches a walker.
 // An old overlap at rest always uses the nearest exit. This is an
 // intent, subject to the same speed, stance, terrain and crowd checks.
 export function leaveHull(P,m,near){
  let best=Infinity,step;
+ const lip=m.hullLip16;
+ if(lip&&!near.some(v=>v.i===lip.i&&(m.x-v.x)**2+(m.z-v.z)**2<64))delete m.hullLip16;
  for(const v of near){
   const x=m.x-v.x,z=m.z-v.z;
   if(x*x+z*z>64)continue;
@@ -85,11 +100,35 @@ export function leaveHull(P,m,near){
   const exit=trapped&&d>w;
   const lateral=exit?0:side,forward=exit?along:d>w?.20*along:0;
   let nx=lateral*c+forward*s,nz=forward*c-lateral*s;
-  if(!P.segment(m.x,m.z,m.x+nx*.72,m.z+nz*.72,.32)){
-   if(!exit&&d>w){nx=along*s;nz=along*c}
-   else continue
+  // If a wall closes the near shoulder, test the other one while
+  // the actor can still cross in front. The car waits if neither
+  // shoulder can be reached.
+  const across=!exit&&d>=body-1e-6;
+  const reach=across?Math.max(.72,h.width+.83-Math.abs(a)):.72;
+  if(!P.segment(m.x,m.z,m.x+nx*reach,m.z+nz*reach,.32)){
+   if(!across){
+    // At the rounded end an inward side step would cross the bumper.
+    // First clear its end plane, then reassess the other shoulder.
+    if(exit||w<0||w>=body||d<=0||!P.segment(m.x,m.z,m.x+along*s*.72,m.z+along*c*.72,.32))continue;
+    best=D;step={nx:along*s,nz:along*c};continue
+   }
+   // At the outer corner, finish a short stride along the edge if
+   // the walker is already abreast of the side. Never chase a vehicle
+   // for longer than its half length. Store no reference to the car.
+   const same=lip&&lip.i===v.i;
+   const room=!same||(m.x-lip.x)**2+(m.z-lip.z)**2<h.front*h.front;
+   const lipWidth=side*Math.max(0,body-w);
+   if(room&&w>=0&&d>.86&&d>w&&
+      P.segment(m.x,m.z,m.x+lipWidth*c,m.z-lipWidth*s,.32)&&
+      P.segment(m.x,m.z,m.x+along*s*.72,m.z+along*c*.72,.32)){
+    best=D;step={nx:along*s,nz:along*c,alongside:v.i};continue
+   }
+   nx-=2*side*c;nz+=2*side*s;
+   const far=h.width+.83+Math.abs(a);
+   if(!P.segment(m.x,m.z,m.x+nx*far,m.z+nz*far,.32))continue
   }
   best=D;step={nx,nz}
  }
+ if(step?.alongside!=null&&lip?.i!==step.alongside)m.hullLip16={i:step.alongside,x:m.x,z:m.z};
  return step
 }
