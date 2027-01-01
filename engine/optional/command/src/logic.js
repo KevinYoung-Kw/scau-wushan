@@ -135,7 +135,7 @@ export function perspective(s,team){
 export function tactical(P,eq,log,call){
  const eye=a=>[a.x,P.height(a.x,a.z)+eq[a.k].barrel,a.z];
  const aim=b=>[b.x,P.height(b.x,b.z)+eq[b.k].aim,b.z];
- const {sight,trace,visible}=observation(P,eye,aim,path,log);
+ const {sight,trace,visible,acquire}=observation(P,eye,aim,path,log);
  // Curve progress q in [0,1]: mix(a,b,q) + Y * 4*arc*q*(1-q).
  // We sweep each chord against both the ground and static surfaces. If a
  // chord is clipped, rescale time and curvature to the surviving interval.
@@ -158,18 +158,41 @@ export function tactical(P,eq,log,call){
   }
   return {start,end,hit:null,arc,duration};
  }
+ // A seat receives only a packed set of living members. Preview a lock
+ // through the same sight and arc test, using just these public positions.
+ function preview(a,b,s){
+  if(!s?.battle||a.k===2||b.k!==2||!b.foot)return trace(a,b,s);
+  const men=[],range=eq[a.k].range,f=b.foot;
+  for(let i=0;i+6<f.length;i+=7){
+   if(!f[i+5])continue;
+   const x=f[i+1]/100,z=f[i+2]/100;
+   if((a.x-x)**2+(a.z-z)**2>range*range)continue;
+   men.push({j:f[i],x,z,hp:f[i+5],pose:f[i+6]&1024?2:f[i+6]&512?1:0})
+  }
+  const point=acquire(a,{...b,men},s,range);
+  if(point)return {...point.curve,member:point.j};
+  return {unavailable:men.length?'暂无射界':'超出范围'}
+ }
  function destructible(h){return !!h?.fort||h?.solid&&Math.abs(h.ny)<.78&&h.y>P.height(h.x,h.z)+.14}
  function patchFor(s,hit){return s.damage.find(d=>d.hp>0&&near(d,hit)<2.15**2)}
- function shoot(s,u,p,to){
+ function shoot(s,u,p,to,recipient){
   const h=p.hit;
   u.gun=Math.atan2(p.end[0]-u.x,p.end[2]-u.z);
   u.cd=eq[u.k].reload*reloadScale(u)*vetReloadScale(u.vet||0,s)*(u.k===2?1+.65*(1-ratio(u)):1);u.flash=.16;u.shots++;s.stats[u.t].shots++;
   const audience=seenBy(s,1-u.t,u.i)?3:seat(u.t);
   s.fx.push({audience,n:++s.serial,t:s.time,duration:p.duration,arc:p.arc,a:p.start,b:p.end,from:u.i,to,
-   fort:h?.fort,blocked:!!h,done:false,normal:h?[h.nx,h.ny,h.nz]:null,wall:!!destructible(h)});
+   ...recipient,fort:h?.fort,blocked:!!h,done:false,normal:h?[h.nx,h.ny,h.nz]:null,wall:!!destructible(h)});
  }
  function fire(s,u,e,check=false){
-  if(u.dead||e.dead||u.t===e.t||(!check&&u.cd>0)||Math.hypot(e.x-u.x,e.z-u.z)>eq[u.k].range)return false;
+  if(u.dead||e.dead||u.t===e.t||(!check&&u.cd>0))return false;
+  if(!check&&s.battle&&!u.men&&e.men){
+   // A driver can move between acquiring a target and firing.
+   const hit=acquire(u,e,s,eq[u.k].range);
+   if(!hit)return false;
+   shoot(s,u,hit.curve,e.i,{toMan:hit.j,nLife:e.cycles||0});
+   return true
+  }
+  if(Math.hypot(e.x-u.x,e.z-u.z)>eq[u.k].range)return false;
   if(!check&&!visible(u,e,s))return false;
   const p=trace(u,e,s);
   if(p.hit&&!check)return false;
@@ -235,5 +258,5 @@ export function tactical(P,eq,log,call){
   if(p){shoot(s,u,p,-1);return}
   u.mode='hold';u.breach=null;log(s,call(u)+' 破障结束',u.t);
  }
- return {sight,trace,visible,fire,breachPath,breachTick,strike,sightStats,seenBy};
+ return {sight,trace,visible,acquire,preview,fire,breachPath,breachTick,strike,sightStats,seenBy};
 }

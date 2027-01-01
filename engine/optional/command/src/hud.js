@@ -869,8 +869,9 @@ export function ui(g,f,P,B,bytes){
   if(g.lab&&g.case==='demoBreak'&&!far)return;
   if(active(me)&&near(me)&&(g.lab||me.lock>=0)){
    let foe=g.s.u[g.lab?5:me.lock];
-   if(active(foe)&&near(foe)){
-    let {start,end,hit,arc=0}=B.trace(me,foe,g.s),prev=f.project(...start);
+   const arcView=active(foe)&&near(foe)&&B.trace(me,foe,g.s);
+   if(arcView&&!arcView.unavailable){
+    let {start,end,hit,arc=0}=arcView,prev=f.project(...start);
     const col=hit?'#ffb776':'#74c98b';
     for(let j=1;j<=18;j++){
      const t=j/18,p=start.map((v,i)=>v+(end[i]-v)*t);
@@ -1013,7 +1014,10 @@ export function ui(g,f,P,B,bytes){
   txt('hp',Math.ceil(u.hp)+' / '+maxHp);$('bar').style.width=(Math.min(1,u.hp/maxHp)*100)+'%';
   txt('range',measure((u.path||[]).reduce((v,p,i,a)=>v+Math.hypot(p[0]-(i?a[i-1][0]:u.x),p[1]-(i?a[i-1][1]:u.z)),0)));
   const foe=s.u[lab?5:u.lock>=0?u.lock:u.engage];
-  txt('los',u.aa&&!u.safe&&u.stance!=='scout'?'专职防空':u.stance==='scout'?'侦察静默':active(foe)&&active(u)?(B.trace(u,foe,s).hit?'实体阻挡':dist(u,foe)>e.range?'超出范围':'弹道畅通'):u.safe?'禁止射击':'自主交战');
+  const arcView=active(foe)&&active(u)&&!u.safe&&!u.aa&&u.stance!=='scout'&&B.trace(u,foe,s);
+  txt('los',u.safe?'禁止射击':u.stance==='scout'?'侦察静默':u.aa?'专职防空':
+   !arcView?'自主交战':arcView.unavailable||(arcView.hit?'实体阻挡':
+    arcView.member==null&&dist(u,foe)>e.range?'超出范围':'弹道畅通'));
   txt('status',u.out?'已淘汰':u.dead?(u.heldBack?'梯队待命':u.entry&&!u.second?'等待入场':'等待补员'):u.sup>=50?'遭到压制':u.routeFailed?(u.replanning?'重选路线':'路线受阻'):u.contact>=0?'侦察接触':u.pending?'规划中':u.regroup?'集结中':u.engage>=0?'正在交战':u.wait>.35?'等待通路':modes[u.mode]||'待命');txt('safe',lab?'验证模式':u.stance==='scout'?'侦察静默':u.safe?'允许射击':'停止射击');
   txt('sound',g.muted?'静音':'音效');$('sound').classList.toggle('active',!g.muted);
   const mode=lab?'试验场':planning?ready?'已准备':'部署中':room?room.phase==='waiting'?'等待加入':room.phase==='paused'?'已暂停':team?'红方指挥':'蓝方指挥':g.auto?'自动推演':g.paused?'已暂停':'总指挥';

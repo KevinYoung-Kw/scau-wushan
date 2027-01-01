@@ -196,6 +196,9 @@ test('command / walking beside a stopped vehicle with a wall at the shoulder',()
 test('command / turning gear checks displaced members and swept hull clearance',()=>{
   load('../command/src/verifyVehicleGear16.cjs')
 })
+test('command / vehicle acquisition, physical recipients and the public lock line',()=>{
+  load('../command/src/verifyFireControl16.cjs')
+})
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })

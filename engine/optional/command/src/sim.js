@@ -37,7 +37,7 @@ export const call=u=>(u.t?'红':'蓝')+String((u.slot??u.k)+1).padStart(2,'0');
 const rotate=(a,b,by)=>a+clamp(diff(b,a),-by,by);
 export function exercise(terrain){
  const P=layered(terrain);
- const {sight,trace,visible,fire,breachPath,breachTick,strike}=tactical(P,equipment,log,call);
+ const {sight,trace,visible,acquire,preview,fire,breachPath,breachTick,strike}=tactical(P,equipment,log,call);
  const {spawns,move,enqueue,cancel,pump,stats,pass,divert,clearLane,routeState,restoreRoutes}=deployment(P,equipment);
  const pendingCount=(s,t)=>stats(s,t).queued;
  const decide=localDecisions(P,equipment,seenBy,visible,hull,log,call,baseOrder);
@@ -108,7 +108,12 @@ export function exercise(terrain){
     log(s,call(u)+' 已指定破障点',t);
    }else if(mode==='hold'||mode==='target'){
     cancel(s,u);Object.assign(u,{path:[],breach:null,mode,lock:mode==='target'?foe.i:-1,engage:-1,v:0,wait:0});
-    if(u.lock>=0)log(s,call(u)+' 锁定 '+call(foe)+(trace(u,foe,s).hit?' · 遮挡，暂缓射击':''),t);
+    if(u.lock>=0){
+     const status=s.battle&&!u.men&&foe.men?
+      (acquire(u,foe,s,equipment[u.k].range)?'':' · 暂无射界或超出范围'):
+      (trace(u,foe,s).hit?' · 遮挡，暂缓射击':'');
+     log(s,call(u)+' 锁定 '+call(foe)+status,t)
+    }
    }else continue;
    accepted.push(u.i);count++;
   }
@@ -172,8 +177,8 @@ export function exercise(terrain){
  const {step,profileStep}=simulation16({
   P,equipment,log,call,baseOrder,automate,cancel,pump,sight,applyDamage,strike,
   ground:groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,divert,clearLane,
-   recover,trace,visible,fire,decide,breachTick,rotate,diff,dist})
+   recover,acquire,fire,decide,breachTick,rotate,diff,dist})
  });
  const metrics=s=>({navigation:stats(s),vision:sightStats(s),infantry:P.infantryStats});
- return {init,step,profileStep,order,routeState,restoreRoutes,fire:(s,...a)=>{P.use(s);return fire(s,...a)},trace:(u,v,s)=>{P.use(s);return trace(u,v,s)},log,hull,perspective,sight:(s,...a)=>{P.use(s);return sight(s,...a)},rules,pump:(s,...a)=>{P.use(s);return pump(s,...a)},pendingCount,metrics,seenBy};
+ return {init,step,profileStep,order,routeState,restoreRoutes,fire:(s,...a)=>{P.use(s);return fire(s,...a)},trace:(u,v,s)=>{P.use(s);return preview(u,v,s)},log,hull,perspective,sight:(s,...a)=>{P.use(s);return sight(s,...a)},rules,pump:(s,...a)=>{P.use(s);return pump(s,...a)},pendingCount,metrics,seenBy};
 }

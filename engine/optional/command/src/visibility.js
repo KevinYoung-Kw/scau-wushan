@@ -1,5 +1,6 @@
 import {towerSees} from './sentries.js';
 import {airSight} from './aviation.js';
+import {torso} from './squadMotion.js';
 import {smokeBlocks} from './tactics.js';
 // These local scheduler records are not part of any network view.
 const records=new WeakMap();
@@ -68,7 +69,7 @@ export function observation(P,eye,aim,path,log){
   }
   if(p.ax!==a.x||p.az!==a.z||p.bx!==b.x||p.bz!==b.z||p.ak!==a.k||p.bk!==b.k){
    p.ax=a.x;p.az=a.z;p.ak=a.k;p.bx=b.x;p.bz=b.z;p.bk=b.k;
-   p.clear=undefined;p.curve=null;
+   p.clear=undefined;p.curve=null;p.members=null;
   }
   return p;
  }
@@ -90,6 +91,44 @@ export function observation(P,eye,aim,path,log){
   if(p.curve){c.stats.cached++;return p.curve}
   c.stats.arcs++;
   return p.curve=path(a,aim(b),s,c.stats);
+ }
+ // Vehicle fire in an assault requires a reachable individual. The squad
+ // marker remains a command/observation anchor and may be completely empty.
+ // Cache geometry only, never the choice of a victim or a live reference.
+ function memberShot(a,b,s,range){
+  const c=context(P,s),p=pair(c,a,b),memo=p.members??=[];
+  let selected,best=Infinity,from;
+  for(const m of b.men){
+   if(!m.hp)continue;
+   const merit=(m.x-a.x)**2+(m.z-a.z)**2;
+   if(merit>range*range)continue;
+   if(merit>=best)continue;
+   const h=torso(m);
+   let rec=memo[m.j];
+   if(!rec||rec.x!==m.x||rec.z!==m.z||rec.h!==h){
+    rec=memo[m.j]={x:m.x,z:m.z,h};
+    const target=[m.x,P.height(m.x,m.z)+h,m.z];
+    from??=eye(a);
+    if(smokeBlocks(s,...from,...target))continue;
+    c.stats.los++;c.stats.hits++;
+    if(P.hit(...from,...target,s.damage))continue;
+    c.stats.arcs++;
+    const curve=path(a,target,s,c.stats);
+    if(!curve.hit){rec.curve=curve;rec.j=m.j}
+   }else c.stats.cached++;
+   if(!rec.curve)continue;
+   best=merit;selected=rec
+  }
+  return selected
+ }
+ // Only consider identified hostile units. For individual targets the
+ // sighting, weapon range, turret bearing and curve all use the same point.
+ function acquire(a,b,s,range,lock=false){
+  if(!seenBy(s,a.t,b.i))return;
+  if(s.battle&&!a.men&&b.men)return memberShot(a,b,s,range);
+  if((a.x-b.x)**2+(a.z-b.z)**2>range*range||!visible(a,b,s))return;
+  if((lock||!a.men)&&trace(a,b,s).hit)return;
+  return b
  }
  function canSpot(c,s,a,b){
   if(!live(a)||a.t===b.t)return false;
@@ -156,5 +195,5 @@ export function observation(P,eye,aim,path,log){
   c.stats.lastMs=performance.now()-started;
   c.stats.ms+=c.stats.lastMs;
  }
- return {visible,trace,sight};
+ return {visible,trace,sight,acquire};
 }

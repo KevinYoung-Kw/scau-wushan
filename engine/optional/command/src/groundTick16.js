@@ -13,7 +13,7 @@ import {decaySuppression,speedScale,doctrineOf,unitSpeed} from './tactics.js';
 // at the top of the tick. Narrow-phase collisions use current positions,
 // so a later mover cannot occupy space already taken in this pass.
 export function groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,divert,clearLane,
- recover,trace,visible,fire,decide,breachTick,rotate,diff,dist}){
+ recover,acquire,fire,decide,breachTick,rotate,diff,dist}){
  return function advanceUnits(s,dt){
   // Keep roster order for equal distances and right of way. Include anyone
   // due to arrive mid-tick. Collision tests still read the live positions.
@@ -40,9 +40,9 @@ export function groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,dive
    const observing=decide(s,u);
    let e=s.u[u.lock];
    if(e&&(e.dead||!seenBy(s,u.t,e.i))){u.lock=-1;u.mode='hold';e=null}
-   let active=false;
+   let target;
    if(!u.safe&&!u.aa&&u.stance!=='scout'){
-    if(e)active=dist(u,e)<=rangeLimit&&visible(u,e,s)&&!trace(u,e,s).hit;
+    if(e)target=acquire(u,e,s,rangeLimit,true);
     else if(u.mode!=='move'&&u.mode!=='return'){
      const recent=s.u[u.engage];
      if(u.men&&s.time<(u.checkAt||0)&&(!recent||recent.dead||!seenBy(s,u.t,recent.i))){
@@ -53,13 +53,21 @@ export function groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,dive
       for(const v of observed[u.t]){
        if(v.t===u.t||v.dead)continue;
        const d=(v.x-u.x)**2+(v.z-u.z)**2;
-       if(d>range||!seenBy(s,u.t,v.i)||!visible(u,v,s)||(!u.men&&trace(u,v,s).hit))continue;
-       e=v;range=d
+       if(d>range){
+        // A marker may be behind the last exposed member. This is only
+        // a broad-phase rejection. A missing old bound costs a scan.
+        if(!s.battle||u.men||!v.men||d>(rangeLimit+(v.spreadBound??Infinity)+1)**2)continue
+       }
+       const point=acquire(u,v,s,rangeLimit);
+       if(!point)continue;
+       const actual=point===v?d:(point.x-u.x)**2+(point.z-u.z)**2;
+       if(actual>range)continue;
+       target=point;e=v;range=actual
       }
-      active=!!e
      }
     }
    }
+   const active=!!target;
    if(u.engage<0&&active)log(s,call(u)+' 接触 '+call(e),u.t);
    u.engage=active?e.i:-1;
    if(!u.men&&react(s,u,active?e:null,P,dt))continue;
@@ -83,7 +91,7 @@ export function groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,dive
     }
     if(!u.men)strikeTrees(P,s,u,m,oldX,oldZ);
    }else u.v=0;
-   const face=e||s.u[u.contact];
+   const face=target||(!u.men&&s.battle&&e?.men?null:e)||s.u[u.contact];
    let a=face?Math.atan2(face.x-u.x,face.z-u.z):u.yaw;
    u.gun=rotate(u.gun,a,dt*2.2);
    if(!u.men&&active&&Math.abs(diff(u.gun,a))<.04&&!u.cd)fire(s,u,e)
