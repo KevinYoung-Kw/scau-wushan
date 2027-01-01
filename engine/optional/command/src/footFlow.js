@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {escapeLanes,mergeAhead,sideLane,tailAhead} from './footTraffic.js';
 import {available,delegated} from './sectorCommand.js';
-import {reviseRoute} from './routeTransaction.js';
+import {reviseRoute,routeRecord} from './routeTransaction.js';
 import {reserveCorridor,passagePace,followFile,openCycles} from './footCorridor.js';
 import {separate} from './footGate.js';
 // Moving queues are local to the match. Look at the next part of the
@@ -205,14 +205,23 @@ function shoulder(P,s,u,a,records){
 }
 export function footFlow(P,nav){
  const records=new WeakMap(),refresh=[],drain=new Set();
- const meeting=[];
+ const meeting=[],delays=[[],[]];
  function update(s){
   if(!s.battle)return;
   escapeLanes(P,s);
   refresh.length=0;
-  meeting.length=0;
+  // Only stopped friendly vehicles on a current leg can close a crossing.
+  // Derive the delay from measured progress, including failed retries.
+  meeting.length=delays[0].length=delays[1].length=0;
   for(const u of s.u){
-   if(!u?.men)continue;
+   if(!u?.men){
+    if(u&&u.k!==2&&!u.out&&!u.dead&&!u.hidden&&u.path?.length&&Math.abs(u.v)<.3){
+     const entry=routeRecord(u);
+     const since=entry?.recovery?.since??entry?.time;
+     if(s.time-since>=5)delays[u.t].push(u)
+    }
+    continue
+   }
    if(u.dead||u.out||u.hidden||u.infil||u.jobSite){
     u.counter16=u.corridor16=u.flowing=false;records.delete(u);continue
    }
@@ -367,5 +376,5 @@ export function footFlow(P,nav){
   const a=records.get(u);
   return a?.path===u.path&&(u.flowing||a.merge||a.rear)?Math.min(speed,a.cap):speed
  }
- return {update,pace,records}
+ return {update,pace,records,delays}
 }

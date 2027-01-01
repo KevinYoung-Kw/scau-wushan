@@ -169,13 +169,13 @@ export function physics(bytes,pathBytes,{original=false}={}){
   if(start===end)return [[tx,tz]];
   const plan=profile?.(r);
   if(plan&&!plan.connected(start,end))return null;
-  const guided=plan&&!cursor&&(forceGraph||Math.hypot(tx-x,tz-z)>84);
+  const guided=plan&&!cursor&&(forceGraph||opts?.closedPassage||Math.hypot(tx-x,tz-z)>84);
   resetSearch();
   if(guided&&blocked&&!extra&&!opts?.localBudget){
    if(sealed(start,end,g,r,blocked))return null;
    resetSearch();
   }
-  const guide=guided?plan.corridor(start,end,opts?.heat,extra):null;
+  const guide=guided?plan.corridor(start,end,opts?.heat,extra,opts?.closedPassage?blocked:null):null;
   if(guided&&!guide)return null;
   // The normal fieldwork mask is a plain Set, fixed for this search.
   // Stamp it in the score grid, reusing the touched-cell reset. Leave

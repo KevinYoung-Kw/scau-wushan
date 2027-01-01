@@ -600,5 +600,5 @@ export function deployment(P,equipment){
    for(const p of ends)reverseEnds.add(p)
   }
  }
- return {...nav,pump,routeState,restoreRoutes,spawns,move,clearLane:cars.clearLane,divert:(s,u)=>divert(P,nav,s,u,flow.records.get(u)),pass:(s,u,b,n)=>bypass(P,nav,s,u,b,n)};
+ return {...nav,pump,routeState,restoreRoutes,spawns,move,clearLane:cars.clearLane,divert:(s,u)=>divert(P,nav,s,u,flow.records.get(u),flow.delays[u.t]),pass:(s,u,b,n)=>bypass(P,nav,s,u,b,n)};
 }

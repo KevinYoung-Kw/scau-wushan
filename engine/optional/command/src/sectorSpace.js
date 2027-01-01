@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {available,claiming,delegated,distance,rebalance,resetDuty} from './sectorCommand.js';
 import {admissionLimit} from './forceLedger.js';
+import {routeRecord} from './routeTransaction.js';
 import {postRoom,footCost} from './footTraffic.js';
 import {limits} from './breakthrough.js';
 import {openObjective} from './openField.js';
@@ -224,6 +225,13 @@ function progress(s,u,z){
   a.lastDistance=d;a.progressAt=now
  }
  if(route&&a.post){
+  // A different crossing can start by taking this group farther from
+  // the objective. Measure progress along the authorised alternative,
+  // without credit for replacing the route or just moving the marker.
+  const change=routeRecord(u)?.change;
+  if(change?.reason==='foot-crossing'&&a.lastRoute?.via!==change.at){
+   a.lastRoute={post:a.post,left:route,via:change.at}
+  }
   if(a.lastRoute?.post===a.post&&route<a.lastRoute.left-4){
    if(d<distance(u,z)+28)a.progressAt=now;
    a.lastRoute.left=route

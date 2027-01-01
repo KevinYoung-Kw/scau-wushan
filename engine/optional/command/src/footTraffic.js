@@ -379,27 +379,48 @@ function reverseEntry(P,nav,s,u,path){
  }
  return false
 }
-export function divert(P,nav,s,u,lane){
+// Look ahead before a file commits to a narrow passage shared with a
+// delayed vehicle. A wall between this route and the vehicle, a usable
+// shoulder, or members already in the queue rule out turning the file.
+function crossing(P,s,u,lane,delays){
+ if(!delays?.length||!lane?.task||lane.task!==s.tasks?.[u.i]||lane.path!==u.path||
+    lane.yielding||lane.shoulder===u.path[0]||!lane.samples?.length||u.contactAt>s.time)return;
+ for(const v of delays){
+  const d=d2(u.x-v.x,u.z-v.z);
+  if(d<19**2||d>60**2||v.t!==u.t||v.dead||v.out||v.hidden||!v.path.length||Math.abs(v.v)>.35)continue;
+  for(const p of lane.samples){
+   if(p.d<18||d2(v.x-p.x,v.z-p.z)>4.5**2||!P.segment(p.x,p.z,v.x,v.z,.4))continue;
+   const dx=p.fz*5,dz=-p.fx*5;
+   if(P.segment(v.x,v.z,v.x+dx,v.z+dz,.4)||P.segment(v.x,v.z,v.x-dx,v.z-dz,.4))continue;
+   if(u.men.some(m=>m.hp&&d2(m.x-v.x,m.z-v.z)<10**2))break;
+   const n=load(cells(s)[u.t],u.i,v.x,v.z);
+   if(n>=7)return {x:v.x,z:v.z,s:p.d,fx:p.fx,fz:p.fz,n};
+   break
+  }
+ }
+}
+export function divert(P,nav,s,u,lane,delays){
  if(lane?.side?.until>s.time&&lane.path===u.path)return;
  const tail=lane?.path===u.path&&lane.tail;
  const slot=tail||lane?.path===u.path&&lane.slot;
  const relief=slot&&(tail||slot.leader!=null||slot.waiting)&&slot.peers>=2&&(tail||lane.link.entry>=12)&&slot.site.d>=15;
  // Do not redirect a file already inside the link or a group pulling off
  // to let another out. A tail approaching a backed-up entrance can detour.
- if(u.flowing&&!relief&&(!lane||lane.path!==u.path||lane.yielding||lane.shoulder===u.path[0]||
-    (lane.link?lane.link.entry<12||!lane.ahead||lane.cap>.85:!lane.merge||lane.merge.exiting)))return;
  if(!s.battle||!u.men||!u.path.length||u.hidden||u.march15||u.paused15||u.serial15||u.pending||!delegated(s,u)||
     u.mode!=='push'||u.engage>=0||u.contact>=0||u.brakeUntil>s.time||
     u.scanTraffic>s.time||u.nextArc>s.time||u.passUntil>s.time||!P.route||!P.bounds)return;
+ const gate=crossing(P,s,u,lane,delays);
+ if(!gate&&u.flowing&&!relief&&(!lane||lane.path!==u.path||lane.yielding||lane.shoulder===u.path[0]||
+    (lane.link?lane.link.entry<12||!lane.ahead||lane.cap>.85:!lane.merge||lane.merge.exiting)))return;
  u.scanTraffic=s.time+.9+u.i%5*.07;
  const end=nav.active(u)?.end||u.path.at(-1),map=cells(s)[u.t];
- const site=relief?{...slot.site,s:slot.site.d,n:load(map,u.i,slot.site.x,slot.site.z)}:ahead(u,map,end);
+ const site=gate||(relief?{...slot.site,s:slot.site.d,n:load(map,u.i,slot.site.x,slot.site.z)}:ahead(u,map,end));
  if(!site)return;
- if(u.arcTarget===end&&u.arcCount>=2)return;
+ if(u.arcTarget===end&&u.arcCount>=(gate?3:2))return;
  let a=[u.x,u.z],goal=null,len=0,count=0;
  for(const p of u.path){
   len+=length(p,a);goal=a=p;count++;
-  if(p===end||len>=site.s+(relief?174:76))break
+  if(p===end||len>=site.s+(gate?295:relief?174:76))break
  }
  const start=[u.x,u.z],r=Math.min(14,Math.hypot(site.x-u.x,site.z-u.z)-3,length([site.x,site.z],goal)-3);
  if(r<6)return;
@@ -421,7 +442,11 @@ export function divert(P,nav,s,u,lane){
  // Once the tail has committed to a file or merge, a long detour can
  // make the head double back through that same entrance. Still permit
  // a short bypass, and keep the longer alternatives for upstream traffic.
- const maxLength=len+(relief?Math.min(240,92+slot.peers*18):lane?.merge||u.inFile?40:Math.min(134,44+site.n*4));
+ // An upstream alternative may skirt a whole block. Bound its extra
+ // length by measured occupancy and the role granted by command.
+ const extra=gate?(lane.task.duty==='侧翼'?Math.min(290,156+site.n*6):134):
+  relief?Math.min(240,92+slot.peers*18):lane?.merge||u.inFile?40:Math.min(134,44+site.n*4);
+ const maxLength=len+extra;
  const check=path=>{
   if(!path?.length||length(path.at(-1),goal)>.01)return false;
   let last=start,total=0;
@@ -440,21 +465,24 @@ export function divert(P,nav,s,u,lane){
   return false
  };
  const resume=u.gridArc?.end===end&&u.gridArc.until>=s.time;
- let route=resume?null:P.footRoute?.(...start,...goal,.4,{heat});
+ let route=resume||gate?null:P.footRoute?.(...start,...goal,.4,{heat});
  u.nextArc=s.time+5+u.i%7*.46;u.gridArc=null;
  if(!check(route)){
   // Re-evaluate the jam when credit returns, but do not burn the last
   // slot on the same rejected pedestrian shortcut every single tick.
-  if(!resume&&P.footRoute&&!nav.local(s.u)){
+  if(!gate&&!resume&&P.footRoute&&!nav.local(s.u)){
    u.gridArc={end,until:s.time+2};u.nextArc=0;return retry()
   }
   const [x0,z0,x1]=P.bounds,W=x1-x0+1;
   const blocked={has:k=>d2(k%W+x0-site.x,(k/W|0)+z0-site.z)<(r+.72)**2};
-  route=P.route(...start,...goal,.4,{heat,blocked,localBudget:relief&&slot.peers>=5?14200:6000});
+  // The coarse planner and the exact grid must agree on the closure.
+  // Do not change cached connectivity or other squads' routes.
+  route=P.route(...start,...goal,.4,{heat,blocked,closedPassage:!!gate,
+   localBudget:relief&&slot.peers>=5?14200:6000});
   if(!check(route))return
  }
  route[route.length-1]=goal;
- if(!reviseRoute(u,s.time,count,route,relief?'foot-relief':'foot-arc'))return;
+ if(!reviseRoute(u,s.time,count,route,gate?'foot-crossing':relief?'foot-relief':'foot-arc'))return;
  u.arcCount=u.arcTarget===end?(u.arcCount||0)+1:1;u.arcTarget=end;
  u.nextArc=s.time+28;
  u.wait=0;u.waitLine=u.queueStart=0;u.passUntil=s.time+5;

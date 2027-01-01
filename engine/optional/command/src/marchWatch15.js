@@ -14,7 +14,7 @@ const manoeuvres16={
  branch:'改走支路',queue:'绕过车队',detour:'另选通路',passage:'改走通道',
  'formation-link':'衔接队列',relief:'绕开拥堵路段',retry:'重选本段路线',
  'foot-side':'侧向分流','foot-shoulder':'退至路肩让行','foot-arc':'绕开拥堵',
- 'foot-relief':'绕开繁忙通道'
+ 'foot-relief':'绕开繁忙通道','foot-crossing':'前方车道堵塞，改走其他通路'
 };
 const seconds16=n=>Number.isSafeInteger(n)&&n>0?n:0;
 export function routeNotice16(u,team){
