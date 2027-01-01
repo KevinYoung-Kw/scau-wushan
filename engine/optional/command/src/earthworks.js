@@ -6,7 +6,7 @@ import {hasRole} from './specialty.js';
 // budget, surface intersections and meshes all use the same footprint.
 import {PROJECTS,buildTime,maxWorks} from './fieldworks.js';
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
-import {gap,workReach} from './workAccess16.js';
+import {gap,workReach,workSuspended} from './workAccess16.js';
 export {gap};
 export function shape(kind,x,z,turn=0){
  const [w,d,h]=PROJECTS[kind]?.size||(kind==='aid'?[2,2,2.55]:[3,.75,2.12]);
@@ -301,7 +301,7 @@ export function buildTick(P,s,dt,base,log){
    if(!active(u)||u.jobSite!==b.id||u.routeFailed){if(u?.jobSite===b.id)delete u.jobSite;b.state='需接替';continue}
    if(!near(P,s,b,u)){b.state=u.path.length||u.pending?'赶赴现场':'需接替';if(b.state==='需接替')delete u.jobSite;continue}
    if(u.pending||u.path.length){base(s,u.t,{mode:'hold',ids:[u.i]});u.jobSite=b.id}
-   if(u.engage>=0){b.state='交战暂停';continue}
+   if(workSuspended(u)){b.state='交战暂停';continue}
    const hands=s.battle?u.builders?.filter(m=>m.hp&&m.work&&gap(b,m.x,m.z)<=3.1&&!P.hit(m.x,P.height(m.x,m.z)+1,m.z,b.x,b.y+1,b.z,s.damage)).length||0:3;
    if(!hands){b.state='施工员就位中';continue}
    b.state='施工';b.paused=false;b.progress=Math.min(seconds,Math.round((b.progress+dt*(hasRole(u,s.rules,2)?1.5:1)*(.4+hands*.2))*1000)/1000)

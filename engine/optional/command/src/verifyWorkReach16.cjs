@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict')
 const {routeQueue}=require('./routeQueue.js')
 const {buildOrder,buildTick,shape}=require('./earthworks.js')
+const {assignedHands}=require('./exposure.js')
 const {gap,workReach}=require('./workAccess16.js')
 const {nearbyCrew}=require('./fieldEngineering.js')
 
@@ -53,6 +54,31 @@ for(const side of [0,1])for(const vehicle of [false,true]){
  buildTick(P,s,.05,order,()=>{})
  assert.equal(b.state,'施工')
  assert.ok(b.progress>0)
+ const hand=u.builders[0],escort={hp:1}
+ assert.equal(assignedHands(u,escort),true) // travelling, no local work detail yet
+ u.workHere=b
+ assert.equal(assignedHands(u,hand),true)
+ assert.equal(assignedHands(u,escort),false)
+ const clock=b.progress
+ u.engage=0
+ assert.equal(assignedHands(u,hand),false)
+ buildTick(P,s,.05,order,()=>{})
+ assert.equal(b.state,'交战暂停')
+ assert.equal(b.progress,clock)
+ assert.equal(u.jobSite,b.id)
+ assert.equal(u.builders[0],hand)
+ // Unrelated specialist details remain active on contact.
+ assert.equal(assignedHands({infil:1,runners:[hand],engage:0},hand),true)
+ u.engage=-1
+ assert.equal(assignedHands(u,hand),true)
+ hand.work=false
+ buildTick(P,s,.05,order,()=>{})
+ assert.equal(b.state,'施工员就位中')
+ assert.equal(b.progress,clock)
+ hand.work=true
+ buildTick(P,s,.05,order,()=>{})
+ assert.equal(b.state,'施工')
+ assert.ok(b.progress>clock)
 }
 {
  // A routing backend can return a prefix on its own. Such a result must

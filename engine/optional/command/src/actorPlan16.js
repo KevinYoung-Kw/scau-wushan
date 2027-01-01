@@ -155,7 +155,7 @@ function moveGoal(P,s,u,m,best,onTask,now,budget){
   m.tx=x;m.tz=z;m.look=Math.atan2(target.x-m.x,target.z-m.z);m.lookUntil=now+.7;m[flag]=true;return true
  };
  const b=u.workHere;
- if(b&&u.builders.includes(m)&&!best){
+ if(b&&onTask&&u.builders.includes(m)&&!best){
   const angle=Math.atan2(u.z-b.z,u.x-b.x);
   for(const turn of [0,.9,-.9,1.8,-1.8]){
    const a=angle+(u.builders.indexOf(m)-1)*.65+turn;

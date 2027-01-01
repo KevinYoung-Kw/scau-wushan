@@ -1,10 +1,11 @@
+import {atTools} from './workAccess16.js';
 import {mix} from './sectorSpace.js';
 import {claim,postGap,heldZone,stays} from './shelter.js';
 
 const sq=(x,z)=>x*x+z*z;
 // A construction detail includes a few specialists and a larger escort.
 // Keep those at their tools out of the rotation, without freezing the escort.
-export const assignedHands=(u,m)=>!!(u.jobSite&&(!u.workHere||u.builders?.includes(m))||
+export const assignedHands=(u,m)=>!!(atTools(u,m)||
  u.infil&&(!u.runners||u.runners.includes(m)));
 // Each actor keeps one destination through the turn and the approach. Only
 // coordinates and times survive serialization, never a target reference.
