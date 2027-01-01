@@ -280,6 +280,9 @@ test('command / bounded campus streaming without changing model geometry',()=>{
 test('command / defer the aerial composite until all image tiles are available',()=>{
   return load('../command/src/verifyPlate16.cjs')()
 })
+test('command / fade only foreground lamp fittings and restore shared campus materials',()=>{
+  return load('../command/src/verifyFixture16.cjs')()
+})
 test('command / camera continuity, nearest teammate, stable course and explicit focus',()=>{
   load('../command/src/verifyFollow16.cjs')
 })
