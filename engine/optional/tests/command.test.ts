@@ -199,6 +199,9 @@ test('command / turning gear checks displaced members and swept hull clearance',
 test('command / vehicle acquisition, physical recipients and the public lock line',()=>{
   load('../command/src/verifyFireControl16.cjs')
 })
+test('command / hold verified cover during a warning, with priority for physical contact',()=>{
+  load('../command/src/verifyHaltCover16.cjs')
+})
 test('command / reinforcement clearance for both walkers and rotating hulls',()=>{
   load('../command/src/verifyVehicleArrival16.cjs')
 })

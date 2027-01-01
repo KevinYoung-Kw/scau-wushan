@@ -2,6 +2,7 @@
 // React only to the countdown and circle visible to both seats. No access
 // to the route of the aircraft, its actual obstruction or its eventual hit.
 import {postGap,claim} from './shelter.js';
+import {blastHeight} from './areaEffects.js';
 import {fits} from './squadMotion.js';
 
 const sq=(x,z)=>x*x+z*z;
@@ -18,16 +19,19 @@ export function warningFor(alerts,m,now){
 }
 export function evade(P,s,u,m,a,now,ctx){
  const book=ctx.claims[u.t],requested=m.avoid;
- if(requested?.raid===a.id&&requested.next>now&&P.segment(m.x,m.z,requested.x,requested.z,.32)){
+ if(requested?.raid===a.id&&!requested.braced&&requested.next>now&&P.segment(m.x,m.z,requested.x,requested.z,.32)){
   claim(book,m,requested);
   return requested
  }
  const left=Math.max(0,a.impactAt-now);
  const x=m.x,z=m.z;
  const shield=(tx,tz,y)=>!!P.hit(a.x,a.y,a.z,tx,P.height(tx,tz)+y,tz,s.damage);
- const safeHere=shield(x,z,.8)?1:shield(x,z,.31)&&fits(P,m,a)?2:0;
+ const safeHere=shield(x,z,blastHeight(1))?1:shield(x,z,blastHeight(2))&&fits(P,m,a)?2:0;
  const stay=pose=>({x,z,pose});
  let best=safeHere?stay(safeHere):null,high=-Infinity;
+ // Plant only a stopped, already sheltered body. A running soldier
+ // keeps the chosen path. Recheck the actual screen on the next review.
+ if(best&&m.pose===safeHere&&m.speed<=.28)best.braced=true;
  if(!best&&left>.42){
   const heading=Math.atan2(x-a.x,z-a.z),side=m.id%2?-1:1;
   const reach=Math.min(11.5,left*(s.rules.pace==='realism'?2.06:3.25));

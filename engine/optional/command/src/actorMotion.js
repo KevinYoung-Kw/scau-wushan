@@ -331,7 +331,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
   m.crawling=false;m.strideUntil=now+1;
   changePose(m,0,now)
  }
- const fixed=(!aside||m.pose)&&!m.avoid&&!m.crawling&&(m.pose!==0||m.cover?.arrived||m.aiming&&!m.relocating);
+ const fixed=(!aside||m.pose)&&(!m.avoid||m.avoid.braced&&now<m.avoid.until)&&!m.crawling&&(m.pose!==0||m.cover?.arrived||m.aiming&&!m.relocating);
  const resting=!aside&&post?.arrived&&!m.avoid&&!m.track&&!m.aiming&&!m.cover&&!m.role&&!m.rejoining&&
   !m.work&&!m.help&&!m.runner;
  // Turn into a selected run as the actor rises. A stale firing direction
