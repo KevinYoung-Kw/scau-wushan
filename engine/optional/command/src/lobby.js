@@ -2,6 +2,7 @@
 import {$,mount,roomsEnabled,activeMenu,embedded} from './dom.js';
 import {isCampus} from './battlefield.js';
 import {rules} from './rules.js';
+import {reviewSeconds16} from './seatDifficulty16.js';
 import {areaTerms,siegeTerms,REINFORCE} from './matchRules16.js';
 import {chapters,headcount,expanded} from './organization.js';
 import {DOCTRINES,validDoctrine,doctrineFor} from './tactics.js';
@@ -194,7 +195,7 @@ export function openLobby(current,canBack,best,storyConfig){
    mass?'步兵 '+r.armies*123+' 人　·　车组 '+r.armies*15+' 人　·　战车 '+r.armies*4+' 辆':
    '每方 '+r.size*3/4+' 辆战车，步兵 '+r.size+' 人。双方共 '+r.size*2+' 支分队。');
   display('docDesc',config.doctrine==='balanced'?'各兵种均衡配置，适合初次指挥。':doc.desc);
-  display('customSummary',difficulties[r.difficulty]+'对手 · '+(battle?'固定攻防规则':(campus?'全校':'湖区')+' · '+(r.mode==='eliminate'?'全歼':real?'实兵战损':'连续补员')));
+  display('customSummary',difficulties[r.difficulty]+'对手 · '+(battle?'每 '+reviewSeconds16(r.difficulty)+' 秒复查战况':(campus?'全校':'湖区')+' · '+(r.mode==='eliminate'?'全歼':real?'实兵战损':'连续补员')));
   display('brief',battle?'蓝方开局 '+siegeTerms(r.pace).capacity+' 票，每损失 1 人扣 1 票。突破前四区可补票，补员不返票。':r.mode==='eliminate'?'全歼演习禁用补员。':r.victory==='area'?'争夺或封锁中的据点不计入稳控。开局 '+areaTerms.grace+' 秒后，对方兵力低于 '+Math.ceil(headcount(r)*areaTerms.minimumPercent/100)+(mass?' 人':' 队')+' 可判胜。':
    r.stock?'每方可补员 '+r.stock+' 次，分队退出后 '+REINFORCE+' 秒返回。':'分队退出后不再补员。');
   display('fieldTitle',(campus?'五山校区　/　3.20 × 1.98 km':'宁荫湖　/　局部演习区')+'　·　'+teams[side]+(battle?side?'防守':'进攻':'指挥员'));

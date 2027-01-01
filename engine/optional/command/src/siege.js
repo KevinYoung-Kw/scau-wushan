@@ -1,4 +1,4 @@
-import {difficultyFor16} from './seatDifficulty16.js';
+import {difficultyFor16,reviewSeconds16} from './seatDifficulty16.js';
 import {prepareField,reviewProjects,nearbyCrew} from './fieldEngineering.js';
 import {openSurface} from './openField.js';
 import {ledger} from './forceLedger.js';
@@ -30,6 +30,8 @@ export function initSiege(s,terrain){
  // last sector. Unused admissions carry over. The total stays unchanged.
  const defence=terms.defence.slice();
  s.battle={tickets:capacity,capacity,defence,grants,bonus:grants[0],spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ // Checkpoints from before the challenge setting retain their old cadence.
+ s.battle.opponentReview16=reviewSeconds16(r.difficulty);
  // Count approaches on the unmodified terrain once per match. A temporary
  // work, a passing unit or a new room cannot reshuffle the whole formation.
  if(terrain?.segment)s.battle.openGround=s.zones.map(z=>openSurface(terrain,z));
@@ -358,7 +360,8 @@ export function battleAI(s,t,order,P){
  const b=s.battle,now=s.time;
  if(!b||now<b.review[t])return;
  const easy=difficultyFor16(s,t)==='easy';
- b.review[t]=now+(easy?10:5);
+ const period=s.opponent16===t?b.opponentReview16:null;
+ b.review[t]=now+(period??(easy?10:5));
  reviewRelay(s,t,order);
  reviewProjects(s,t,order);
  const us=s.u.filter(u=>u.t===t&&!u.out&&delegated(s,u));

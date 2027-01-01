@@ -11,7 +11,7 @@
 | 接单 | [commandGateway16.js](src/commandGateway16.js) | 按实际接单成员提交，失败成员保留原任务。一张行军令共用序号，后续进场沿用原号。机动、推进与战报都以实际接令集合为准。 |
 | 编组 | [directives.js](src/directives.js)、[sectorCommand.js](src/sectorCommand.js) | 任务负责目的地和交接。席位、补位、通道容量决策只用己方战力、公共目标和已见接触。 |
 | 导航 | [routeQueue.js](src/routeQueue.js)、[routeTransaction.js](src/routeTransaction.js) | 后台搜索与已提交路线分开。局部改道保留未完成的站点，过期结果作废。障碍、任务或成员发生变化时要复核。 |
-| 工程 | [workAccess16.js](src/workAccess16.js)、[fieldEngineering.js](src/fieldEngineering.js) | 选址、路径终点和进场使用同一工事边界与遮挡判定。自动施工预查实际工程组能否抵达，手动派遣可绕行。进度只统计已经到位的施工员。 |
+| 工程 | [workAccess16.js](src/workAccess16.js)、[fieldEngineering.js](src/fieldEngineering.js) | 选址、路径终点和进场使用同一工事边界与遮挡判定。自动施工预查实际工程组能否抵达，手动派遣可绕行。交战时保留项目和归属，释放个人工作位置。进度只统计实际到位且正在施工的队员。 |
 | 个人 | [actorPlan16.js](src/actorPlan16.js)、[actorIntent16.js](src/actorIntent16.js) | 班组任务决定去向，每名队员独立更新位置、动作和伤亡。班标静止时，队员仍可能在移动或归队。 |
 | 显示 | [logic.js](src/logic.js)、[followTarget16.js](src/followTarget16.js) | 只向本方发送指令来源、改道状态和队员意图。镜头跟随、选择对象和命令归属相互独立。 |
 
@@ -19,7 +19,7 @@
 
 ## 谁能改变当前决定
 
-- [seatDifficulty16.js](src/seatDifficulty16.js) 在创建对局时判定玩家席位。新单人局将对手写在私有状态，双方真人的房间记为 `null`，未含此字段的存档保留旧版全局难度。启停自动调度、切换观察视角、处理重连都不会改写这个值。
+- [seatDifficulty16.js](src/seatDifficulty16.js) 在创建对局时判定玩家席位。新单人局将对手写在私有状态，双方真人的房间记为 `null`，未含此字段的存档保留旧版全局难度。启停自动调度、切换观察视角、处理重连都不会改写这个值。新攻防局在 `battle.opponentReview16` 保存对手的复查周期，旧档没有这个值时沿用开局时的节奏。
 - [sectorSpace.js](src/sectorSpace.js) 按据点分配席位，交换时交接职责和席位号。计算接替人选时只统计同队在同一条接近路线上的队员。[fieldPosts.js](src/fieldPosts.js) 只在连续观测到压力且到位人数不足时启用下一名候选。手动命令、尚未完成的换区和交接冷却优先。
 - [vehiclePeople16.js](src/vehiclePeople16.js) 在攻防中使用同一套近远景车体范围。转向和移动检查班内活跃队员，脚步检查车体。旧档已有的重叠允许向外脱离，禁止进一步挤入。镜头和选中状态不参与判定。
 - [vehicleMeeting.js](src/vehicleMeeting.js) 将两辆车的暂让、停靠与重新汇入作为一项共享安排，和原路径、命令及地形版本绑定。每步只推进一次。局部路点仍由 [routeTransaction.js](src/routeTransaction.js) 更新。任一方换令、失效或地形变化都会释放同步等待，后续可按当前任务重算。验证覆盖三段中的每一段读档。
@@ -33,6 +33,8 @@
 [frontageSupport16.js](src/frontageSupport16.js) 为当前已显示的场地铺装分批建立高度索引，每帧最多处理 8192 个三角面。脚底用小三角面的坡度和高度修正，导航、命中与存档仍取同一份物理地形。机位移动时，[campusStream16.js](src/campusStream16.js) 优先准备脚下已被原模型替换的地面，保留整组模型交接。[fixtureFade16.js](src/fixtureFade16.js) 只在跟随镜头前对经过几何校验的灯杆与箱体做局部淡化。共享同一材质的路面、楼墙和远处的灯杆不参与。
 
 [surfaceSwitch16.js](src/surfaceSwitch16.js) 将已知地表材质的首个命中条件提到各分支外，保留原顺序、采样和所有材质代码。道路接触阴影、履带痕迹及灯杆等投影的循环只走到本帧实际有效的数量，保留原有上限和投影顺序。宿主材质不匹配时沿用对应的原始代码。界面画布在尺寸变化时更新布局缓存，切图与退出时分别强制重测和释放观察器。
+
+[followLens16.js](src/followLens16.js) 只在近距离自动交接跟随时尝试沿楼角转动。先检查转角、地面、视轴与相机位置，再逐帧检查动态目标。障碍变化或用户接管镜头时终止。镜头路径不会提交给导航队列。
 
 ## 快照和存档
 

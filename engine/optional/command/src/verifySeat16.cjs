@@ -24,10 +24,10 @@ const race={...area,exercise:'standard'},siege={...area,operation:'siege'}
 const fixtures=[{field:'lake',size:4},area,race,{...race,mode:'rotate'},{...race,mode:'eliminate'},
  chapterRules(0),chapterRules(1),chapterRules(2),{...siege,pace:'quick'},{...siege,pace:'realism'}]
 const clocks=s=>s.battle?s.battle.review:s.brain
-const period=(s,d)=>s.battle?(d==='easy'?10:5):{easy:4.8,normal:2.6,hard:1.55}[d]
+const period=(s,d)=>s.battle?(d==='easy'?10:d==='hard'&&s.opponent16!=null?3:5):{easy:4.8,normal:2.6,hard:1.55}[d]
 const levels=s=>[0,1].map(t=>difficultyFor16(s,t))
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6)
-const forged={opponent16:0,setup:false,playerSeat:1,bot:2,rulesVersion:15}
+const forged={opponent16:0,opponentReview16:.01,setup:false,playerSeat:1,bot:2,rulesVersion:15}
 for(const team of [undefined,null,'1',false,2,-1])assert.equal(opponentSeat16({team,...forged}),null)
 assert.equal(opponentSeat16(Object.create({team:0})),null)
 for(const cfg of fixtures){
@@ -40,6 +40,20 @@ for(const cfg of fixtures){
   const next=structuredClone(checkpoint(B,s,team,true))
   B.step(s,.05,2)
   for(const t of [0,1])near(clocks(s)[t],.05+period(s,t===team?'normal':difficulty))
+  if(s.battle&&difficulty==='hard'){
+   // A new challenge round has its own clock, including after handoff.
+   const saved=resumeCheckpoint(B,structuredClone(next))
+   assert.equal(saved.battle.opponentReview16,3)
+   B.step(saved,.05,2)
+   assert.deepEqual(saved.battle.review,s.battle.review)
+   const previous=resumeCheckpoint(B,structuredClone(next))
+   delete previous.battle.opponentReview16
+   B.step(previous,.05,2)
+   assert.deepEqual(previous.battle.review,[5.05,5.05])
+   for(let k=0;k<60;k++)B.step(saved,.05,2)
+   near(saved.battle.review[1-team],6.05)
+   near(saved.battle.review[team],5.05)
+  }
   const old=resumeCheckpoint(B,next)
   delete old.opponent16
   assert.deepEqual(levels(old),[difficulty,difficulty])

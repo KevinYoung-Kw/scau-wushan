@@ -7,6 +7,10 @@ export function opponentSeat16(config){
  return team===0||team===1?1-team:null
 }
 
+// The interval is measured in simulation seconds. Only the time between
+// command reviews changes. Observation and command budgets stay fixed.
+export const reviewSeconds16=level=>level==='easy'?10:level==='hard'?3:5;
+
 // The authority sets this once, outside the public rules and order payload.
 // No field means a legacy checkpoint with one shared difficulty. Null means
 // two equal seats, even if an offline driver delegates both of them.
