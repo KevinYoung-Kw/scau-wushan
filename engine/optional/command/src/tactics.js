@@ -2,6 +2,7 @@ import {hasRole} from './specialty.js';
 // R6 tactical combat modifiers: directional armor, combined-arms matchups,
 // infantry cover mitigation, suppression and line-of-sight blocking smoke.
 import {frontFor} from './battlefield.js';
+import {isSiege16} from './matchRules16.js';
 export const SMOKE_RADIUS=11;
 export const SMOKE_DURATION=14;
 export const SMOKE_COOLDOWN=35;
@@ -9,12 +10,22 @@ const MAX_SMOKES=16;
 
 export const DOCTRINES={
  balanced:{name:'合成标准',desc:'各兵种均衡配置，全能适应全校三线作战。',tankHp:1,tankDmg:1,infHp:1,infCover:0.65,speed:1,reconSpeed:1,vision:1,aaRange:1,airRefit:1},
- armor:{name:'重装突击',desc:'主战坦克战斗力 +15%、火力 +10%；侦察车移速 -8%。',tankHp:1.15,tankDmg:1.1,infHp:1,infCover:0.65,speed:1,reconSpeed:0.92,vision:1,aaRange:1,airRefit:1},
- aircav:{name:'空骑快反',desc:'全军移速 +10%、视野 +12%、航空整备缩短 18%。',tankHp:0.95,tankDmg:1,infHp:1,infCover:0.65,speed:1.1,reconSpeed:1.1,vision:1.12,aaRange:1,airRefit:0.82},
- infantry:{name:'机步防空',desc:'步兵战斗力 +22%、掩体减伤 45%、支援车防空射程 +12%。',tankHp:1,tankDmg:1,infHp:1.22,infCover:0.55,speed:1,reconSpeed:1,vision:1,aaRange:1.12,airRefit:1}
+ armor:{name:'重装突击',desc:'主战坦克耐久 +15%、火力 +10%，侦察车移速 −8%。',tankHp:1.15,tankDmg:1.1,infHp:1,infCover:0.65,speed:1,reconSpeed:0.92,vision:1,aaRange:1,airRefit:1},
+ aircav:{name:'空骑快反',desc:'地面分队移速 +10%、视野 +12%，坦克耐久 −5%。飞机被拦截后整备时间缩短 18%。',tankHp:0.95,tankDmg:1,infHp:1,infCover:0.65,speed:1.1,reconSpeed:1.1,vision:1.12,aaRange:1,airRefit:0.82},
+ infantry:{name:'机步防空',desc:'步兵耐久 +22%、掩体减伤 45%、支援车防空射程 +12%。',tankHp:1,tankDmg:1,infHp:1.22,infCover:0.55,speed:1,reconSpeed:1,vision:1,aaRange:1.12,airRefit:1}
 };
-export const validDoctrine=d=>Object.prototype.hasOwnProperty.call(DOCTRINES,d)?d:'balanced';
-export const doctrineOf=(s,t)=>DOCTRINES[validDoctrine(s?.doctrines?.[t])];
+// Only six of the 156 realism slots are tanks. In a long march the old
+// recon penalty slowed the escort while air cavalry buffed every slot twice.
+// Both sides use the same profile, including replacements and promotions.
+const siegeDoctrines={
+ ...DOCTRINES,
+ armor:{...DOCTRINES.armor,reconSpeed:1,desc:'主战坦克耐久 +15%、火力 +10%。'},
+ aircav:{...DOCTRINES.aircav,speed:1.06,reconSpeed:1.06,vision:1.06,
+  desc:'地面分队移速和视野 +6%，坦克耐久 −5%。飞机被拦截后整备时间缩短 18%。'}
+};
+export const validDoctrine=d=>typeof d==='string'&&Object.prototype.hasOwnProperty.call(DOCTRINES,d)?d:'balanced';
+export const doctrineFor=(r,d)=>(isSiege16(r)?siegeDoctrines:DOCTRINES)[validDoctrine(d)];
+export const doctrineOf=(s,t)=>doctrineFor(s?.rules,s?.doctrines?.[t]);
 export const unitMaxHp=(k,eq,doc)=>Math.round(eq[k].hp*(k===1?doc.tankHp:k===2?doc.infHp:1));
 export const unitSpeed=(k,eq,doc,s)=>eq[k].v*(k===0?doc.reconSpeed:doc.speed)*(s?.rules?.pace==='realism'?(k===2?.46:.64):s?.rules?.field==='campus'?0.76:1);
 export const unitVision=(k,eq,doc,vet=0)=>Math.round(eq[k].vision*doc.vision*(vet>=2?1.1:vet>=1?1.05:1));
@@ -114,7 +125,9 @@ export function combatDamage(attacker,defender,baseDamage,P,s){
   }
  }
  // 4. HOI4-style Encirclement / Cut-off supply penalty on campus fronts
- if(s?.rules?.field==='campus'&&s.rules.mode==='control'&&s.zones?.length===9){
+ // Sequential objectives A–I are not the three areas' home flags. Older
+ // saves keep the original modifier on their existing simulation timeline.
+ if(s?.rules?.field==='campus'&&s.rules.mode==='control'&&!isSiege16(s.rules)&&s.zones?.length===9){
   const lane=frontFor(s.rules,defender.army||0);
   const ownIdx=defender.t===0?lane*3:lane*3+2;
   const ownHomeZone=s.zones[ownIdx];

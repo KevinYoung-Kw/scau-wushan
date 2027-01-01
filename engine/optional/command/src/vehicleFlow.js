@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {reviseRoute} from './routeTransaction.js';
 import {arrival,stranded,watchQueue} from './vehicleQueue.js';
 import {delegated} from './sectorCommand.js';
 import {shoulder,turnout} from './vehicleTurnout.js';
@@ -129,7 +130,7 @@ export function vehicleFlow(P,nav,equipment){
    }
    if(queues.has(u)||a.kind==='follow')watchQueue(s,a,queues);
    if(a.relief)a.relief.memory=memory;
-   if(u.v<.5&&onMarch(s,u))a.march=s.zones[s.tasks[u.i].zone];
+   if(u.v<.5&&onMarch(s,u)){a.march=s.zones[s.tasks[u.i].zone];a.epoch=s.terrainEpoch}
    if(a.kind==='follow'&&u.v<.5&&other.engage>=0&&onMarch(s,u,true))a.postTurn=s.tasks[u.i].post;
    if(!other||a.cap>.9||u.v>1.1){
     history.by=-1;
@@ -207,8 +208,8 @@ export function vehicleFlow(P,nav,equipment){
    const bay=turnout(P,s,a,e,equipment);
    if(!bay)return false;
    nav.cancel(s,u);
-   h.turnout=bay;h.go=s.time+9;
-   u.path.push(bay);return false
+   if(!reviseRoute(u,s.time,0,[bay],'turnout'))return false;
+   h.turnout=bay;h.go=s.time+9;return false
   }
   if(u.mode!=='push'||!u.path.length)return false;
   h.go=s.time+8;h.rest=h.go+1.5;h.resume=true;

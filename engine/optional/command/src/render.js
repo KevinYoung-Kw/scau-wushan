@@ -9,6 +9,7 @@ import {airRenderer} from './airRenderer.js';
 import {fallingTrees} from './fallingTrees.js';
 import {createGrove} from './grove.js'
 import {campusTerrain} from './campusLOD.js'
+import {cameraArrival} from './campusStream16.js'
 import {reflections} from './reflections.js'
 import {suspension} from './suspension.js'
 import {assetURL} from './assets.js';
@@ -113,7 +114,9 @@ export function createField(view,P,{session,horizon}={}){
    fx.muzzle(u,obj.muzzle)
  }
  let framing=0,banking=0,lookDown=0,shake=0,lastBlast=0,watched=null,watchHeight=1.45;
+ const arrival=cameraArrival(view.landscape);
  function draw(game,dt){
+  if(!game.paused)arrival.release();
   P.use?.(game.s);
   quality(game,dt);
   weather.update(game,dt);
@@ -161,7 +164,7 @@ export function createField(view,P,{session,horizon}={}){
   if(!flying&&selected&&!plane&&rig.follow>=0){
    const subject=watched||selected;
    rig.x=subject.x;rig.z=subject.z;
-   if(rig.tracking)rig.angle+=followTurn(orbit,diff(game.observer15?.angle??subject.yaw+.49,rig.angle),rig.d,dt);
+   if(rig.tracking)rig.angle+=followTurn(orbit,diff(game.observer15?.angle??game.followAngle16??subject.yaw+.49,rig.angle),rig.d,dt);
    else orbit.rate=0
   }else orbit.rate=0;
 
@@ -278,17 +281,18 @@ export function createField(view,P,{session,horizon}={}){
    if(rig.flight>=0)return go(x,z,d,angle,pitch,follow);
    stopZoom();
    move.start(x,z,d,angle,pitch,follow,seconds);
-   view.landscape.prepareArrival([x,P.height(x,z),z])?.catch(()=>{})
+   arrival.prepare([x,P.height(x,z),z])
  }
  function go(x,z,d,angle=0,pitch=.45,follow=-1){
    resetLens=true;
    stopZoom();orbit.rate=0;floorY=null;boom=1;
    Object.assign(rig,{flight:-1,x,z,d,desired:d,angle,tilt:pitch,follow,tracking:follow>=0});
-   view.landscape.prepareArrival([x,P.height(x,z),z])?.catch(()=>{});
+   arrival.prepare([x,P.height(x,z),z]);
  }
  let disposed=false;
  function dispose(){
   if(disposed)return;disposed=true;
+  arrival.release();
   stageShot();ground.dispose();crowd.dispose();drops.dispose();aircraft.dispose();timber.dispose();grove.dispose();campus?.dispose();damage.dispose();fx.dispose();roads.dispose?.();weather.dispose();quality.dispose();lamps.dispose();
   const trash=new Set();
   for(const pool of pools)for(const entry of pool)if(entry){

@@ -92,17 +92,16 @@ export function footing(P,land,x,z){
  return cost>=27&&!host?'soil':'solid'
 }
 
-// Local foley follows distance travelled by the nearest visible soldier.
-// Ignore roster changes, corrections, stale or hidden poses and teleports.
+// Track just three nearby walkers. Use the slot phase and half the leg
+// cycle from crowd / trooperIK, without importing the renderer in replays.
 function steps(){
- let last=null,next=-1;
- function reset(){last=null;next=-1}
+ let last=[],next=-1;
+ function reset(){last.length=0;next=-1}
  function draw(s,rig,camera,emit){
   if(!rig||rig.d>21||!s.u){reset();return}
   if(s.time<next)return;
   next=s.time+.082;
-  const eye=camera?.position||rig;
-  let near=11**2,who=null;
+  const eye=camera?.position||rig,near=[];
   for(const u of s.u){
    if(!u||u.hidden||u.dead||u.out||u.k!==2||!u.foot||
      (eye.x-u.x)**2+(eye.z-u.z)**2>40**2)continue;
@@ -110,24 +109,35 @@ function steps(){
     const a=u.foot,x=a[i+1]*.01,z=a[i+2]*.01;
     if(a[i+4]<3||a[i+5]<=0)continue;
     const d=(eye.x-x)**2+(eye.z-z)**2;
-    if(d>=near)continue;
-    near=d;who={i:u.i,j:a[i],x,z,crawl:!!(a[i+6]&(1024|8192)),time:s.time,travel:0,speed:a[i+4]*.1,count:0}
+    if(d>=121||near.length===3&&d>=near[2].d)continue;
+    const id=u.i*16+a[i];
+    let rank=near.length;
+    while(rank&&near[rank-1].d>d)rank--;
+    near.splice(rank,0,{id,x,z,d,crawl:!!(a[i+6]&(1024|8192)),time:s.time,
+     phase:(id*.618*2)%1,speed:a[i+4]*.1,count:0});
+    if(near.length>3)near.pop()
    }
   }
-  if(who&&last&&who.i===last.i&&who.j===last.j&&s.time-last.time<.25){
-   const d=Math.hypot(who.x-last.x,who.z-last.z);
-   who.count=last.count;
+  for(let rank=0;rank<near.length;rank++){
+   const who=near[rank],prev=last.find(p=>p.id===who.id);
+   if(!prev||s.time-prev.time>=.25||prev.crawl!==who.crawl)continue;
+   const d=Math.hypot(who.x-prev.x,who.z-prev.z);
+   if(d>=1)continue;
    const pace=clamp(who.speed,.3,3.9);
-   const stride=(who.crawl?.42:.51+pace*.148)*(.91+.18*unit(who.j*37+who.count));
-   if(d<1)who.travel=last.travel+d;
-   if(who.travel>=stride){
-    who.travel-=stride;
-    const seed=(++who.count*29+who.i*17+who.j*13)>>>0;
-    emit('s'+s.time,s.time,[who.x,who.z],'gunshot',(who.crawl?.064:.073+pace*.012)*(1-near/144)*(.83+.34*unit(seed*787)),
-     (who.crawl?.85:.89+.055*pace)*(who.count%2?1.04:.96),.31,seed,who.crawl?'crawl':'step')
-   }
+   const stride=who.crawl?.42:Math.min(1.1,.23+.265*pace);
+   who.count=prev.count;
+   who.phase=prev.phase+d/stride;
+   if(who.phase<1)continue;
+   who.phase%=1;
+   const group=Math.floor(who.count/3),seed=(++who.count*29+who.id*17+Math.floor(unit(who.id+group)*607))>>>0;
+   const weight=(rank===0?1:rank===1?.44:.27)*(1-who.d/132);
+   // Preserve the order of contacts within a sampled movement interval.
+   const offset=Math.min(.04,s.time-prev.time)*(1-prev.phase)*stride/d;
+   emit('s'+who.id+'@'+s.time,s.time,[who.x,who.z],'gunshot',
+    (who.crawl?.056:.068+pace*.01)*weight*(.85+.3*unit(seed*787)),
+    (who.crawl?.85:.88+.046*pace)*(who.count%2?1.035:.965),.31,seed,who.crawl?'crawl':'step',offset)
   }
-  last=who
+  last=near
  }
  return {draw,reset}
 }
@@ -147,22 +157,25 @@ export function fieldCues(P,camera,land){
    nextCull=time+1
   }
   const list=[];
-  function sound(id,at,p,name,level,rate,duration,seed,kind=name){
+  function sound(id,at,p,name,level,rate,duration,seed,kind=name,contact=0){
    if(!p||!Number.isFinite(at)||time-at>window||time-at<-.002||heard.has(id))return;
    heard.set(id,time);
    const x=p[0],z=p[2]??p[1];
    if(!Number.isFinite(x)||!Number.isFinite(z))return;
-   const y=p.length===3?p[1]:(P?.height?.(x,z)??0)+(kind==='step'||kind==='crawl'?.14:1.6);
+   const foot=kind==='step'||kind==='crawl';
+   const y=p.length===3?p[1]:(P?.height?.(x,z)??0)+(foot?.14:1.6);
    const {gain,pan,cutoff,r}=placement(rig,map,x,z,y,camera);
-   const surface=kind==='step'||kind==='crawl'||kind==='explosion'&&!map?footing(P,land,x,z):'solid';
    const variant=kind==='explosion'?((seed|0)&3):Math.abs(seed|0)%3;
-   const amp=gain*level;
+   const amp=gain*level/(foot?1+.014*r*r:1);
    if(amp<.008)return;
+   const surface=foot||kind==='explosion'&&!map?footing(P,land,x,z):'solid';
+   const high=surface==='grass'?4800:surface==='soil'?3450:surface==='rubber'?2700:6900;
+   const filter=foot?Math.min(cutoff,high/(1+.1*r)):cutoff;
    // Cap time of flight in a compressed tactical view. Do not add a full
    // extra frame of delay to a late event in a network snapshot.
-   const delay=map?0:Math.max(0,Math.min(.145,r/speed)-Math.max(0,time-at));
+   const delay=map?0:Math.max(0,Math.min(.145,r/speed)+contact-Math.max(0,time-at));
    const jitter=(unit(seed||1)-.5)*.16;
-   list.push({name,kind,amp,pan,cutoff,rate:rate*(1+jitter),duration,offset:0,delay,r,point:[x,y,z],seed,surface,variant})
+   list.push({name,kind,amp,pan,cutoff:filter,rate:rate*(1+jitter),duration,offset:0,delay,r,point:[x,y,z],seed,surface,variant})
   }
   for(const h of s.fx||[]){
    const u=s.u?.[h.from],n=h.n;
@@ -219,45 +232,58 @@ export function rotor(s,rig,camera){
 
 // Short, deterministic non-musical texture layers. Cache by decoded sample,
 // not event, so thousands of shots reuse the same few mono buffers.
-// Use a few reusable variations of a heel, toe and cloth stroke rather than
-// looping a cadence. Slightly delayed strap clicks follow occasional strides.
-function footBuffer(ctx,kind,surface,variant){
+// A padded heel loads gradually. The weight rolls forward into a lighter
+// scrape. Unmarked grass banks also use the yielding soil profile.
+function* footBuffer(ctx,kind,surface,variant){
  const sr=16000,b=ctx.createBuffer(1,sr*.34,sr),a=b.getChannelData(0);
  const crawl=kind==='crawl',grass=surface==='grass',soil=surface==='soil',soft=surface==='rubber';
- const toe=.054+variant*.014,strap=.112+variant*.018;
- let seed=254323+variant*89717,lo=0,mid=0,last=0;
+ const toe=.052+variant*.014,attack=grass||soil?80:soft?100:143;
+ const center=(grass?102:soil?94:soft?114:surface==='stone'?168:143)+variant*8;
+ const f=2*Math.sin(Math.PI*center/sr);
+ let seed=254323+variant*89717,lo=0,mid=0,last=0,sole=0,band=0,drift=0;
  for(let i=0;i<a.length;i++){
   const t=i/sr;
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
   const n=seed/2147483648-1;
   lo+=.086*(n-lo);mid+=.48*(n-mid);
   const air=n-mid,cloth=(mid-lo)*Math.sin(16*t)**2*Math.exp(-9*t);
-  const heel=Math.min(1,t*106)*Math.exp(-34*t);
-  const q=t-toe,roll=q>0?Math.min(1,q*71)*Math.exp(-26*q):0;
-  const tick=t-strap;
   let v;
   if(crawl)v=cloth*.95+(mid+.16*air)*Math.sin(24*t)**4*Math.exp(-9*t)*.5;
-  else if(grass)v=(1.14*lo+.12*mid)*heel+(.37*air+.32*mid)*(.12*heel+roll+.3*Math.sin(30*t)**2*Math.exp(-8*t))*Math.abs(Math.sin((98+variant*12)*t+variant));
-  else if(soil)v=lo*1.56*heel+(.81*mid+.39*air)*(.86*heel+roll)*Math.sin((125+variant*26)*t+variant)**6;
-  else if(soft)v=lo*(1.65*heel+.57*roll)+mid*.07*roll;
-  else v=(lo*1.64+mid*.58)*heel+(mid*.47+lo*.56)*roll+air*(surface==='stone'?.62:.39)*Math.exp(-205*t);
-  v+=cloth*(crawl?.35:soft?.12:grass?.58:.26);
-  if(!crawl&&variant===2&&tick>0)v+=air*.16*Math.exp(-196*tick);
+  else{
+   // Damped contact resonance driven by the same noise, below the scuff.
+   sole+=f*band;band+=f*(n-sole-.66*band);drift+=.003*(n-drift);
+   const heel=(1-Math.exp(-attack*t))**2*Math.exp(-(grass||soil?26:35)*t);
+   const q=t-toe,roll=q>0?(1-Math.exp(-56*q))**2*Math.exp(-19*q):0;
+   const grit=(mid-lo)*Math.min(1,.41+Math.abs(drift)*12);
+   if(grass)v=(1.69*sole+.29*lo)*heel+(grit*.28+air*.036)*(.32*heel+roll)+.58*sole*roll;
+   else if(soil)v=(2.03*sole+.37*lo)*heel+(.8*sole+.19*lo)*roll+grit*(.095*heel+.24*roll);
+   else if(soft)v=(1.6*sole+.36*lo)*heel+(.77*sole+.047*mid)*roll;
+   else v=(.86*lo+1.25*sole+mid*(surface==='stone'?.25:.12))*heel+(.41*lo+.15*mid+.36*sole)*roll
+  }
+  v+=cloth*(crawl?.35:soft?.056:grass?.23:soil?.12:.09);
   last+=.024*(v-last);
-  a[i]=(v-last)*Math.min(1,t*1400,(a.length-i-1)/320)
+  a[i]=(v-last)*Math.min(1,t*1400,(a.length-i-1)/320);
+  if((i&511)===511)yield
  }
  return b
 }
 const colors=new WeakMap();
-function color(ctx,buffer,kind,surface='solid',variant=0){
+const finishes=['solid','stone','rubber','grass','soil'];
+// The crawl stroke is independent of the finish. Unrecognised surfaces
+// already use the solid heel/toe profile, so share those buffers as well.
+export function voiceKey({kind,surface,variant=0}){
+ if(kind==='step')return kind+(finishes.includes(surface)?surface:'solid')+variant;
+ return kind==='explosion'||kind==='crawl'?kind+variant:kind
+}
+function* color(ctx,buffer,{kind,surface='solid',variant=0}){
  if(!kind||!ctx.createBuffer||!buffer.getChannelData)return buffer;
  let bank=colors.get(buffer);
  if(!bank){bank={};colors.set(buffer,bank)}
  const foot=kind==='step'||kind==='crawl';
  const boom=kind==='explosion';
- const key=foot?kind+surface+variant:boom?kind+variant:kind;
+ const key=voiceKey({kind,surface,variant});
  if(bank[key])return bank[key];
- if(foot)return bank[key]=footBuffer(ctx,kind,surface,variant);
+ if(foot)return bank[key]=yield* footBuffer(ctx,kind,surface,variant);
  const sr=buffer.sampleRate,raw=buffer.getChannelData(0);
  const hard=kind==='metal'||kind==='wall'||kind==='dirt';
  const out=ctx.createBuffer(1,Math.min(raw.length,Math.ceil((hard?.43:kind==='gunshot'?.51:1.35)*sr)),sr);
@@ -296,14 +322,38 @@ function color(ctx,buffer,kind,surface='solid',variant=0){
    else v=mid*1.8*Math.exp(-26*t)+lo*2*Math.exp(-16*t)
   }
   dc+=hp*(v-dc);
-  a[i]=(v-dc)*Math.min(1,t*2200,(a.length-1-i)/(sr*.025))
+  a[i]=(v-dc)*Math.min(1,t*2200,(a.length-1-i)/(sr*.025));
+  if((i&511)===511)yield
  }
  return bank[key]=out
 }
 
-// Called after decode on an idle frame. Live playback can still build any
-// missing entry synchronously, including in the offline recorder.
-export function prepareVoice(ctx,buffer,kind){color(ctx,buffer,kind)}
+// A generator keeps the original filter state and deterministic noise seed
+// between slices. Publish a buffer only after its last sample is written.
+export function queueVoices(jobs,ctx,buffer,name){
+ if(!ctx.createBuffer||!buffer.getChannelData||name==='heli')return;
+ function add(kind,variant=0,surface='solid'){
+  const cue={kind,surface,variant};
+  jobs.set(voiceKey(cue),color(ctx,buffer,cue))
+ }
+ add(name);
+ if(name==='explosion'){
+  for(let i=1;i<4;i++)add(name,i);
+  for(const kind of ['metal','wall','dirt'])add(kind)
+ }else if(name==='gunshot'){
+  for(let i=0;i<3;i++){
+   add('crawl',i);
+   for(const surface of finishes)add('step',i,surface)
+  }
+ }
+}
+// The offline recorder can still build any voice synchronously.
+export function prepareVoice(ctx,buffer,kind,surface,variant){
+ const job=color(ctx,buffer,{kind,surface,variant});
+ let part;
+ do{part=job.next()}while(!part.done);
+ return part.value
+}
 
 export function stereo(ctx,from,to,pan){
  if(!ctx.createStereoPanner){from.connect(to);return null}
@@ -312,8 +362,11 @@ export function stereo(ctx,from,to,pan){
 }
 export function renderVoice(ctx,dest,buffer,cue,time){
  if(!buffer||buffer.duration<=cue.offset)return;
+ // Footsteps share only the decoded sample's cache key with the rifle.
+ // A limited Web Audio implementation must never play that raw sample.
+ if((cue.kind==='step'||cue.kind==='crawl')&&(!ctx.createBuffer||!buffer.getChannelData))return;
  const source=ctx.createBufferSource(),tone=ctx.createBiquadFilter(),gain=ctx.createGain();
- source.buffer=color(ctx,buffer,cue.kind,cue.surface,cue.variant);
+ source.buffer=colors.get(buffer)?.[voiceKey(cue)]??prepareVoice(ctx,buffer,cue.kind,cue.surface,cue.variant);
  const len=Math.min(cue.duration,(source.buffer.duration-cue.offset)/cue.rate);
  const at=time+(cue.delay||0);
  source.playbackRate.value=cue.rate;

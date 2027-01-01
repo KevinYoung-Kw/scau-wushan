@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
+import {reviseRoute,routeRecord} from './routeTransaction.js';
 import {relieveQueue,turnsIntoColumn} from './vehicleQueue.js';
 import {divert,trafficState,restoreTraffic} from './footTraffic.js';
 import {sightState,restoreSight} from './visibility.js';
 import {footFlow} from './footFlow.js';
 import {vehicleFlow} from './vehicleFlow.js';
+import {avoidCorner} from './vehicleCorner16.js';
 import {leaveBend,freePocket,nudgeCrossing,aroundQueue,leaveRoom,shoulder,recoverTurn,easeBend,rejoin} from './vehicleTurnout.js';
 import {bypass} from './passage.js';
 import {routeQueue} from './routeQueue.js';
@@ -29,9 +31,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const diff=(v,a)=>Math.atan2(Math.sin(v-a),Math.cos(v-a));
 const live=u=>!!u&&!u.dead&&!u.hidden&&!u.out&&Number.isFinite(u.x)&&Number.isFinite(u.z);
 const point=u=>[u.x,u.z],dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
-const stop=(u,ok)=>{u.path=[];u.mode='hold';u.regroup=false;u.routeFailed=!ok;u.v=0;u.wait=0;return ok};
 export function deployment(P,equipment){
  const nav=routeQueue(P,equipment);
+ function stop(u,ok){
+  if(!ok&&nav.repair(u))return true;
+  u.path=[];u.mode='hold';u.regroup=false;u.routeFailed=!ok;u.v=0;u.wait=0;return ok
+ }
  const flow=footFlow(P,nav);
  const cars=vehicleFlow(P,nav,equipment);
  // Conservative bound from the same padded dimensions as overlap().
@@ -208,7 +213,7 @@ export function deployment(P,equipment){
    path.push(goal);
   }
   if(u.k!==2&&cars.frames.get(u)?.following&&turnsIntoColumn(P,u,all,equipment,path[0]))return false;
-  u.path.splice(0,skip,...path);
+  if(!reviseRoute(u,null,skip,path,'detour'))return false;
   attempts.set(u.path,tries+1);return true;
  }
  // A lower-priority friendly gives way before the two hulls meet.
@@ -247,10 +252,11 @@ export function deployment(P,equipment){
     for(;k<=n;k++)if(!safe(x,z,u.yaw+turn*k/n))break;
     if(k<=n)continue;
     if(gear<0&&behind&&j*.25<m.length+.55){fallback=[x,z];continue}
-    u.path.unshift([x,z]);u.v=u.wait=0;
+    if(!reviseRoute(u,null,0,[[x,z]],'pivot'))return false;
+    u.v=0;
     return true
    }
-   if(fallback){u.path.unshift(fallback);u.v=u.wait=0;return true}
+   if(fallback&&reviseRoute(u,null,0,[fallback],'pivot')){u.v=0;return true}
   }
   return false
  }
@@ -286,12 +292,14 @@ export function deployment(P,equipment){
    }
    if([start,end].some(p=>!hull(...p,b,m,damage)||all.some(a=>a!==u&&a.t===u.t&&live(a)&&overlap(...p,b,m,a)>0)))continue;
    if(!nav.local(all))return false;
-   u.path.unshift(...path);yielding.set(u.path,4);return true;
+   if(!reviseRoute(u,null,0,path,'give-way'))return false;
+   yielding.set(u.path,4);return true;
   }
   return false;
  }
  function move(u,all,dt,speed,damage,hull,present=all){
   const m=equipment[u.k];if(!u.path.length)return stop(u,true);
+  if(routeRecord(u)?.repair)return true;
   speed=flow.pace(u,nav.pace(u,speed));
   const traffic=u.k!==2&&cars.frames.get(u);
   if(traffic&&u.engage<0&&u.path.length>=3)easeBend(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic);
@@ -352,7 +360,7 @@ export function deployment(P,equipment){
     if(pass){u.wait=0;return true}
    }
    if(traffic.pocket&&freePocket(P,nav,traffic,all,equipment,hull,damage))return true;
-   if(traffic.queue&&relieveQueue(P,nav,traffic,cars.frames,all,equipment,hull,damage))return true;
+   if(traffic.queue&&relieveQueue(P,nav,traffic,cars.frames,all,equipment,hull,damage,overlap))return true;
    if(traffic.column&&u.engage<0&&other.engage>=0&&!u.manualOrder&&P.bounds&&P.route){
     const end=nav.active(u)?.end||u.path.at(-1);
     const pass=dist(point(u),end)>30&&aroundQueue(P,nav,u,all,other,equipment,end,true);
@@ -384,8 +392,8 @@ export function deployment(P,equipment){
          rear.some(v=>overlap(x,z,u.yaw,m,v)>0))break;
       if(d>=1.5&&P.segment(x,z,...u.path[0],m.r))back=[x,z]
      }
-     if(back){
-      u.path.unshift(back);u.wait=u.v=0;u.waitLine=now+4;history.at=now;
+     if(back&&reviseRoute(u,now,0,[back],'yield-turn')){
+      u.v=0;u.waitLine=now+4;history.at=now;
       return true
      }
     }
@@ -436,6 +444,7 @@ export function deployment(P,equipment){
   }
   if(fixed&&traffic&&!reverse&&u.engage<0){
    const end=nav.active(u)?.end||u.path.at(-1);
+   if(avoidCorner(P,nav,traffic,all,end,hull,damage,overlap))return true;
    const escape=recoverTurn(P,nav,u,all,m,hull,damage,end,traffic);
    if(escape!==false){u.v=0;u.wait=escape?0:(u.wait||0)+dt;return true}
   }
@@ -476,7 +485,7 @@ export function deployment(P,equipment){
      if(!P.segment(u.x,u.z,tx,tz,m.r)||!P.segment(tx,tz,x,z,m.r)||!hull(tx,tz,heading,m,damage))continue;
      if(u.k===2&&P.hit(u.x,P.height(u.x,u.z)+.87,u.z,tx,P.height(tx,tz)+.87,tz,damage))continue;
      if(u.k!==2&&!hull(u.x,u.z,u.yaw+clamp(turn,-rate,rate),m,damage))continue;
-     u.path.unshift([tx,tz]);u.wait=0;return true
+     if(reviseRoute(u,null,0,[[tx,tz]],'slip'))return true
     }
    }
   }
@@ -522,12 +531,13 @@ export function deployment(P,equipment){
       }
      }
      if(Math.abs(shift)>=.5){
-      retreated.set(u.path,backs+1);
       const escape=[u.x+shift*sx,u.z+shift*sz];
-      if(backs>0&&transit(u))reverseEnds.add(escape);
-      u.path.unshift(escape);u.wait=0;
-      attempts.set(u.path,Math.min(3,attempts.get(u.path)||0));
-      return true;
+      if(reviseRoute(u,null,0,[escape],'reverse')){
+       retreated.set(u.path,backs+1);
+       if(backs>0&&transit(u))reverseEnds.add(escape);
+       attempts.set(u.path,Math.min(3,attempts.get(u.path)||0));
+       return true
+      }
      }
     }
     if(u.wait>=1.8&&!fixed&&detour(u,all,m,blocker)){u.wait=0;return true}

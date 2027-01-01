@@ -60,7 +60,7 @@ export function receiveMarch(P,s,u,eq,dispatch,log,call){
  log(s,tag+(paused?' 入场待命':' 入场后路线受阻，保留原令'),u.t)
 }
 
-export function itinerary(P,s,team,o,eq,dispatch){
+export function itinerary(P,s,team,o,eq,dispatch,acceptWaiting){
  const scope=[...new Set(o.ids)].map(i=>s.u[i]).filter(u=>u?.t===team&&available(u));
  const units=scope.filter(u=>!u.dead);
  const later=s.battle?scope.filter(u=>u.dead):[];
@@ -74,7 +74,7 @@ export function itinerary(P,s,team,o,eq,dispatch){
     const [plan,n]=plans[i];u.paused15=plan;if(n)u.serial15=n
    }
   });
-  for(const u of planned)if(!u.later15.paused){u.later15.paused=true;count++}
+  for(const u of planned)if(!u.later15.paused){u.later15.paused=true;acceptWaiting?.(u);count++}
   return count
  }
  const replace=o.action==='replace';
@@ -108,13 +108,13 @@ export function itinerary(P,s,team,o,eq,dispatch){
   // including its timing and the automatic assignment at the next gate.
   for(const u of pending){
    u.later15={steps:shared.map(a=>({...a})),serial,paused:false};
-   u.manualOrder=true;delete u.changeLine;
+   u.manualOrder=true;delete u.changeLine;acceptWaiting?.(u);
    s.tasks[u.i]=s.plans[u.i]=null
   }
   accepted+=pending.length;newCode||=pending.length>0
  }else{
   for(const u of planned)if(u.later15.paused){
-   u.later15.paused=false;accepted++
+   u.later15.paused=false;acceptWaiting?.(u);accepted++
   }
  }
  if(newCode)(s.book15??=[0,0])[team]=serial;

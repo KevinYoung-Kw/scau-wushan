@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {routeNotice16} from './marchWatch15.js';
 // Samples belong to one visible squad and original roster slots. No clock or
 // position is read from the simulation, and nothing is carried into another view.
 const age=dt=>Math.floor(dt*10+1e-6)/10+' 秒';
@@ -99,14 +100,22 @@ export function memberNotes15(){
 }
 // A squad-wide constraint is different from a soldier's own observed action.
 // State what is public and avoid claiming an obstacle or a target for a member.
-export function unitContext15(u){
+export function unitContext15(u,team){
+ if(!u||u.hidden||u.out||u.dead||team!=null&&u.t!==team)return '';
+ if(u.blocked15)return '本队接令受阻';
  if(u.paused15)return '本队余程暂停';
  if(u.pending)return '本队正在选路';
+ const phase=u.t===team&&u.command16?.state;
+ if(phase==='signal')return '本队等待联络';
+ if(phase==='engage')return '本队接敌停步';
+ if(phase==='retry')return '本队正在重选路线';
  if(u.routeFailed)return u.replanning?'本队正在重选路线':'本队路线受阻';
- if(u.paceHold==='queue')return u.v>.1?'本队跟队缓行':'本队等待前队通过';
+ if(u.paceHold==='queue'||phase==='queue')return u.v>.1?'本队跟队缓行':'本队等待前队通过';
  if(u.paceHold==='bypass')return '本队绕行';
  if(u.paceHold==='contact')return '本队接敌停步';
  if(u.wait>.35&&u.path?.length&&!(u.engage>=0))return u.v>.1?'本队缓行':'本队等待通路';
+ const route=routeNotice16(u,team);
+ if(route?.state)return '本队'+route.state;
  if(u.regroup)return '本队集结中';
  if(u.safe)return '本队禁止射击';
  return ''

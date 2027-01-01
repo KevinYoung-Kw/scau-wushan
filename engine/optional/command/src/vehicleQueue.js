@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-import {advanceFile,easePost} from './vehicleTurnout.js';
+import {reviseRoute,recordQueue,routeRecord} from './routeTransaction.js';
+import {advanceFile,easePost,sweep} from './vehicleTurnout.js';
 import {available,delegated} from './sectorCommand.js';
 const sq=(x,z)=>x*x+z*z;
 const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
@@ -13,8 +14,19 @@ export function watchQueue(s,a,queues){
     u.lock>=0||u.engage>=0||u.contact>=0||u.lostLinkAt||u.v>.5){
   queues.delete(u);return
  }
- if(q&&(task.zone!==q.zone||task.sector!==q.sector||q.life!==u.entryAt||now-q.last>2||now<q.last||sq(q.x-u.x,q.z-u.z)>4)){
+ // Waiting for an automatic retry spends time in this same queue.
+ // Keep the age, but discard any in-flight search when its route ends.
+ const retry=routeRecord(u)?.recovery?.retry;
+ if(q&&(task.zone!==q.zone||task.sector!==q.sector||q.task&&q.task!==task||q.life!==u.entryAt||
+    now-q.last>2&&!(retry+2>=now&&retry-q.last<=13)||now<q.last||sq(q.x-u.x,q.z-u.z)>4)){
   queues.delete(u);q=null
+ }
+ if(q?.far&&(u.pending||q.far.first!==u.path[0]||q.far.epoch!==s.terrainEpoch||
+    q.far.changes!==routeRecord(u)?.changes||now-q.far.at>4||
+    q.far.task!==task||q.far.post!==task.post||q.far.end!==u.path.at(-1)||
+    q.far.start[0]!==u.x||q.far.start[1]!==u.z||q.far.angle!==u.yaw||
+    task.handoff!=null||task.held!=null||task.duty||u.paused15||u.serial15||u.march15)){
+  delete q.far;q.next=now+1
  }
  if(u.pending||!u.path.length)return;
  if(u.mode!=='push'||a.kind!=='follow'||a.cap>.9||other.v>.5){
@@ -25,7 +37,12 @@ export function watchQueue(s,a,queues){
    since:now,zone:task.zone,sector:task.sector,next:0};
   queues.set(u,q)
  }
- q.last=now;a.following=true;
+ q.last=now;q.task=task;a.following=true;recordQueue(u,q.since);
+ if(task.kind==='zone'&&!task.duty&&task.handoff==null&&task.held==null&&task.post&&
+    !u.march15&&!u.paused15&&!u.serial15&&!(u.brakeUntil>now||u.contactAt>now)){
+  a.standing=task;a.epoch=s.terrainEpoch;
+  a.parkedAhead=a.arrival&&arrival(s,other)===a.arrival&&stranded(s,other,a.arrival)
+ }
  // A packed junction gets a short forward branch before the driver
  // tries a close return into the lane. Longer exits still need a full wait.
  const age=now-q.since;
@@ -115,19 +132,80 @@ function commit(P,a,path,join,end,list,hull,damage){
  if(sq(dx,dz)<64&&Math.abs(delta)>2.4)delta-=Math.sign(delta)*Math.PI;
  const n=Math.ceil(Math.abs(delta)/.055);
  for(let j=1;j<=n;j++)if(!hull(u.x,u.z,u.yaw+delta*j/n,m,damage))return false;
- u.path.splice(0,skip,...path);
+ if(!reviseRoute(u,now,skip,path,'queue'))return false;
  h.corner=first;h.clearBy=now+8;h.next=now+5;h.branchAfter=now+20;
  u.v=u.wait=0;u.waitLine=now+5;
  return true
 }
-export function relieveQueue(P,nav,a,frames,all,equipment,hull,damage){
+// A long-standing firing column can occupy every local rejoin. Allow
+// one larger search to the existing post. Restrict detour length by the
+// time already lost plus the distance of the current (often winding) leg.
+function prepareRelief(P,a,all,equipment,end){
+ const {u,m,queue:q,now,standing:task,epoch}=a;
+ const [x0,z0,x1,z1]=P.bounds,w=x1-x0+1,blocked=new Set();
+ for(const v of all){
+  if(!v||v===u||v.t!==u.t||v.k===2||v.dead||v.hidden||v.out||v.v>.5)continue;
+  const d=Math.hypot(v.x-u.x,v.z-u.z);
+  if(d>240)continue;
+  const other=equipment[v.k],radius=Math.min(d-.72,Math.hypot(other.r,other.length*.5)+m.r+.75);
+  if(radius<=0)continue;
+  for(let z=Math.max(z0,Math.ceil(v.z-radius));z<=Math.min(z1,v.z+radius);z++)
+   for(let x=Math.max(x0,Math.ceil(v.x-radius));x<=Math.min(x1,v.x+radius);x++)
+    if(sq(x-v.x,z-v.z)<radius*radius)blocked.add(x-x0+(z-z0)*w)
+ }
+ const start=[u.x,u.z];
+ let before=start,limit=Math.min(560,(now-q.since)*m.v);
+ for(const p of u.path){
+  limit+=distance(before,p);before=p;if(p===end)break
+ }
+ return {first:u.path[0],end,start,at:now,epoch,task,post:task.post,changes:routeRecord(u)?.changes,angle:u.yaw,yaw:u.yaw,
+  limit,blocked,cursor:{},index:0}
+}
+function relief(P,nav,a,all,equipment,end,hull,damage,overlap){
+ const {u,m,queue:q,now,history:h}=a;
+ const fail=()=>{delete q.far;q.next=now+12;q.reliefNext=now+48;return false};
+ const wait=()=>{u.v=0;u.waitLine=now+.35;return true};
+ if(!nav.local(all,true))return q.far?wait():false;
+ const f=q.far??=prepareRelief(P,a,all,equipment,end);
+ if(!f.path){
+  const path=P.route(...f.start,...end,m.r,{blocked:f.blocked,localBudget:100000,localOnly:true,cursor16:f.cursor});
+  if(f.cursor.pending)return wait();
+  if(!path?.length||distance(path.at(-1),end)>.72)return fail();
+  path[path.length-1]=end;
+  f.path=path;delete f.cursor;delete f.blocked
+ }
+ // Sweep in bounded slices with the same steering and gear choices as
+ // movement. Moving traffic is checked again each tick by the driver.
+ const fleet=all.filter(v=>v&&v!==u&&v.t===u.t&&v.k!==2&&!v.dead&&!v.hidden&&!v.out);
+ const clear=(x,z,y,m,D)=>hull(x,z,y,m,D)&&!fleet.some(v=>
+  Math.abs(v.x-x)<9&&Math.abs(v.z-z)<9&&overlap(x,z,y,m,v)>0);
+ const stop=Math.min(f.path.length,f.index+2);
+ for(;f.index<stop;f.index++){
+  const p=f.index?f.path[f.index-1]:f.start,next=f.path[f.index];
+  f.limit-=distance(p,next);if(f.limit<0)return fail();
+  f.yaw=sweep(P,m,clear,damage,p,next,f.yaw,.04,.24);
+  if(f.yaw===undefined)return fail()
+ }
+ if(f.index<f.path.length)return wait();
+ if(turnsIntoColumn(P,u,all,equipment,f.path[0])||
+    !reviseRoute(u,now,u.path.indexOf(end)+1,f.path,'relief'))return fail();
+ delete q.far;
+ h.corner=end;h.clearBy=now+12;h.next=now+4;h.branchAfter=now+24;h.by=-1;
+ u.v=0;u.waitLine=0;
+ return true
+}
+export function relieveQueue(P,nav,a,frames,all,equipment,hull,damage,overlap){
  const {u,now,history:h,queue:q}=a;
- if(a.relief)return advanceFile(P,nav,a,all,equipment,hull,damage);
+ if(a.relief)return advanceFile(P,nav,a,all,equipment,hull,damage,overlap);
  if(a.bay)return easePost(P,nav,a,all,equipment,hull,damage);
  if(u.engage>=0||u.pending||u.manualOrder||u.lostLinkAt||u.lock>=0||u.contact>=0||u.mode!=='push'||!P.bounds||!P.route||
-    h.corner&&u.path.includes(h.corner)&&h.clearBy>now||!a.short&&!firingQueue(a,frames))return false;
+    h.corner&&u.path.includes(h.corner)&&h.clearBy>now)return false;
  const end=nav.active(u)?.end||u.path.at(-1),start=[u.x,u.z];
  if(!end||distance(start,end)<60||!u.path.includes(end))return false;
+ if(!a.short&&overlap&&a.standing&&end===u.path.at(-1)&&a.cap<.06&&(a.other.engage>=0||a.parkedAhead)&&
+    now-q.since>=52&&!(q.reliefNext>now)&&distance(start,end)<=180)
+  return relief(P,nav,a,all,equipment,end,hull,damage,overlap);
+ if(!a.short&&!firingQueue(a,frames))return false;
  const list=parked(all,u,equipment,!a.short&&now-q.since<52);
  const join=joinPoint(u,end,a.short?list:null);
  const timer=a.short?'check':'next';
@@ -237,15 +315,21 @@ export function stranded(s,u,zone){
 function blockedPost(s,a,q){
  const {u,other:v,arrival:zone}=a;
  if(!zone||!available(s,u)||v.t!==u.t||arrival(s,v)!==zone||!stranded(s,v,zone))return false;
- // First try the next crew inward. Moving it can open a berth for the
- // immediate obstruction. Neither a manual order nor a post may be moved.
- const radius=s.rules.radius;
- let head=v,dist=Math.hypot(v.x-zone.x,v.z-zone.z);
- for(const w of s.u){
-  if(!w||w===u||w===v||w.t!==u.t||w.k===2||w.hidden||w.dead||w.out||
-     sq(w.x-v.x,w.z-v.z)>13**2||arrival(s,w)!==zone||!stranded(s,w,zone))continue;
-  const d=Math.hypot(w.x-zone.x,w.z-zone.z);
-  if(d>radius*.26&&d<dist-3){head=w;dist=d}
+ // A failed arrival may itself be waiting on the crew ahead. Follow
+ // up to two more stationary crews on the same objective, innermost
+ // first. Each accepted stroke still moves just one vehicle.
+ const radius=s.rules.radius,heads=[v];
+ let dist=Math.hypot(v.x-zone.x,v.z-zone.z);
+ while(heads.length<(s.time-q.since>=12?3:2)){
+  let head;
+  for(const w of s.u){
+   if(!w||w===u||w===v||w.t!==u.t||w.k===2||w.hidden||w.dead||w.out||
+      sq(w.x-heads[0].x,w.z-heads[0].z)>13**2||arrival(s,w)!==zone||!stranded(s,w,zone))continue;
+   const d=Math.hypot(w.x-zone.x,w.z-zone.z);
+   if(d>radius*.26&&d<dist-3){head=w;dist=d}
+  }
+  if(!head)break;
+  heads.unshift(head)
  }
- a.relief={heads:head===v?[v]:[head,v],zone,radius,state:s};a.queue=q;return true
+ a.relief={heads,zone,radius,state:s};a.queue=q;return true
 }

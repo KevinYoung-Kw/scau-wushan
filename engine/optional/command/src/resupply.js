@@ -1,5 +1,9 @@
 import {hasLines} from './fronts.js';
 import {cycle} from './initiative.js';
+import {isSiege16} from './matchRules16.js';
+// The U key remains available for both layouts. Only simultaneous fronts
+// offer the per-window resupply action; a siege has its own timed waves.
+const supportsRush=r=>hasLines(r)&&!isSiege16(r);
 // A single non-stacking choice per window. Only shorten an existing wait.
 // The caller cannot nominate recipients, create stock or change damage.
 function candidates(s,t){
@@ -12,7 +16,7 @@ function candidates(s,t){
  return {people,plane:available[0]}
 }
 export function allowance(s,t){
- if(!hasLines(s.rules))return;
+ if(!supportsRush(s.rules))return;
  const turn=Math.floor(s.time/cycle);
  const spent=s.stats[t].rushRound===turn;
  if(spent)return {turn,spent};
@@ -20,7 +24,7 @@ export function allowance(s,t){
  return {turn,spent,waiting:people.length,air:plane?.a.k??-1,wait:plane?Math.ceil(plane.end-s.time):0}
 }
 export function expedite(s,t,o,log){
- if(!hasLines(s.rules)||s.time<=0||s.win>=0)return 0;
+ if(!supportsRush(s.rules)||s.time<=0||s.win>=0)return 0;
  const stats=s.stats[t],turn=Math.floor(s.time/cycle);
  if(o.round!==turn||stats.rushRound===turn)return 0;
  const {people,plane}=candidates(s,t);
@@ -38,7 +42,7 @@ export function expedite(s,t,o,log){
  log(s,text,t);return 1
 }
 export function staff(s,t,log,preference){
- if(!hasLines(s.rules)||s.time<1||s.time%2>1e-6)return;
+ if(!supportsRush(s.rules)||s.time<1||s.time%2>1e-6)return;
  const r=allowance(s,t);
  if(r.spent)return;
  const late=s.time%cycle>=78;

@@ -118,6 +118,25 @@ export function physics(bytes,pathBytes,{original=false}={}){
   for(let i=0;i<dirty.length;i++)score[dirty[i]]=0;
   dirty.length=0;
  }
+ // Optional multi-tick local searches share the normal A* costs, heap
+ // ordering and path simplifier. Keep *only* the touched cells, including
+ // closed ones. Another room or unit can use the scratch grid between any
+ // two slices. The saved cursor contains no callbacks or global offsets.
+ function suspendSearch(cursor,remaining){
+  const count=dirty.length;
+  let entries=cursor.entries;
+  if(!entries||entries.length<3*count)entries=new Int32Array(3*Math.ceil(count/4096)*4096);
+  for(let j=0;j<count;j++){
+   const i=dirty[j];entries[3*j]=i;entries[3*j+1]=score[i];entries[3*j+2]=parent[i]
+  }
+  Object.assign(cursor,{entries,count,open:heap.slice(),remaining,pending:true})
+ }
+ function resumeSearch({entries,count,open}){
+  for(let j=0;j<count;j++){
+   const i=entries[3*j];dirty[j]=i;score[i]=entries[3*j+1];parent[i]=entries[3*j+2]
+  }
+  for(let j=0;j<open.length;j++)heap[j]=open[j]
+ }
  // A newly placed obstacle can seal the destination's only exit while
  // the static portal graph still reports a long route. Flood backwards
  // through the same symmetric edges as A*. Reject only a fully explored
@@ -140,13 +159,17 @@ export function physics(bytes,pathBytes,{original=false}={}){
  }
  function route(x,z,tx,tz,radius=.4,opts,forceGraph=false,extra=0){
   const start=index(x,z),end=index(tx,tz),g=clearance(radius),r=Math.ceil(radius*100);
-  const blocked=opts?.blocked;
+  const blocked=opts?.blocked,cursor=opts?.localOnly&&opts.cursor16;
+  if(cursor){
+   cursor.pending=false;
+   if(cursor.entries&&(cursor.start!==start||cursor.end!==end||cursor.radius!==radius))return null
+  }
   if(blocked?.has(end)||!(r>0&&g[start]>=r&&g[end]>=r))return null;
   let vehicle=g!==foot;
   if(start===end)return [[tx,tz]];
   const plan=profile?.(r);
   if(plan&&!plan.connected(start,end))return null;
-  const guided=plan&&(forceGraph||Math.hypot(tx-x,tz-z)>84);
+  const guided=plan&&!cursor&&(forceGraph||Math.hypot(tx-x,tz-z)>84);
   resetSearch();
   if(guided&&blocked&&!extra&&!opts?.localBudget){
    if(sealed(start,end,g,r,blocked))return null;
@@ -164,11 +187,17 @@ export function physics(bytes,pathBytes,{original=false}={}){
   if(fixed)for(const k of blocked)if(Number.isInteger(k)&&k>=0&&k<n){
    score[k]=barrier;dirty.push(k)
   }
-  dirty.push(start);score[start]=1;push(start,1);
+  if(cursor?.entries)resumeSearch(cursor);
+  else{
+   dirty.push(start);score[start]=1;push(start,1);
+   if(cursor)Object.assign(cursor,{start,end,radius})
+  }
   const ex=end%w,ez=end/w|0;
   // A failed click in disconnected terrain should not flood the whole map.
   const limit=guide?guide.length*256+1:(opts?.localBudget||32000);
-  let budget=limit;
+  const remaining=cursor?.remaining??limit;
+  const slice=cursor?Math.min(3072,remaining):limit;
+  let budget=slice;
   while(heap.length&&budget--){
    const i=pop(),c=score[i];
    if(c<0){if(guide)budget++;continue}
@@ -228,6 +257,10 @@ export function physics(bytes,pathBytes,{original=false}={}){
     const tail=guide?guide.rank[region]*4500:0;
     push(k,next+tail+bias*Math.max(a,b)+Math.round(.415*bias)*Math.min(a,b));
    }
+  }
+  if(cursor){
+   if(heap.length&&remaining>slice)suspendSearch(cursor,remaining-slice);
+   return null
   }
   if(guide&&blocked&&!extra&&!opts?.localBudget){
    // A vehicle may need to back out around new fieldworks. Allow one

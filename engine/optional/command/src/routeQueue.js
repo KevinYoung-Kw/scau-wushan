@@ -1,3 +1,4 @@
+import {bindRoute,routeRecord,trackRoute,reviseRoute,retryRoute,renewTrial,validPath,installRoute} from './routeTransaction.js';
 import {legDone,maxLegs} from './marchOrders15.js';
 import {footCost,postRoom} from './footTraffic.js';
 import {destination} from './sectorSpace.js';
@@ -84,7 +85,7 @@ function advanceHeat(q,s){
  }
 }
 export function routeQueue(P,equipment){
- const motion=new WeakMap(),games=new WeakMap(),byRoster=new WeakMap(),groups=new WeakMap();
+ const games=new WeakMap(),byRoster=new WeakMap(),groups=new WeakMap();
  function context(s){
   if(!games.has(s))games.set(s,{jobs:[[],[]],heat:[new Map(),new Map()],turn:0,next:0,last:0,
     peak:0,requests:0,completed:0,failed:0,ms:0,maximum:0,recast:0,local:0,
@@ -109,7 +110,7 @@ export function routeQueue(P,equipment){
   if(u.blocked15)delete u.blocked15;
   u.flowing=false;u.scanTraffic=u.nextArc=0;u.gridArc=null;
   u.waitLine=u.lineAt=u.queueStart=u.passUntil=u.nextTry=0;u.reroutedAt=-100;
-  u.pending=false;u.regroup=false;u.routeFailed=false;groups.delete(u);motion.delete(u);
+  u.pending=false;u.regroup=false;u.routeFailed=false;groups.delete(u);bindRoute(u);
  }
  // Geometry for a batch is based on a common origin, even when its path
  // searches span multiple frames. A batch token never spans two commands.
@@ -143,7 +144,12 @@ export function routeQueue(P,equipment){
     const carry=!queue&&mode==='push'&&task?.handoff!=null&&task.handoff<=s.time&&
      goal?.x===x&&goal?.z===z&&u.mode==='push'&&u.path.length>0;
     if(!queue){
+     const prior=!record&&!carry&&task?.retries>0&&task.zone!=null&&
+      goal?.x===x&&goal?.z===z&&mode==='push'&&routeRecord(u);
      delete u.retryOrder;cancel(s,u);
+     if(prior?.recovery&&prior.task===task&&prior.zone===task.zone){
+      prior.end=null;bindRoute(u,prior)
+     }
      if(!carry){u.path=[];u.wait=0;u.v=0;u.lock=-1;u.engage=-1;u.breach=null;u.mode='hold'}
      if(task)delete task.handoff
     }
@@ -293,9 +299,44 @@ export function routeQueue(P,equipment){
   }
   return null;
  }
+ // Keep a signed route and its remaining stops together. The normal
+ // fallback in the simulator only knows a single destination. An active
+ // itinerary retries this exact leg or waits for explicit resumption.
+ function pauseBlocked(s,u){
+  const steps=u.march15,serial=u.serial15;
+  cancel(s,u);u.path=[];u.paused15=steps;
+  if(serial)u.serial15=serial;
+  u.mode='hold';u.blocked15=u.routeFailed=true;u.wait=u.v=0
+ }
+ function repair(u){
+  const r=routeRecord(u);
+  if(!r||!r.end)return false;
+  if(!u.march15?.length){
+   if(r.task)retryRoute(u,r.now);
+   return false
+  }
+  r.repair=retryRoute(u,r.now);
+  u.v=u.wait=0;return true
+ }
+ function serviceRepair(s,u,r){
+  if(r.repair>s.time||u.pending||u.engage>=0||u.contact>=0)return;
+  const end=r.end,stop=u.path.indexOf(end);
+  if(stop<0||r.recovery?.failures>3){pauseBlocked(s,u);return}
+  if(!local(s.u))return;
+  const radius=equipment[u.k].r;
+  const path=P.route?.(u.x,u.z,...end,radius);
+  if(validPath(path)&&dist(path.at(-1),end)<.01){
+   path[path.length-1]=end;
+   // Reopening the old road is a valid retry, but an identical proposal
+   // earns no clock reset and is never counted as an effective detour.
+   renewTrial(r);reviseRoute(u,s.time,stop+1,path,'retry');
+   delete r.repair;return
+  }
+  r.repair=retryRoute(u,s.time)
+ }
  function pump(s){
   const q=context(s),begin=clock();
-  q.last=0;q.local=0;q.astarStep=0;
+  q.last=0;q.local=0;q.astarStep=0;q.wide=false;
   advanceHeat(q,s);
   for(const u of s.u){
    if(!live(u)){if(u&&(u.pending||u.regroup||groups.has(u)))cancel(s,u);continue}
@@ -303,24 +344,31 @@ export function routeQueue(P,equipment){
     const links=groups.get(u);
     if(links){for(const leg of links)legDone(u,leg.tag15);groups.delete(u)}
    }
-   u.regroup=false;active(u);
+   u.regroup=false;const leg=active(u);
    // Temporarily detach stationary members from the speed reference.
    // Ordinary turns, pauses and short waits keep the original spacing.
-   const prev=motion.get(u);
-   if(!prev||!u.path.length||Math.hypot(u.x-prev.x,u.z-prev.z)>1){
-    motion.set(u,{x:u.x,z:u.z,time:s.time,stalled:false});
-   }else if(s.time-prev.time>1.65){
-    prev.stalled=true;
-    const job=s.tasks?.[u.i],z=s.zones?.[job?.zone];
-    if(s.battle&&z&&!(u.brakeUntil>s.time||u.waitLine>s.time)&&u.engage<0&&!u.pending&&!u.jobSite&&!u.infil&&u.contact<0&&s.time-prev.time>(u.flowing?14:8)&&Math.hypot(u.x-z.x,u.z-z.z)>s.rules.radius+6){
-     cancel(s,u);u.path=[];u.v=0;u.wait=0;job.next=0;delete job.post;job.retries=(job.retries||0)+1;motion.delete(u)
+   const prev=trackRoute(u,s.time,leg?.end||u.path.at(-1));
+   if(!prev.task&&s.tasks?.[u.i]){prev.task=s.tasks[u.i];prev.zone=prev.task.zone}
+   if(prev.repair){serviceRepair(s,u,prev);continue}
+   if(prev.stalled){
+    const job=s.tasks?.[u.i],z=s.zones?.[job?.zone],q=prev.recovery;
+    // Permission to try a different route must expire even if a different
+    // local traffic rule asks to hold the same stationary marker again.
+    const delay=u.flowing?14:8;
+    const stale=q?.attempts>=2&&s.time-q.until>delay;
+    if(s.battle&&z&&!u.manualOrder&&!u.march15&&!u.paused15&&!u.serial15&&
+       !(u.brakeUntil>s.time||u.waitLine>s.time&&!stale)&&u.engage<0&&!u.pending&&!u.jobSite&&!u.infil&&
+       u.contact<0&&s.time-prev.time>delay&&Math.hypot(u.x-z.x,u.z-z.z)>s.rules.radius+6){
+     const at=retryRoute(u,s.time);
+     cancel(s,u);u.path=[];u.v=0;u.wait=0;job.next=at;delete job.post;job.retries=(job.retries||0)+1;
+     prev.end=null;prev.task=job;prev.zone=job.zone;bindRoute(u,prev)
     }
    }
   }
   // A whole-army order can fill all three slots for many ticks. If a
   // driver was turned away, reserve one slot through the staggered retry
   // window. Release it on use or after three ticks. Both queues still run.
-  const quota=q.localMiss?2:3;
+  const quota=Math.max(0,(q.localMiss?2:3)-q.last);
   if(q.localMiss)q.localMiss--;
   let deferred;
   for(let turn=0;turn<quota;turn++){
@@ -343,16 +391,22 @@ export function routeQueue(P,equipment){
    const path=job.next.value;
    // Multi-tick searches can finish beyond a bend. Never link a new route
    // through a wall. A failed transfer retries from the current location.
-   if(!path?.length||job.carry&&P.segment&&!P.segment(u.x,u.z,...path[0],equipment[u.k].r)){
+   if(!validPath(path)||job.carry&&P.segment&&!P.segment(u.x,u.z,...path[0],equipment[u.k].r)){
     if(job.carry){u.path=[];u.v=0;u.wait=0;u.mode='hold'}
+    if(job.tag15&&u.march15){
+     // A failed leg cannot be silently counted as reached. Suspend the
+     // uncompleted orders, even when two stops share one coordinate.
+     pauseBlocked(s,u);
+     q.failed++;continue
+    }
     const task=s.tasks?.[u.i];
     if(task&&s.battle){
      task.retries=(task.retries||0)+1;
      const factor=automaticDriver(s,u,task,mode,queue)?2**Math.min(3,task.retries-1):1;
-     task.next=s.time+1.5*factor+u.i%3*.27
+     task.next=retryRoute(u,s.time,1.5*factor+u.i%3*.27)
     }
     if(!task&&!queue&&!job.back&&['push','move'].includes(mode)&&!u.jobSite&&!u.infil&&(u.recoveries||0)<3){
-     u.retryOrder={goal:job.dest,command:mode,at:s.time+.4+.21*(u.i%4)}
+     u.retryOrder={goal:job.dest,command:mode,issuer:u.command16?.id,at:s.time+.4+.21*(u.i%4)}
     }
     legDone(u,job.tag15);
     q.failed++;u.routeFailed=true;continue
@@ -367,15 +421,17 @@ export function routeQueue(P,equipment){
    if(append&&!links.length)links.push({joint:false,end:u.path.at(-1),mode:u.mode});
    links.push({batch,joint,end:path.at(-1),mode,...(job.tag15?{tag15:job.tag15}:{})});
    groups.set(u,links);
-   Object.assign(u,{path:queue?[...u.path,...path]:path,mode:append?u.mode:mode,lock:-1,breach:null,wait:0});
+   installRoute(u,s.time,path,mode,append,a)
   }
   q.peak=Math.max(q.peak,q.last);q.ms=clock()-begin;q.maximum=Math.max(q.maximum,q.ms);
   return stats(s);
  }
- function local(all){
+ function local(all,wide=false){
   const q=byRoster.get(all);
   if(!q)return true;
+  if(wide&&q.wide)return false;
   if(q.last>=3){q.localMiss=3;return false}
+  if(wide)q.wide=true;
   q.localMiss=0;
   q.last++;q.local++;q.requests++;q.peak=Math.max(q.last,q.peak);return true;
  }
@@ -392,7 +448,7 @@ export function routeQueue(P,equipment){
   const leg=active(u);if(!leg?.joint)return speed;
   const b=leg.batch;
   const peers=b.units.filter(v=>live(v)&&v.army===u.army&&active(v)?.batch===b&&
-   v.engage<0&&v.wait<1.1&&!motion.get(v)?.stalled);
+   v.engage<0&&v.wait<1.1&&!routeRecord(v)?.stalled);
   const tank=peers.find(v=>v.group===u.group&&v.k===1);
   if(!tank||Math.hypot(u.x-b.x,u.z-b.z)<31)return speed;
   const ahead=v=>(v.x-tank.x)*b.fx+(v.z-tank.z)*b.fz;
@@ -434,15 +490,15 @@ export function routeQueue(P,equipment){
   const q=context(s);
   const jobs=q.jobs.map(team=>team.map(({gen,next,...job})=>job));
   const units=[];
-  for(const u of s.u)if(u&&(groups.has(u)||motion.has(u)))
-   units.push([u,groups.get(u),motion.get(u)]);
+  for(const u of s.u)if(u&&(groups.has(u)||routeRecord(u)))
+   units.push([u,groups.get(u),routeRecord(u)]);
   return {queue:{...q,jobs},units}
  }
  function restoreRoutes(s,record){
   games.delete(s);
   const q=context(s);
   for(const u of s.u)if(u){
-   u.pending=false;groups.delete(u);motion.delete(u)
+   u.pending=false;groups.delete(u);bindRoute(u)
   }
   if(!record?.queue)return;
   const {jobs,...state}=record.queue;
@@ -450,7 +506,7 @@ export function routeQueue(P,equipment){
   for(const [u,links,progress] of record.units){
    if(!live(u)||s.u[u.i]!==u)continue;
    if(links?.length)groups.set(u,links);
-   if(progress)motion.set(u,progress)
+   if(progress)bindRoute(u,progress)
   }
   for(const team of jobs)for(const job of team){
    const u=job.u;
@@ -458,5 +514,5 @@ export function routeQueue(P,equipment){
    q.jobs[u.t].push({...job});u.pending=true
   }
  }
- return {enqueue,cancel,pump,pending,stats,local,pace,assign,active,routeState,restoreRoutes};
+ return {enqueue,cancel,pump,repair,pending,stats,local,pace,assign,active,routeState,restoreRoutes};
 }

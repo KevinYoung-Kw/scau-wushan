@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {reviseRoute} from './routeTransaction.js';
 // A centre grid may miss an overhang or a corner swept during rotation.
 // On contact, test a short reverse, a new heading and a return to the
 // current order with the driver's own body collision checks.
@@ -34,7 +35,8 @@ export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
   for(const a of [.1,-.1,.2,-.2]){
    const mid=[goal[0]-(reach+.5)*Math.sin(bearing+a),goal[1]-(reach+.5)*Math.cos(bearing+a)];
    if(!follow(P,m,body,damage,u,[mid,goal]))continue;
-   u.path.unshift(mid);h.probe=null;h.corner=goal;h.retryTurn=now+3.25;h.clearBy=now+8;
+   if(!reviseRoute(u,now,0,[mid],'park'))continue;
+   h.probe=null;h.corner=goal;h.retryTurn=now+3.25;h.clearBy=now+8;
    return true
   }
   return finish()
@@ -61,8 +63,7 @@ export function recoverTurn(P,nav,u,all,m,hull,damage,end,{history:h,now}){
   const turn=[origin[0]+leg*Math.sin(a),origin[1]+leg*Math.cos(a)];
   const heading=line(origin,turn,u.yaw);
   if(heading===undefined||line(turn,goal,heading)===undefined)continue;
-  if(back)u.path.splice(0,skip,origin,turn,goal);
-  else u.path.splice(0,skip,turn,goal);
+  if(!reviseRoute(u,now,skip,back?[origin,turn,goal]:[turn,goal],'turn'))return finish();
   h.probe=null;h.corner=goal;h.retryTurn=now+.75;h.clearBy=now+8;
   return true
  }
@@ -119,8 +120,7 @@ export function aroundQueue(P,nav,u,all,other,equipment,end,column=false){
   if(near(prev[0]+t*dx,prev[1]+t*dz)<radius**2)return false;
   prev=p
  }
- u.path.splice(0,skip,...path);
- return true
+ return reviseRoute(u,null,skip,path,'branch')
 }
 
 // A turn behind the lead vehicle may need the tail to give it room.
@@ -137,7 +137,8 @@ export function leaveRoom(P,u,m,other,o,history,now,hull,damage){
  if(gap<0||gap>=room||Math.abs(x*fz-z*fx)>m.r+o.r+.75)return false;
  const back=Math.min(7.5,room-gap+.5),a=u.x-back*fx,b=u.z-back*fz;
  if(!P.segment(u.x,u.z,a,b,m.r)||!P.segment(a,b,...u.path[0],m.r)||!hull(a,b,u.yaw,m,damage))return false;
- u.path.unshift([a,b]);u.v=u.wait=0;history.backAfter=now+4;
+ if(!reviseRoute(u,now,0,[[a,b]],'give-room'))return false;
+ u.v=0;history.backAfter=now+4;
  return true
 }
 
@@ -196,7 +197,7 @@ export function turnout(P,s,{u,m,waiter},target,equipment){
 function limited(hull,left=144){
  return (x,z,yaw,m,damage)=>left-->0&&hull(x,z,yaw,m,damage)
 }
-function sweep(P,m,hull,damage,from,to,yaw,angle=.04,step=.2){
+export function sweep(P,m,hull,damage,from,to,yaw,angle=.04,step=.2){
  if(!P.segment(...from,...to,m.r))return;
  const x=to[0]-from[0],z=to[1]-from[1],length=Math.hypot(x,z);
  if(length<1e-6)return yaw;
@@ -256,7 +257,7 @@ export function easeBend(P,nav,u,all,m,hull,damage,end,{history:h,now}){
    const shift=scale?Math.min(span*scale,length-.1):base,lead=scale?Math.min(span*.5,length-.1):base;
    const p=[entry[0]-fx*shift,entry[1]-fz*shift],q=[bend[0]+outX*lead,bend[1]+outZ*lead];
    if(!P.segment(...p,...q,m.r)||!follow(P,m,checked,damage,u,[p,q,onto]))continue;
-   path.splice(0,i+1,p,q,...(onto===exit?[]:[onto]));
+   if(!reviseRoute(u,now,i+1,onto===exit?[p,q]:[p,q,onto],'bend'))break;
    h.corner=onto;h.clearBy=now+8;return
   }
   break
@@ -274,7 +275,7 @@ const steering=[
  [[-.12,.24],[.12,-.8]]
 ];
 const release=[[-.42,.8],[-.28,1.24],[-.4,-1.4],[-.68,-4]];
-function stroke(P,m,hull,damage,q,angle,distance){
+export function stroke(P,m,hull,damage,q,angle,distance){
  const [x,z]=q.path.at(-1)||q.start;
  const n=Math.ceil(Math.abs(angle)/.025);
  let yaw=q.yaw;
@@ -318,7 +319,7 @@ function shunt(P,nav,u,all,m,hull,damage,end,{history:h,now}){
  if(!nav.local(all))return null;
  // A pending search uses a single shared slot and one stroke per tick.
  const accept=()=>{
-  path.splice(0,q.i,...q.path);
+  if(!reviseRoute(u,now,q.i,q.path,'shunt'))return fail();
   h.parking=h.probe=null;h.corner=q.goal;h.parkAfter=now+8;h.clearBy=now+8;
   // Stalled columns can already be near their route timeout.
   u.waitLine=Math.max(u.waitLine||0,h.clearBy);
@@ -389,7 +390,8 @@ export function rejoin(P,nav,u,all,m,hull,damage,end,h,equipment){
   if(t>0&&Math.hypot(a-t*x,b-t*z)<Math.hypot(o.r,o.length*.5)+m.r+1)return
  }
  if(sweep(P,m,limited(hull),damage,start,goal,u.yaw)===undefined)return;
- points.splice(0,at);h.corner=goal;h.clearBy=h.go;return true
+ if(!reviseRoute(u,null,at,[],'rejoin'))return;
+ h.corner=goal;h.clearBy=h.go;return true
 }
 
 // A safe centre line can still put the outside front corner against a
@@ -435,7 +437,7 @@ function backOut(P,nav,u,all,m,hull,damage,end,h,now){
   if(!follow(P,m,limited(hull,300),damage,u,[tail,turn,goal]))return false;
   entry=[tail,turn]
  }
- u.path.splice(0,i,...entry);
+ if(!reviseRoute(u,now,i,entry,'back-out'))return false;
  h.corner=goal;h.clearBy=now+10;h.escapeAfter=now+18;
  u.waitLine=Math.max(u.waitLine||0,h.clearBy);
  return true
@@ -463,19 +465,21 @@ export function easePost(P,nav,a,all,equipment,hull,damage){
    return Math.hypot(dx-k*fx,dz-k*fz)<reach+Math.hypot(o.length*.5,o.r)+.35
   }))continue;
   if(sweep(P,m,legal,damage,[v.x,v.z],[x,z],v.yaw)===undefined)continue;
-  v.path.push([x,z]);a.u.waitLine=now+6;return true
+  if(!reviseRoute(v,now,0,[[x,z]],'vacate'))return false;
+  a.u.waitLine=now+6;return true
  }
  return false
 }
 
 // One checked stroke. The ordinary driver retains the original hull,
 // gearbox, speed and engagement checks on each subsequent step.
-export function advanceFile(P,nav,a,all,equipment,hull,damage){
+export function advanceFile(P,nav,a,all,equipment,hull,damage,overlap){
  const {relief:{heads,zone,radius,state:s,memory},queue:q,now}=a;
  q.reliefAfter=now+.25;
  if(!nav.local(all))return false;
  q.reliefAfter=now+3;
  const legal=limited(hull,220);
+ let checks=440;
  return heads.some(tryOne);
  function tryOne(v){
 
@@ -494,20 +498,28 @@ export function advanceFile(P,nav,a,all,equipment,hull,damage){
   const support=a.m&&a.legs?.length&&v===a.other&&v.k===3&&v.engage<0&&v.routeFailed&&d>radius-2&&now-q.since>=28&&
    !all.some(w=>w&&w!==a.u&&w!==v&&w.t===v.t&&w.k!==2&&!w.out&&!w.hidden&&!w.dead&&w.path?.length&&
     Math.hypot(w.x-a.u.x,w.z-a.u.z)<18);
+  // After one successful stroke the adjacent stationary hulls may be
+  // parallel and too close for their circumscribed circles. Test the
+  // oriented chassis with 20 cm extra clearance, including the pivot.
+  const tight=overlap&&!v.routeFailed&&now-q.since>=12&&near.every(w=>w.v<.2);
+  const padded=tight&&{...m,r:m.r+.2,length:m.length+.4};
+  const exact=(x,z,yaw,m,D)=>checks-->0&&hull(x,z,yaw,m,D)&&
+   !near.some(w=>overlap(x,z,yaw,padded,w)>0);
   const angles=[0,.14,-.14,.3,-.3,.5,-.5,.72,-.72];
   if(support)angles.push(1.1,-1.1,1,-1,.92,-.92,1.14,-1.14);
+  if(tight)angles.push(.45,-.45,.9,-.9);
   for(const len of [7.5,6,5,4,3,2.5,2])for(const turn of angles){
-   const sideBay=Math.abs(turn)>.72;
+   const sideBay=!tight&&Math.abs(turn)>.72;
    const dir=angle+turn,fx=Math.sin(dir),fz=Math.cos(dir),p=[v.x+len*fx,v.z+len*fz];
    const yaw=Math.abs(diff(dir,v.yaw));
    if(yaw>1.15&&(sideBay||yaw<=2.4))continue;
    const end=Math.hypot(p[0]-zone.x,p[1]-zone.z);
-   if(sideBay?(end<radius-1.8||end>d-.55||clearance(...p,a.legs)<gap+a.m.r):end>Math.min(radius-2,d-2))continue;
+   if(sideBay?(end<radius-1.8||end>d-.55||clearance(...p,a.legs)<gap+a.m.r):end>Math.min(radius-2,d-(tight?1:2)))continue;
    if(foe){
     const dx=foe.x-v.x,dz=foe.z-v.z,k=Math.max(0,Math.min(len,dx*fx+dz*fz));
     if(Math.hypot(dx-k*fx,dz-k*fz)<limit)continue
    }
-   if(near.some(w=>{
+   const close=near.some(w=>{
     const dx=w.x-v.x,dz=w.z-v.z,k=Math.max(0,Math.min(len,dx*fx+dz*fz)),o=equipment[w.k];
     const radius=gap+Math.hypot(o.length*.5,o.r);
     if(Math.hypot(dx-k*fx,dz-k*fz)>=radius)return false;
@@ -517,9 +529,11 @@ export function advanceFile(P,nav,a,all,equipment,hull,damage){
        Math.hypot(dx,dz)<radius)return true;
     const side=Math.abs(dx*fz-dz*fx),angle=dir-w.yaw;
     return side<m.r+o.r*Math.abs(Math.cos(angle))+.5*o.length*Math.abs(Math.sin(angle))+.45
-   }))continue;
-   if(sweep(P,m,legal,damage,[v.x,v.z],p,v.yaw)===undefined)continue;
-   v.path.push(p);memory.set(v.path,{next:0,tries:0,by:-1,corner:p,clearBy:now+9,file:p,go:now+9});
+   });
+   if(close&&!tight)continue;
+   if(sweep(P,m,close?exact:legal,damage,[v.x,v.z],p,v.yaw)===undefined)continue;
+   if(!reviseRoute(v,now,0,[p],'advance'))return false;
+   memory.set(v.path,{next:0,tries:0,by:-1,corner:p,clearBy:now+9,file:p,go:now+9});
    a.u.waitLine=now+5;a.history.at=now;return true
   }
   return false
@@ -578,7 +592,8 @@ export function freePocket(P,nav,a,all,equipment,hull,damage){
    const x=back[0]+len*fx,z=back[1]+len*fz,p=[x,z];
    if(Math.hypot(x-zone.x,z-zone.z)>distance-.5||clearance(x,z,a.legs)<r+a.m.r+.85||
       !clear(back,fx,fz,len)||sweep(P,m,legal,damage,back,p,v.yaw)===undefined)continue;
-   v.path.push(back,p);h.apron=back;h.file=h.corner=p;h.clearBy=h.go=now+9;
+   if(!reviseRoute(v,now,0,[back,p],'pocket'))return false;
+   h.apron=back;h.file=h.corner=p;h.clearBy=h.go=now+9;
    a.history.at=now;return true
   }
  }
@@ -629,7 +644,7 @@ export function leaveBend(P,nav,a,other,all,equipment,end,hull,damage,overlap,ba
     path.some(p=>Math.hypot(p[0]-end[0],p[1]-end[1])>d+2))return false;
  const clear=(x,z,y,m,D)=>hull(x,z,y,m,D)&&!near.some(({v})=>overlap(x,z,y,m,v)>0);
  if(!follow(P,m,limited(clear,720),damage,u,path))return false;
- u.path.splice(0,u.path.length-1,...path.slice(0,-1));
+ if(!reviseRoute(u,now,u.path.length-1,path.slice(0,-1),'leave-bend'))return false;
  h.corner=end;h.clearBy=now+18;h.branchAfter=now+24;
  u.v=u.wait=0;u.waitLine=now+5;
  return true

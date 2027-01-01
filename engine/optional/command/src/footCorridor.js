@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: MIT
+import {available} from './sectorCommand.js';
+
+const squared=(x,z)=>x*x+z*z;
+// A route can leave a narrow link before most of its actual occupants
+// have even reached it. Keep a moving reference for a detached file.
+export function followFile(s,u,a){
+ if(!a.task||!u.path.length||a.side||a.shoulder===u.path[0]||a.merge?.exiting||
+    !(a.link||u.inFile||a.tail||a.merge)||
+    !available(s,u)||u.mode!=='push'||u.march15||u.paused15||u.serial15||
+    u.spreadBound<15||!u.people||u.men.some(m=>m.hp&&(m.avoid||m.aiming||m.cover)))return;
+ let far=0,near=0,joining=0,pace=0;
+ for(const m of u.men)if(m.hp){
+  const dx=u.x-m.x,dz=u.z-m.z,d=Math.hypot(dx,dz);
+  if(d<12)near++;
+  if(d<16||!m.rejoining)continue;
+  if(d>20)far++;
+  joining++;
+  pace+=Math.max(0,((m.vx||0)*dx+(m.vz||0)*dz)/d)
+ }
+ if(joining*2<u.people||near*3>u.people)return;
+ // Use the component of velocity towards the marker. Sideways motion
+ // while avoiding a neighbour earns no extra lead. Allow a short step
+ // after a prolonged halt without overriding stricter opposing traffic.
+ const speed=pace/joining+(far*2>=u.people?-.09:.12);
+ a.cap=Math.min(a.cap,Math.max(s.time-a.last.at>=7?.52:0,Math.min(.95,speed)));
+ a.following=u.flowing=true
+}
+// The two entrances may not have the same coordinates. Find a segment
+// beyond the merge which both orders actually use, not just a crossing
+// of their bounding boxes. Samples stop at the current order endpoint.
+function common(P,a,b){
+ let best=null,score=Infinity;
+ for(const p of a.samples){
+  if(p.d<a.link.entry||p.d>a.link.entry+24||p.d>score+5)continue;
+  for(const q of b.samples){
+   if(q.d<b.link.entry||q.d>b.link.entry+24||q.d>score+5)continue;
+   const dx=q.x-p.x,dz=q.z-p.z,d=squared(dx,dz);
+   const dot=p.fx*q.fx+p.fz*q.fz;
+   if(d>4.6**2||Math.abs(dot)<.65)continue;
+   const here=p.d+.5*(dx*p.fx+dz*p.fz),there=q.d-.5*(dx*q.fx+dz*q.fz);
+   const value=Math.max(here,there)+.17*d;
+   if(value>=score||!P.segment(p.x,p.z,q.x,q.z,.4))continue;
+   score=value;best={gap:here-there,p,reverse:dot<0}
+  }
+ }
+ return best
+}
+function eligible(s,u,a){
+ return a?.link&&a.path===u.path&&a.task&&a.shoulder!==u.path[0]&&!a.side&&
+  u.mode==='push'&&u.men.length&&!u.hidden&&u.path.length&&available(s,u)&&
+  !u.march15&&!u.paused15&&!u.serial15&&!u.men.some(m=>m.hp&&m.avoid?.until>s.time)
+}
+
+// Reserve an interval, not an absolute start time. The front of the queue
+// keeps moving. A second feeder measures its distance to the same stretch
+// of ground and matches the departing file's speed as space opens up.
+// Only numbers and samples from this order are retained in the save.
+export function reserveCorridor(P,s,u,a,records){
+ if(!eligible(s,u,a)||a.merge?.exiting)return;
+ let peers=0,first=null,head=null,gap=Infinity,site,single=a.link.single;
+ let opposing=0,yieldTo=null;
+ for(const v of s.u){
+  if(!v||v===u||v.t!==u.t||!v.men||squared(v.x-u.x,v.z-u.z)>106**2)continue;
+  const b=records.get(v);
+  if(!eligible(s,v,b))continue;
+  const shared=common(P,a,b);
+  if(!shared)continue;
+  peers++;single||=b.link.single;
+  if(!first||first.d>shared.p.d)first=shared.p;
+  if(shared.reverse){
+   opposing++;
+   if(a.link.entry&&(!b.link.entry||b.since<a.since||b.since===a.since&&v.i<u.i))
+    yieldTo=shared.p;
+   continue
+  }
+  if(shared.gap< -1||shared.gap<=1&&u.i<v.i)continue;
+  if(head&&(gap<shared.gap||gap===shared.gap&&v.i>head.i))continue;
+  gap=shared.gap;head=v;site=shared.p
+ }
+ if(!peers||!single)return;
+ const stop=yieldTo?Math.max(0,(a.link.entry-18)*.15):Infinity;
+ if(!head)return {peers,opposing,site:yieldTo||first,waiting:!!yieldTo,cap:stop};
+ const n=Math.min(15,head.people),self=Math.min(15,u.people);
+ const room=6+n*(a.link.single?1.24:.84)+self*.35;
+ const speed=Math.max(0,head.v||0);
+ const cap=Math.min(stop,Math.max(0,speed+(gap-room)*.16));
+ return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap}
+}
+
+export function passagePace(s,u,a){
+ const {leader,gap,cap,waiting}=a.slot;
+ if(waiting)return Math.max(cap,s.time-a.last.at>=9?.46:0);
+ let limit=leader==null?Math.max(a.cap,1.3):cap;
+ // A cursor reaching the far bank while its whole file is still behind
+ // the bend makes the entrance look free. Match the rear half's progress
+ // before handing the lane over. A single straggler gets no veto.
+ if(u.spreadBound>15){
+  let far=0,tail=0;
+  for(const m of u.men)if(m.hp){
+   const d=squared(m.x-u.x,m.z-u.z);
+   if(d>15**2)far++;
+   if(d>20**2)tail++
+  }
+  if(tail*2>=u.people)limit=Math.min(limit,.46);
+  else if(far*2>=u.people)limit=Math.min(limit,.88)
+ }
+ if(leader!=null){
+  if(a.link.entry===0&&gap>10)limit=Math.max(limit,.47);
+  if(s.time-a.last.at>=9)limit=Math.max(limit,.47)
+ }
+ return limit
+}

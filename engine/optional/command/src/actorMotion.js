@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {adjustBend} from './actorRoute.js';
 import {opening} from './lowSpace.js';
 import {mix} from './sectorSpace.js';
 import {exert} from './spacing.js';
@@ -38,7 +39,10 @@ export function sampleSpace(P,u,m,bins){
   }
   return
  }
- if(m.post?.arrived||m.aiming||m.work||m.help||m.runner||m.avoid||m.cover||m.crawling||
+ // Recovery follows the checked leg. Crowd pressure cannot repeatedly
+ // cancel it. The close body brake remains active during every step.
+ if(m.progress16)adjustBend(P,u,m,bins);
+ if(m.recover16||m.post?.arrived||m.aiming||m.work||m.help||m.runner||m.avoid||m.cover||m.crawling||
     m.rejoining&&sq(m.tx-m.x,m.tz-m.z)<3.3**2)return;
  const key=cell(m.x,m.z);
  const dx=m.tx-m.x,dz=m.tz-m.z,D=Math.hypot(dx,dz)||1;
@@ -90,9 +94,24 @@ export function sampleSpace(P,u,m,bins){
 }
 
 function lookAround(u,m,now,dt){
- if(m.speed>.50){
-  const w=m.speed<1.2?.15:.28;
-  m.faceX=(m.faceX||0)*(1-w)+m.vx*w;m.faceZ=(m.faceZ||0)*(1-w)+m.vz*w
+ // In a slow queue, lateral corrections can alternate every few steps.
+ // Follow net travel over a stride before turning the body around. Never
+ // delay a look, a shot, an evasive run or a deliberately chosen sidestep.
+ const file=(u.corridor16||m.progress16)&&(m.rejoining||m.track)&&
+  !m.aiming&&!m.avoid&&!m.cover&&!m.stepAside&&!m.passing16&&!(now<m.lookUntil);
+ if(file){
+  if(m.courseX16==null){m.courseX16=m.x;m.courseZ16=m.z}
+  const x=m.x-m.courseX16,z=m.z-m.courseZ16;
+  const reverse=x*m.faceX+z*m.faceZ<0;
+  if(sq(x,z)>(reverse?1.18:.9)**2){
+   m.courseX16=m.x;m.courseZ16=m.z;m.faceX=x;m.faceZ=z
+  }
+ }else{
+  if(m.courseX16!=null)m.courseX16=m.courseZ16=null;
+  if(m.speed>.50){
+   const w=m.speed<1.2?.15:.28;
+   m.faceX=(m.faceX||0)*(1-w)+m.vx*w;m.faceZ=(m.faceZ||0)*(1-w)+m.vz*w
+  }
  }
  if(!m.aiming&&m.post?.arrived&&now>=m.lookUntil){
   // Independent glances with a pause, without a continuously sweeping torso.
@@ -191,6 +210,8 @@ function takePost(m,post,now){
 
 export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  const post=m.post;
+ m.passing16=false;
+ if(m.crawling&&m.courseX16!=null)m.courseX16=m.courseZ16=null;
  let dx=m.tx-m.x,dz=m.tz-m.z;
  if(m.track&&d2<225){
   dx+=u.x-m.ax+sn*u.v*.46;
@@ -245,6 +266,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  // Crossing a constrained link. Keep the separate doorway behaviour
  // when the guide is on open ground but a few walkers are still in transit.
  const crossing=u.path.length&&(u.inFile||u.flowing);
+ // A returning file can meet a different file in a one-body bend.
+ // Share only the soft spacing after stalled progress. No change to
+ // the brake, same-squad right of way or normal traffic at the gate.
+ const split=m.tight&&m.rejoining&&m.progress16&&m.returnPath&&!m.recover16&&!m.threat&&
+  u.path.length&&!u.manualOrder&&now-m.progress16.since>2.5;
  const turning=transit&&!m.track&&d<3.3;
  const single=file&&u.inFile&&u.leftWidth+u.rightWidth<.20;
  const gap=job?1.34:m.avoid?.spread?4.18:turning||m.avoid||m.cover||m.crawling||m.relocating?1.74:
@@ -258,7 +284,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    const len=a*a+b*b;
    if(len>20.25)continue;
    const own=q.team===m.team;
-   const space=!own?1.12:!file&&!job&&!m.cover&&!m.crawling&&gap>=3?
+   const passLane=split&&own&&q.rejoining&&q.tight&&(q.id>>4)!==(m.id>>4);
+   // A separated walker can briefly close the usual following distance.
+   // Keep the same personal pace, terrain tests and minimum body gap.
+   const space=!own?1.12:passLane||m.recover16?(m.threat?1.52:1.60):
+    !file&&!job&&!m.cover&&!m.crawling&&gap>=3?
     (m.id>>4)===(q.id>>4)&&m.cluster===q.cluster?(m.interval+q.interval)*.5:
     Math.min(4.5,gap+(m.interval+q.interval-6)*.32):gap;
    if(len>=space*space)continue;
@@ -291,7 +321,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    // Two shoulders may converge on the same door from opposite sides.
    // The nearer actor finishes the turn while the other makes room. Keep
    // the physical brake active even for the actor with right of way.
-   if(turning&&m.rejoining&&q.rejoining&&sq(q.tx-m.tx,q.tz-m.tz)<1.15**2){
+   if(!passLane&&turning&&m.rejoining&&q.rejoining&&sq(q.tx-m.tx,q.tz-m.tz)<1.15**2){
     const other=sq(q.x-q.tx,q.z-q.tz);
     if(d*d<other||d*d===other&&m.id<q.id)continue;
     forward=0;
@@ -310,11 +340,11 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    // neighbouring file on task and keep the body brake after sliding.
    const alternate=delayed&&m.tight&&own&&q.work&&(m.id>>4)!==(q.id>>4)&&
     !q.cover&&!q.aiming&&!q.avoid&&!q.post?.arrived&&ahead>0&&Math.abs(cross)<1.5;
-   const pass=headOn||obstacle||alternate||!file&&m.stuck>1.1;
-   if(ahead>0&&Math.abs(cross)<(pass?.86:1.09)&&!job){
+   const pass=passLane||m.recover16||headOn||obstacle||alternate||!file&&m.stuck>1.1;
+   if(ahead>0&&Math.abs(cross)<(passLane?.83:pass?.86:1.09)&&!job){
     // Match the person in front. The following actor never pushes the
     // leading actor backwards. Opposite flows each keep to their right.
-    const wanted=pass?1.14:turning?1.28:single?2.10:file?2.91:Math.min(3.2,space*.84);
+    const wanted=passLane?.94:pass?1.14:turning?1.28:single?2.10:file?2.91:Math.min(3.2,space*.84);
     const closure=(ahead-wanted)*1.65;
     const following=headOn?0:Math.max(0,along);
     const allowance=Math.max(0,following+closure);
@@ -322,14 +352,14 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     if(pass||(!file&&ahead<2.75)){
      // Keep the side already taken. A late crossover in a confined lane
      // can turn a glancing encounter into a head-on collision.
-     const threshold=headOn?(crossing?.16:.48):.22;
+     const threshold=passLane&&headOn?1.0:headOn?(crossing?.16:.48):.22;
      const sign=Math.abs(cross)>threshold?Math.sign(cross):headOn?1:m.id%2?1:-1;
      side+=sign*Math.min(1.65,(space-L)*1.35)*(1-.45*Math.abs(cross))
     }
    }
    // A soft lateral preference makes room for the next person. Reserve
    // radial separation for very close contact, especially on narrow links.
-   const radius=pass&&file?(headOn&&crossing?1.28:.93):1.34;
+   const radius=passLane?.92:pass&&file?(headOn&&crossing?1.28:.93):1.34;
    if(L<radius){
     const f=(radius-L)*5.4/L;
     rx+=a*f;rz+=b*f
@@ -347,7 +377,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
    }
   }
  }
- side=limit(side,pace*(m.entering?.22:.84));
+ side=limit(side,pace*(m.threat&&m.recover16?.19:m.entering?.22:.84));
  let vx=nx*forward+nz*side+rx,vz=nz*forward-nx*side+rz;
  if(!resting&&!m.aiming&&!m.cover&&!m.crawling&&!job&&!m.avoid){
   // A moving slot can briefly fall inside the arrival radius. Do not
@@ -374,6 +404,7 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
  if(vehicle){
   const {sign,wide}=shoulder(P,m,near,vehicle,now,nx,nz,offset);
   if(sign){
+   m.passing16=true;
    const turn=sign*Math.min(pace*1.35,((wide?7.3:3.65)-sign*offset)*1.2);
    const brake=Math.max(0,forward)*(wide?Math.min(1,Math.max(0,5.6-ahead)):
     Math.max(0,1-ahead/5.4)*Math.max(0,1-Math.abs(offset)/3.3));

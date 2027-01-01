@@ -44,7 +44,7 @@ function task(s,t,units,goal,formation,order){
  }
  return done
 }
-function advance(s,t,list,order,log){
+function advance(s,t,list,order,log,accepted){
  const batches=new Map();
  for(const u of list){
   const p=s.plans[u.i];if(!p||p.phase!==1||u.out)continue;
@@ -57,7 +57,7 @@ function advance(s,t,list,order,log){
   const done=task(s,t,batch,p.second,p.formation,order);
   if(!done.length)continue;
   const next={...p,phase:2,phaseAt:s.time};
-  for(const u of done)s.plans[u.i]=next;
+  for(const u of done){s.plans[u.i]=next;accepted?.(u)}
   s.stats[t].transitions++;
   n+=done.length;
   note(s,t,subjects(s,done)+' · 进入第二阶段 · '+missionText(p.second),log,done)
@@ -66,7 +66,7 @@ function advance(s,t,list,order,log){
 }
 // An operation is a temporary override of a standing order. A new manual
 // order replaces it outright. Signed phase plans are never overwritten.
-function restore(s,t,list,order,log){
+function restore(s,t,list,order,log,accepted){
  let n=0;
  for(const u of list){
   const job=s.tasks[u.i];if(!job?.until)continue;
@@ -78,16 +78,16 @@ function restore(s,t,list,order,log){
   }else{
    order(s,t,{mode:'hold',ids:[u.i]});s.tasks[u.i]=null
   }
-  stance(u,job.style);u.safe=job.safe;n++
+  stance(u,job.style);u.safe=job.safe;accepted?.(u);n++
  }
  if(n)note(s,t,'限时增援归建 · '+n+' 队',log,list);
  return n
 }
-export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
+export function dispatch(s,t,o,order,P,hull,eq,cancel,log,accepted){
  if(o.mode==='deploy'){
   const count=place(s,t,o,P,hull,eq);
   if(count){
-   const u=s.u[o.ids[0]];cancel(s,u);s.plans[u.i]=null;stance(u,'assault')
+   const u=s.u[o.ids[0]];cancel(s,u);s.plans[u.i]=null;stance(u,'assault');accepted?.(u)
   }
   return count
  }
@@ -98,6 +98,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   // both the previous task and its delegation untouched.
   const draw=(state,team,cmd)=>{
    const n=order(state,team,cmd);
+   if(n)accepted?.(state.u[cmd.ids[0]]);
    if(n&&state.battle){
     const u=state.u[cmd.ids[0]];u.manualOrder=true;delete u.changeLine
    }
@@ -107,7 +108,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
  }
  if(o.mode==='op'){
   if(s.rules.field!=='campus'||s.rules.mode!=='control')return 0;
-  if(o.action==='recall')return restore(s,t,units.filter(u=>s.tasks[u.i]?.until),order,log);
+  if(o.action==='recall')return restore(s,t,units.filter(u=>s.tasks[u.i]?.until),order,log,accepted);
   const aid=o.action==='relief';
   const w=aid?{zone:o.zone,end:Math.min(s.rules.limit,s.time+90)}:objective(s.rules,s.time);
   if(!w)return 0;
@@ -122,15 +123,22 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   if(!ready.length)return 0;
   const prior=new Map(ready.map(u=>[u.i,{prior:s.tasks[u.i],style:u.stance,safe:u.safe}]));
   const done=task(s,t,ready,{kind:'zone',zone:w.zone,stance:'assault'},validForm(o.formation),order);
-  for(const u of done)Object.assign(s.tasks[u.i],prior.get(u.i),{until:w.end});
+  for(const u of done){Object.assign(s.tasks[u.i],prior.get(u.i),{until:w.end});accepted?.(u)}
   if(done.length)note(s,t,subjects(s,done)+' · 限时增援 '+'ABCDEFGHI'[w.zone]+'，结束后归建',log,done);
   return done.length
  }
- if(o.mode==='front')return assignLine(s,t,o,units,task,order,log,note);
+ if(o.mode==='front'){
+  const assign=(...args)=>{
+   const done=task(...args);
+   for(const u of done)accepted?.(u);
+   return done
+  };
+  return assignLine(s,t,o,units,assign,order,log,note)
+ }
  if(o.mode==='stance'){
   if(!stances.includes(o.stance))return 0;
   for(const u of units){
-   stance(u,o.stance);
+   stance(u,o.stance);accepted?.(u);
    if(o.stance==='guard')s.tasks[u.i]={kind:'reserve',zone:-1,formation:'auto',next:0};
    else if(s.tasks[u.i]?.guard)s.tasks[u.i]=null;
    if(o.stance==='guard')s.tasks[u.i].guard=true
@@ -144,14 +152,14 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   const done=task(s,t,units,p.first,p.formation,order);
   if(done.length){
    s.planId=p.id;
-   for(const u of done)s.plans[u.i]=p;
+   for(const u of done){s.plans[u.i]=p;accepted?.(u)}
    note(s,t,subjects(s,done)+' · 已签发两阶段计划',log,done)
   }
   return done.length
  }
  if(o.mode==='advance'){
   if(s.time<=0)return 0;
-  return advance(s,t,units.filter(u=>s.plans[u.i]?.trigger.kind==='manual'),order,log)
+  return advance(s,t,units.filter(u=>s.plans[u.i]?.trigger.kind==='manual'),order,log,accepted)
  }
  if(o.mode==='unplan'){
   const done=units.filter(u=>s.plans[u.i]);
@@ -161,7 +169,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
  }
  if(o.mode==='cancel'){
   for(const u of units){
-   s.plans[u.i]=s.tasks[u.i]=null;stance(u,'assault');
+   s.plans[u.i]=s.tasks[u.i]=null;stance(u,'assault');accepted?.(u);
    if(s.battle){u.manualOrder=true;delete u.changeLine;delete u.later15}
   }
   order(s,t,{mode:'hold',ids});note(s,t,subjects(s,units)+' · 撤销任务',log,units);return ids.length
@@ -171,7 +179,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   if(o.stance==null)delete goal.stance;
   const done=task(s,t,units,goal,validForm(o.formation),order);
   for(const u of done){
-   s.plans[u.i]=null;
+   s.plans[u.i]=null;accepted?.(u);
    if(s.battle){delete u.later15;if(goal.kind!=='zone')u.manualOrder=true}
   }
   if(done.length)note(s,t,subjects(s,done)+' · '+missionText(goal),log,done);
@@ -185,7 +193,7 @@ export function dispatch(s,t,o,order,P,hull,eq,cancel,log){
   delete u.later15;ok.push(u.i);count++
  }
  if(o.mode!=='safe')for(const i of ok){
-  const u=s.u[i];u.evading=false;u.covered=false;
+  const u=s.u[i];accepted?.(u);u.evading=false;u.covered=false;
   s.plans[i]=s.tasks[i]=null;
   if(s.battle){u.manualOrder=true;delete u.changeLine}
   if(o.mode==='target'||o.mode==='breach')stance(u,'assault')

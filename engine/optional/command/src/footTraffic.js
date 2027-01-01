@@ -1,4 +1,6 @@
-import {delegated} from './sectorCommand.js';
+// SPDX-License-Identifier: MIT
+import {available,delegated} from './sectorCommand.js';
+import {reviseRoute} from './routeTransaction.js';
 // Ephemeral occupancy belongs to a single simulation, and is never sent to
 // another team. It is rebuilt from people, even if their squad has moved on.
 const maps=new WeakMap();
@@ -114,7 +116,7 @@ function cells(s){
  for(const layer of f.layers)layer.clear();
  f.used=0;f.length=0;
  for(const u of s.u){
-  if(u.dead||u.out||!u.men)continue;
+  if(u.dead||u.out||u.hidden||!u.men)continue;
   for(const p of u.men)if(p.hp){
    if(!f.people||f.length+3>f.people.length){
     const more=new Float64Array(Math.max(384,f.length*2));
@@ -183,6 +185,33 @@ export function mergeAhead(P,s,u,row){
  return site
 }
 
+// The far bank is not clear merely because another group's order marker
+// has left. Give a detached tail a chance to take the bend. Check the
+// physical route, not the marker heading on the *next* street.
+export function tailAhead(P,s,u,row){
+ if(!row.task||row.merge?.exiting||row.side||u.mode!=='push'||!available(s,u)||
+    u.march15||u.paused15||u.serial15||u.passUntil>s.time||
+    u.men.some(m=>m.hp&&m.avoid?.until>s.time))return;
+ const map=cells(s)[u.t];
+ for(const p of row.samples){
+  if(p.d<12||p.d>42)continue;
+  const cell=map.get(key(p.x,p.z));
+  if(!cell||others(cell,u.i)<11)continue;
+  let n=0,lag=0,files=0;
+  for(let j=0;j<cell.size;j+=2){
+   const v=s.u[cell.owners[j]];
+   if(!v||v===u||v.t!==u.t||v.dead||v.out||v.hidden||!v.men||!v.path.length||v.engage>=0)continue;
+   let file=0;
+   for(const m of v.men)if(m.hp&&!m.avoid&&d2(m.x-p.x,m.z-p.z)<9**2&&P.segment(p.x,p.z,m.x,m.z,.32)){
+    if(m.rejoining&&d2(m.x-v.x,m.z-v.z)>16**2)lag++;
+    n++;file++
+   }
+   if(file>1)files++
+  }
+  if(n>=10&&lag>=6&&files>=2)return {site:p,peers:files,n,lag}
+ }
+}
+
 // A short lane change can use the free side of the same street without
 // sending a squad around the entire block. Keep the actual order endpoint.
 export function sideLane(P,nav,s,u,row,records){
@@ -229,8 +258,7 @@ export function sideLane(P,nav,s,u,row,records){
  }
  if(!turn)return false;
  if(!nav.local(s.u)){row.nextSide=0;row.until=s.time+.1;return false}
- if(close)u.path.splice(0,skip,turn,exit,goal);
- else u.path.splice(0,skip,turn,goal);
+ if(!reviseRoute(u,s.time,skip,close?[turn,exit,goal]:[turn,goal],'foot-side'))return false;
  row.nextSide=s.time+18;row.until=0;
  row.side={turn,exit,goal,until:row.nextSide,
   x:(turn[0]+exit[0])*.5,z:(turn[1]+exit[1])*.5};
@@ -309,34 +337,47 @@ function reverseEntry(s,u,path){
 }
 export function divert(P,nav,s,u,lane){
  if(lane?.side?.until>s.time&&lane.path===u.path)return;
+ const tail=lane?.path===u.path&&lane.tail;
+ const slot=tail||lane?.path===u.path&&lane.slot;
+ const relief=slot&&(tail||slot.leader!=null||slot.waiting)&&slot.peers>=2&&(tail||lane.link.entry>=12)&&slot.site.d>=15;
  // Do not redirect a file already inside the link or a group pulling off
  // to let another out. A tail approaching a backed-up entrance can detour.
- if(u.flowing&&(!lane||lane.path!==u.path||lane.yielding||lane.shoulder===u.path[0]||
+ if(u.flowing&&!relief&&(!lane||lane.path!==u.path||lane.yielding||lane.shoulder===u.path[0]||
     (lane.link?lane.link.entry<12||!lane.ahead||lane.cap>.85:!lane.merge||lane.merge.exiting)))return;
- if(!s.battle||!u.men||!u.path.length||u.pending||!delegated(s,u)||
+ if(!s.battle||!u.men||!u.path.length||u.hidden||u.march15||u.paused15||u.serial15||u.pending||!delegated(s,u)||
     u.mode!=='push'||u.engage>=0||u.contact>=0||u.brakeUntil>s.time||
     u.scanTraffic>s.time||u.nextArc>s.time||u.passUntil>s.time||!P.route||!P.bounds)return;
  u.scanTraffic=s.time+.9+u.i%5*.07;
  const end=nav.active(u)?.end||u.path.at(-1),map=cells(s)[u.t];
- const site=ahead(u,map,end);if(!site)return;
+ const site=relief?{...slot.site,s:slot.site.d,n:load(map,u.i,slot.site.x,slot.site.z)}:ahead(u,map,end);
+ if(!site)return;
  if(u.arcTarget===end&&u.arcCount>=2)return;
  let a=[u.x,u.z],goal=null,len=0,count=0;
  for(const p of u.path){
   len+=length(p,a);goal=a=p;count++;
-  if(p===end||len>=site.s+76)break
+  if(p===end||len>=site.s+(relief?174:76))break
  }
  const start=[u.x,u.z],r=Math.min(14,Math.hypot(site.x-u.x,site.z-u.z)-3,length([site.x,site.z],goal)-3);
  if(r<6)return;
  const retry=()=>{u.scanTraffic=s.time+.05*(1+u.i%3)};
  if(!nav.local(s.u))return retry();
- const heat=(x,z)=>Math.min(60,Math.max(0,load(map,u.i,x,z)-2)*2.7+
-   Math.max(0,1-d2(x-site.x,z-site.z)/((r+10)**2))*90);
+ const heat=(x,z)=>{
+  const dx=x-site.x,dz=z-site.z;
+  if(relief){
+   // Penalise the shared segment, including its far end. Charging only
+   // the entrance lets a shortcut merge straight back into the crowd.
+   const along=Math.max(-6,Math.min(24,dx*site.fx+dz*site.fz));
+   if(d2(dx-along*site.fx,dz-along*site.fz)<18**2)return 60
+  }
+  return Math.min(60,Math.max(0,load(map,u.i,x,z)-2)*2.7+
+    Math.max(0,1-d2(dx,dz)/((r+10)**2))*90)
+ };
  // A long arc may need to go around a whole building. Use the pedestrian
  // network first, then the clearance grid if its shortcut still crosses the jam.
  // Once the tail has committed to a file or merge, a long detour can
  // make the head double back through that same entrance. Still permit
  // a short bypass, and keep the longer alternatives for upstream traffic.
- const maxLength=len+(lane?.merge||u.inFile?40:Math.min(134,44+site.n*4));
+ const maxLength=len+(relief?Math.min(240,92+slot.peers*18):lane?.merge||u.inFile?40:Math.min(134,44+site.n*4));
  const check=path=>{
   if(!path?.length||length(path.at(-1),goal)>.01)return false;
   let last=start,total=0;
@@ -360,13 +401,15 @@ export function divert(P,nav,s,u,lane){
   }
   const [x0,z0,x1]=P.bounds,W=x1-x0+1;
   const blocked={has:k=>d2(k%W+x0-site.x,(k/W|0)+z0-site.z)<(r+.72)**2};
-  route=P.route(...start,...goal,.4,{heat,blocked,localBudget:6000});
+  route=P.route(...start,...goal,.4,{heat,blocked,localBudget:relief&&slot.peers>=5?14200:6000});
   if(!check(route))return
  }
  route[route.length-1]=goal;
+ if(!reviseRoute(u,s.time,count,route,relief?'foot-relief':'foot-arc'))return;
  u.arcCount=u.arcTarget===end?(u.arcCount||0)+1:1;u.arcTarget=end;
- u.path.splice(0,count,...route);u.nextArc=s.time+28;
+ u.nextArc=s.time+28;
  u.wait=0;u.waitLine=u.queueStart=0;u.passUntil=s.time+5;
- if(lane){lane.until=0;lane.merge=null;lane.cap=Infinity}
+ if(lane){lane.until=0;lane.merge=lane.slot=lane.tail=null;lane.cap=Infinity}
+ u.counter16=u.corridor16=false;
  u.reroutedAt=s.time;u.flowing=false;u.detours=(u.detours||0)+1
 }

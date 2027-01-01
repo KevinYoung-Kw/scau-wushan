@@ -24,7 +24,12 @@ const text=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};
 export function initial(){
  const q=new URLSearchParams(location.search);
  if(q.has('siege')&&!['front','host','qa','overview','brief','join'].some(k=>q.has(k)))return null;
- if(q.has('siege')){const cfg=siegeConfig(q.get('side')==='red'?1:0,q.get('pace')==='realism'?'realism':'quick');return {...cfg,...rules(cfg),entry:q.has('host')?'host':q.has('front')?'front':'siege'}}
+ if(q.has('siege')){
+  const cfg=siegeConfig(q.get('side')==='red'?1:0,q.get('pace')==='realism'?'realism':'quick');
+  const entry=q.has('host')?'host':q.has('join')?'join':q.has('front')?'front':'siege';
+  if(entry==='host'||entry==='join')cfg.doctrine=validDoctrine(q.get('doctrine'));
+  return {...cfg,...rules(cfg),entry}
+ }
  if(q.get('campaign')==='run')return campaignConfig();
  if(/^[123]$/.test(q.get('campaign')))return storyConfig(Number(q.get('campaign'))-1);
  const cfg={...rules({roster:q.get('roster')==='classic'?null:'battalion',field:q.get('field')==='lake'||q.has('lab')||q.has('breach')?'lake':'campus',mode:q.get('mode'),size:+q.get('size')||(q.get('field')==='lake'||q.has('lab')||q.has('breach')?12:48),difficulty:q.get('difficulty'),exercise:q.get('exercise')||'real'}),team:q.get('side')==='red'?1:0,doctrine:validDoctrine(q.get('doctrine')),exercise:q.get('exercise')||'real'};

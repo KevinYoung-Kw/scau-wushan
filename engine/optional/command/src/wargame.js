@@ -4,6 +4,7 @@ import {blastSites} from './earthworks.js';
 // Implements Brigade Artillery (155mm HE & Remote Smoke), Director Random Events,
 // Battalion HQ C2 cohesion, Real-Exercise Adjudication, and AAR Critique.
 import {count,headcount,chapterTick} from './organization.js';
+import {areaTerms,usesAreaClock} from './matchRules16.js';
 import {SMOKE_RADIUS,applySuppression} from './tactics.js';
 import {boundsFor,provinces,frontFor} from './battlefield.js';
 
@@ -215,37 +216,39 @@ export function tickWargame(s,dt,P,log,record,applyDamage,bot){
  }
 }
 
-// Real-exercise adjudication (only when exercise === 'real' && field === 'campus')
+// The area exercise and chapters share their strength check, but chapters
+// have their own success condition and timeout. No siege can enter here.
 export function adjudicateRealExercise(s,dt,finish){
- if(s.rules?.field!=='campus'||s.rules.exercise!=='real'||s.rules.mode!=='control')return false;
+ if(s.battle||s.win>=0||!usesAreaClock(s.rules))return false;
  const wg=s.wg;if(!wg)return false;
  const total=headcount(s.rules);
  const alive=[0,0],zones=[0,0];
  for(const u of s.u)if(!u.dead&&!u.out)alive[u.t]+=count(u);
  for(const z of s.zones)if((z.team===0||z.team===1)&&!z.contest&&!(z.closed>s.time))zones[z.team]++;
 
- // 1. Combat-ineffective threshold (< 35% intact strength)
- const minKeep=Math.ceil(total*35/100);
- if(s.time>15||!alive[0]||!alive[1]){
-  if(alive[0]<minKeep&&alive[1]<minKeep&&s.rules.chapter==null){finish(s,2,'双方均突破实兵战损红线，导演部终止演习');return true}
-  if(alive[1]<minKeep&&s.rules.chapter==null){finish(s,0,'红方地面兵力跌破 35% 战损红线，导演部判蓝方胜');return true}
-  if(alive[0]<minKeep){finish(s,1,'蓝方地面兵力跌破 35% 战损红线，导演部判红方胜');return true}
+ const {minimumPercent,grace,points,holdTime,pointWeight,strengthWeight}=areaTerms;
+ const minKeep=Math.ceil(total*minimumPercent/100);
+ const chapter=s.rules.chapter!=null;
+ if(s.time>grace||!alive[0]||!alive[1]){
+  if(!chapter&&alive[0]<minKeep&&alive[1]<minKeep){finish(s,2,'双方均突破实兵战损红线，导演部终止演习');return true}
+  if(!chapter&&alive[1]<minKeep){finish(s,0,'红方地面兵力跌破 '+minimumPercent+'% 战损红线，导演部判蓝方胜');return true}
+  if(alive[0]<minKeep){finish(s,1,'蓝方地面兵力跌破 '+minimumPercent+'% 战损红线，导演部判红方胜');return true}
  }
- if(chapterTick(s,dt,finish,alive,zones))return true;
- // 2. Operational dominance (>= 7 of 9 key objectives held for 20s)
+ if(chapter)return chapterTick(s,dt,finish,alive,zones);
+ // Contested or closed zones are excluded from both judges.
  for(let t=0;t<2;t++){
-  if(zones[t]>=7){
+  if(zones[t]>=points){
    wg.holdClock[t]+=dt;
-   if(wg.holdClock[t]>=20-1e-7){
-    finish(s,t,(t?'红方':'蓝方')+'控制全域 7 处以上要地并稳固 20 秒，导演部判胜');
+   if(wg.holdClock[t]>=holdTime-1e-7){
+    finish(s,t,(t?'红方':'蓝方')+'控制全域 '+points+' 处以上要地并稳固 '+holdTime+' 秒，导演部判胜');
     return true;
    }
   }else wg.holdClock[t]=0;
  }
- // 3. Time limit: combined effectiveness score (Zones*100 + Intact%*2)
+ // Round strength to whole percentage points before applying its weight.
  if(s.time>=s.rules.limit-1e-6){
-  const eff0=zones[0]*100+Math.round(100*alive[0]/total)*2;
-  const eff1=zones[1]*100+Math.round(100*alive[1]/total)*2;
+  const eff0=zones[0]*pointWeight+Math.round(100*alive[0]/total)*strengthWeight;
+  const eff1=zones[1]*pointWeight+Math.round(100*alive[1]/total)*strengthWeight;
   if(eff0!==eff1)finish(s,eff0>eff1?0:1,'演习时限到达 · 导演部综合控点与齐装率裁决');
   else finish(s,2,'演习时限到达 · 双方综合效能持平');
   return true;

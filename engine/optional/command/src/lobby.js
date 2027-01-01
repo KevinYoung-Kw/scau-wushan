@@ -2,8 +2,9 @@
 import {$,mount,roomsEnabled,activeMenu,embedded} from './dom.js';
 import {isCampus} from './battlefield.js';
 import {rules} from './rules.js';
+import {areaTerms,siegeTerms,REINFORCE} from './matchRules16.js';
 import {chapters,headcount,expanded} from './organization.js';
-import {DOCTRINES,validDoctrine} from './tactics.js';
+import {DOCTRINES,validDoctrine,doctrineFor} from './tactics.js';
 import {savedSeat} from './seat.js';
 import {terrain} from './terrainRevision.js';
 import {gameMeta} from './save13.js';
@@ -35,7 +36,7 @@ const chapterHTML=best=>chapters.map((chapter,i)=>{
 function layout(best,canBack){
  return `<article aria-label="演习设置">
  <header class="lobbyHeader">
-  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>战前部署 <i></i> R15</small></div>
+  <div class="prepLogo">${emblem}<h1>五山兵棋</h1><small>战前部署 <i></i> R16</small></div>
   <div class="modePick" data-setting="format" role="group" aria-label="对战模式">
    <button data-value="conquest">${nodes}<span><strong>全图占点</strong><small>九点同时开放</small></span></button>
    <button data-value="breakthrough">${forward}<span><strong>分区攻防</strong><small>五区依次开放</small></span></button>
@@ -103,7 +104,7 @@ function objective(r,t){
  }
  if(r.mode==='eliminate')return '双方均无补员。迫使对方全部分队退出，或在时限内取得更多击退。';
  if(r.mode==='rotate')return '焦点从 A 开始，每 '+r.rotation+' 秒轮换。仅当前焦点计分，先得 '+r.target+' 分获胜。';
- if(isCampus(r)&&r.exercise==='real')return '同时稳控 7 处据点 20 秒，或使对方兵力低于 35%。到时按控点和剩余兵力裁决。';
+ if(r.victory==='area')return '同时稳控 '+areaTerms.points+' 处据点 '+areaTerms.holdTime+' 秒，或使对方兵力低于 '+areaTerms.minimumPercent+'%。到时按控点和剩余兵力裁决。';
  return '占据无争夺的据点持续得分。先得 '+r.target+' 分获胜，时间到时积分高的一方胜出。'
 }
 
@@ -168,7 +169,7 @@ export function openLobby(current,canBack,best,storyConfig){
     {...cfg,operation:null,exercise:cfg.mode==='eliminate'?'real':cfg.exercise});
   config={...r,team:side,doctrine:validDoctrine(cfg.doctrine)};
   const campus=isCampus(r),mass=expanded(r),real=r.exercise==='real',long=r.pace==='realism';
-  const doc=DOCTRINES[config.doctrine];
+  const doc=doctrineFor(r,config.doctrine);
   Object.assign(box.dataset,{battle:String(battle),field:r.field,mode:r.mode,side:String(side)});
   for(const name of ['mode','field','exercise'])for(const btn of setButtons(name))btn.disabled=battle||(name==='exercise'&&r.mode==='eliminate');
   for(const set of box.querySelectorAll('[data-setting]')){
@@ -193,8 +194,8 @@ export function openLobby(current,canBack,best,storyConfig){
    '每方 '+r.size*3/4+' 辆战车，步兵 '+r.size+' 人。双方共 '+r.size*2+' 支分队。');
   display('docDesc',config.doctrine==='balanced'?'各兵种均衡配置，适合初次指挥。':doc.desc);
   display('customSummary',difficulties[r.difficulty]+'对手 · '+(battle?'固定攻防规则':(campus?'全校':'湖区')+' · '+(r.mode==='eliminate'?'全歼':real?'实兵战损':'连续补员')));
-  display('brief',battle?'分区攻防固定梯队、区域和胜负规则，可调整对手难度。':r.mode==='eliminate'?'全歼演习禁用补员。':campus&&real&&r.mode==='control'?'争夺或封锁中的据点不计入稳控。对方兵力低于 '+Math.ceil(headcount(r)*.35)+(mass?' 人':' 队')+' 可判胜。':
-   r.stock?'每方可补员 '+r.stock+' 次，分队退出后 17 秒返回。':'分队退出后不再补员。');
+  display('brief',battle?'蓝方开局 '+siegeTerms(r.pace).capacity+' 票，每损失 1 人扣 1 票。突破前四区可补票，补员不返票。':r.mode==='eliminate'?'全歼演习禁用补员。':r.victory==='area'?'争夺或封锁中的据点不计入稳控。开局 '+areaTerms.grace+' 秒后，对方兵力低于 '+Math.ceil(headcount(r)*areaTerms.minimumPercent/100)+(mass?' 人':' 队')+' 可判胜。':
+   r.stock?'每方可补员 '+r.stock+' 次，分队退出后 '+REINFORCE+' 秒返回。':'分队退出后不再补员。');
   display('fieldTitle',(campus?'五山校区　/　3.20 × 1.98 km':'宁荫湖　/　局部演习区')+'　·　'+teams[side]+(battle?side?'防守':'进攻':'指挥员'));
   find('.mapInfo h2').textContent=battle?'分区攻防':r.mode!=='control'?modes[r.mode]:campus?'全图占点':'宁荫湖争夺';
   display('mandate',objective(r,side));

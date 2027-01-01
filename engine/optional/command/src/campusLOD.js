@@ -1,4 +1,5 @@
 import {mapMargin} from './mapMargin15.js';
+import {campusStream} from './campusStream16.js';
 // Only the ground and its flat shadow mask use the current campus plate.
 // Buildings are original, immutable Wushan fragments in horizon.js.
 import * as T from 'three';
@@ -134,6 +135,8 @@ export function campusTerrain(view,P,image,horizon,damage){
  const before={far:camera.far,near:camera.near,sky:sky.update,land:land?.update};
  let enabled=false,span=0,remote=false,playing=false;
  const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+(horizon?.meta.total||0),remote:false,visible:false};
+ const stream=campusStream(land,{small:view.compact||view.software});
+ if(stream)stats.cache=stream.stats;
  // The optional app keeps streaming native campus meshes when no offline atlas is supplied.
  const facades=horizon?buildings(view,horizon,uniforms,stats,damage):null;
  const arena=before.land&&arenaExterior(view,damage);
@@ -160,11 +163,14 @@ export function campusTerrain(view,P,image,horizon,damage){
    // unload a whole district at once. Move only the streaming origin toward
    // the subject. Projection, world transforms and picking stay untouched.
    let source=eye;
-   if(ground.visible&&!remote&&!indoors&&span>95){
+   // The native site stream still runs while the terrain is hidden.
+   // Keep its focus on the subject through the whole aerial transition.
+   if(ground.visible&&!indoors&&span>95){
      if(!anchor||Object.getPrototypeOf(anchor)!==eye)
        anchor=Object.create(eye,{position:{value:streamAt}});
      streamAt.copy(eye.position).lerp(pivot,step(span,95,208));source=anchor
    }
+   stream?.frame?.();
    const result=before.land.call(this,source,v,time,indoors||remote);
    // The stream also sleeps directly above the court, at any altitude.
    // Only an actual enclosed room should suppress the exterior up there.
@@ -193,7 +199,7 @@ export function campusTerrain(view,P,image,horizon,damage){
    const mix=visible&&facades?step(span,small?110:175,end):0;
    remote=mix>=.999999;
    stats.blend=uniforms.wsFar.value=remote?1:mix;
-   if(visible&&!remote){
+   if(visible){
     const reach=land?.range?.[0]??240;
     const lift=Math.min(.78*reach,span*.76);
     pivot.set(x,P.height(x,z)+lift,z)
@@ -206,6 +212,7 @@ export function campusTerrain(view,P,image,horizon,damage){
    uniforms.high.value=mix
  }
  function dispose(){
+   stream?.dispose();
    arena?.dispose();
    fields?.dispose();panels?.dispose();fadeLayer.dispose();
    for(const o of items){o.removeFromParent();o.material.dispose();o.geometry.dispose()}

@@ -3,6 +3,8 @@
 import {expanded,post} from './organization.js';
 import {duty,jobs} from './specialty.js';
 import {AT_QUEUE,MAKING_ROOM,AT_WATCH} from './marchSignals15.js';
+import {actorReason16} from './actorIntent16.js';
+import {routeNotice16} from './marchWatch15.js';
 import {footStamina} from './spacing.js';
 import {LETTERS} from './battlefield.js';
 import {frontIds} from './breakthrough.js';
@@ -13,6 +15,17 @@ export const own=(u,t)=>!!u&&u.t===t&&!u.hidden;
 export const wave=u=>u.out?'out':u.dead?'waiting':'field';
 export const number=n=>String(n).padStart(2,'0');
 export const sign=u=>(u.t?'红':'蓝')+number(u.slot+1);
+// A field shot can track a different squad from the selected one. Only
+// fall back to the renderer for clients without explicit camera state.
+export function viewTrack16(g,api){
+ if(g.big||g.air>=0)return null;
+ const w=g.viewSubject16===undefined?api?.watched?.():g.viewSubject16;
+ if(!Number.isInteger(w?.i))return null;
+ const u=g.s?.u?.[w.i];
+ if(!own(u,g.team)||u.out||u.dead)return null;
+ const j=Number.isInteger(w.j)&&w.j>=0&&livePoint(u,w.j,g.team)?w.j:null;
+ return {i:w.i,j,name:sign(u)+(j===null?'':'·'+number(j+1)+'号')}
+}
 export const wing=r=>r.pace==='realism'?'营':expanded(r)?'连':'营';
 export const unitName=(u,r)=>expanded(r)?post(u,r).replaceAll(' · ',' '):
  (u.army+1)+'营 '+(u.group%r.brigades+1)+'连 '+['侦察车','装甲车','步兵班','支援车'][u.k];
@@ -48,6 +61,16 @@ function activity(f,speed){
  return speed>.3?['随队移动','沿班组路线移动','go']:[pose+'姿观察','保持观察','quiet']
 }
 
+// A slow approach to a waiting place used to look identical to arrival.
+// Correct these labels only when the actor reported an actual intent.
+const specificAction16={
+ q:['前往等候位','go'],Q:['等候通行','caution'],n:['归队选路','caution'],
+ A:['归队受阻','caution'],R:['绕行归队','go'],T:['循迹归队','go'],J:['追赶本班','go'],
+ G:['前往警戒位','go'],v:['避让车辆','go'],L:['纵队跟进','go'],K:['靠近掩体边','go'],
+ D:['通过窄口','go'],S:['就近绕行','caution'],B:['等待选路','caution'],
+ m:['循迹跟进','go'],P:['调整队形','go']
+};
+
 // packFoot is a dense list of *surviving* members, not a slot-indexed list.
 // Return original slots so losses never move a player's selection.
 export function roster(u,r,t){
@@ -56,7 +79,9 @@ export function roster(u,r,t){
  for(let k=0;k+6<a.length;k+=7){
   const j=a[k],flags=a[k+6],speed=a[k+4]/10;
   if(j<0||j>=u.cap||!Number.isInteger(j))continue;
-  const [action,why,tone]=activity(flags,speed);
+  const intent=actorReason16(u,j,t),detail=intent&&specificAction16[u.intent16[j]];
+  const [observed,fallback,color]=activity(flags,speed);
+  const action=detail?detail[0]:observed,tone=detail?detail[1]:color,why=intent||fallback;
   rows[j]={j,x:a[k+1]/100,z:a[k+2]/100,yaw:a[k+3]/100,speed,hp:a[k+5],flags,
    leader:!!(flags&32768),stamina:footStamina(flags),job:jobs[duty(u,j,r)],action,why,tone}
  }
@@ -174,45 +199,55 @@ export function assignment(s,u,t){
   ({move:'机动',push:'推进',return:'归建',breach:'破障',target:'锁定'})[u.mode]||'待命'
 }
 
-export function trafficStatus(u){
- if(u.dead||u.out||u.hidden||u.pending)return '';
+export function trafficStatus(u,team,route=routeNotice16(u,team)){
+ if(!u||u.dead||u.out||u.hidden||u.pending||u.paused15||team!=null&&u.t!==team)return '';
+ const phase=u.t===team&&u.command16?.state;
+ if(phase==='signal'||phase==='engage')return '';
+ if(phase==='retry')return '重选路线';
  if(u.routeFailed)return u.replanning?'重选路线':'前路受阻';
  if(!u.path?.length||u.engage>=0||u.paceHold==='contact')return '';
  if(u.paceHold==='bypass')return '绕行';
- if(u.paceHold==='queue')return u.v>.1?'跟队缓行':'等待让行';
+ if(u.paceHold==='queue'||phase==='queue')return u.v>.1?'跟队缓行':'等待让行';
  if(u.wait>.35)return u.v>.1?'缓行':'等待通路';
- return ''
+ return route?.state||''
 }
-function trafficReason(u,state){
- if(u.routeFailed)return u.replanning?'正重新找路，原命令保留':'没有找到通路，请另选位置';
- if(state==='绕行')return '已改走其他通路，目的地不变';
+function trafficReason(u,state,route){
+ if(state==='重选路线')return route?.note||'正重新找路，原命令保留';
+ if(u.routeFailed)return route?route.note+' · 请另选位置':'没有找到通路，请另选位置';
+ if(state==='绕行'&&!route)return '已改走其他通路，目的地不变';
  // The guide can stop while other members are rounding the corner.
  if(u.foot?.length){
   let walking=0;
   for(let j=4;j<u.foot.length;j+=7)if(u.foot[j]>2)walking++;
-  if(walking)return '班内仍有 '+walking+' 人移动，按队列通过';
+  if(walking)return route?route.note+' · 仍有 '+walking+' 人移动':'班内仍有 '+walking+' 人移动，按队列通过';
  }
- if(u.paceHold==='queue')return '给前队留出空间，通路腾空后继续';
+ if(route)return route.note;
+ if(state==='等待让行'||state==='跟队缓行')return '给前队留出空间，通路腾空后继续';
  return '正在调整位置，原命令保留'
 }
 
 export function decision(s,u,t,planning=false){
  if(!own(u,t))return;
- const task=s.tasks?.[u.i],zone=s.zones[task?.zone];
- const moving=u.v>.1&&u.path?.length,traffic=trafficStatus(u);
+ const task=s.tasks?.[u.i],zone=s.zones[task?.zone],phase=u.command16?.state;
+ const moving=u.v>.1&&u.path?.length,route=routeNotice16(u,t),traffic=trafficStatus(u,t,route);
  let state,why,tone;
  if(u.out)return {state:'已退场',why:'该分队已退出本局',tone:'quiet'};
  if(u.dead){
+  if(u.later15)return {state:u.paused15?'预令暂停':'入场接令',why:(u.heldBack?'等待进场名额':'等待梯队入场')+(u.paused15?'，到场后待命':'，到场后按令出发'),tone:'quiet'};
   if(u.heldBack)return {state:'梯队待命',why:'等待空出的进场名额',tone:'caution'};
   return {state:u.entry?'等待进场':'等待补员',why:'约 '+seconds(u.dead)+'后尝试进场',tone:'quiet'}
  }
+ if(u.blocked15)return {state:'接令受阻',why:'入场后的途经点受阻，请在令簿改站',tone:'hot'};
+ if(u.paused15)return {state:'余程暂停',why:'已保留行军令，可在令簿中续行',tone:'caution'};
  if(u.pending){
-  state='规划路线';why='正在寻找可通行的路线';tone='caution'
+  state='规划路线';why=route?.note||'正在寻找可通行的路线';tone='caution'
  }else if(traffic&&(u.routeFailed||!planning)){
-  state=traffic;why=trafficReason(u,state);tone=u.routeFailed&&!u.replanning?'hot':'caution'
+  state=traffic;why=trafficReason(u,state,route);tone=u.routeFailed&&!u.replanning?'hot':'caution'
  }else if(planning){
   state=task||u.path?.length?'已部署':'等待命令';why='开战后执行当前部署';tone='quiet'
- }else if(u.paceHold==='contact'&&!moving){
+ }else if(phase==='signal'){
+  state='等待联络';why='队员距班标过远，暂缓推进并重新集结';tone='caution'
+ }else if((u.paceHold==='contact'||phase==='engage')&&!moving){
   state='接敌停步';why='接触后暂缓推进，队员就地掩护';tone='hot'
  }else if(u.stance==='scout'&&u.contact>=0){
   state=moving?'拉开距离':'侦察上报';why='保持观察，侦察时不主动开火';tone='ready'
@@ -231,7 +266,7 @@ export function decision(s,u,t,planning=false){
   state='锁定目标';why='等待进入有效射界';tone='caution'
  }else if(u.path?.length){
   state=!moving?'准备机动':u.mode==='return'?'归建':u.mode==='push'?'推进':'机动';
-  why=u.mode==='return'?'返回出发位置':u.mode==='move'?'沿指定路线机动':task?.duty?'按分工前往指定位置':'沿路线推进，遇敌交战';tone='go'
+  why=route?.note||(u.mode==='return'?'返回出发位置':u.mode==='move'?'沿指定路线机动':task?.duty?'按分工前往指定位置':'沿路线推进，遇敌交战');tone='go'
  }else if(u.aa){
   state='专职防空';why='专注防空，不攻击地面目标';tone='ready'
  }else if(task?.duty==='留守'){
@@ -247,6 +282,12 @@ export function decision(s,u,t,planning=false){
   why=({支援:'在外围提供支援',侧翼:'掩护进点部队侧翼',接替:'等待前队需要接替'})[task.duty]||'按当前分工保持位置';tone='ready'
  }else if(zone&&radius(u,zone)<s.rules.radius){
   state='目标警戒';why='保持位置，等待控制权变化';tone='ready'
+ }else if(phase==='hold'){
+  state='原地驻守';why='按令守住当前位置';tone='ready'
+ }else if(phase==='arrived'){
+  state='行程结束';why='已完成本次机动，等待下一步命令';tone='ready'
+ }else if(phase==='cancel'){
+  state='已撤令';why='等待新的任务';tone='quiet'
  }else if(u.stance==='scout'){
   state='保持观察';why='侦察时不主动开火';tone='ready'
  }else{

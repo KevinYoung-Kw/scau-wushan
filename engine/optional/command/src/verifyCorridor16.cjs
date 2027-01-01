@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: MIT
+// Node 24, no assets required. The fixture uses the production route
+// queue, marker movement and individual walkers at 20 simulation Hz.
+const assert=require('node:assert/strict');
+const {footFlow}=require('./footFlow.js');
+const {deployment}=require('./deployment.js');
+const {enlist,individuals}=require('./members.js');
+const {divert}=require('./footTraffic.js');
+const {routeRecord}=require('./routeTransaction.js');
+const {frontCapacity,relieve}=require('./sectorSpace.js');
+const models=[null,{r:1.65,length:6,v:7.4},{r:.4,length:.6,v:3.6}];
+
+function bridge(width){
+ return {
+  height:()=>0,hit:()=>null,
+  clear(x,z,r){return x< -r||x>30+r||Math.abs(z)<width-r},
+  segment(x,z,X,Z,r){
+   if(!this.clear(x,z,r)||!this.clear(X,Z,r))return false;
+   if(X<x)return this.segment(X,Z,x,z,r);
+   if(X< -r||x>30+r||X===x)return true;
+   const open=b=>Math.abs(z+(Z-z)*(b-x)/(X-x))<width-r;
+   return open(Math.max(x,-r))&&open(Math.min(X,30+r))
+  }
+ }
+}
+function squad(i,t,x,z,path){
+ return {i,t,k:2,slot:i,v:1.8,yaw:Math.PI/2,hp:116,maxHp:116,people:15,cap:15,
+  x,z,path,mode:'push',stance:'assault',engage:-1,lock:-1,sup:0,shots:0,contact:-1}
+}
+const task=()=>({sector:1,zone:0,autoSector:true,duty:'接替',since:1});
+function fixture(t,edit=()=>{}){
+ const end=[58,0],later=end.slice(),P=bridge(1.1);
+ const units=[5,-6,-18].map((x,i)=>squad(i,t,x,0,[end,later]));
+ const s={u:units,tasks:units.map(task),time:1,battle:{},plans:[]};
+ for(const u of units)u.men=Array.from({length:15},(_,j)=>({hp:1,x:u.x-j*1.7,z:0}));
+ const nav={active:()=>({end}),local:()=>false},flow=footFlow(P,nav);
+ edit(s,units[2],P);flow.update(s);
+ return {s,units,end,later,flow,P,nav}
+}
+for(const t of [0,1]){
+ const {s,units:[a,b,c],end,later,flow}=fixture(t);
+ assert.equal(flow.records.get(b).slot.leader,a.i);
+ assert.equal(flow.records.get(c).slot.leader,b.i);
+ assert.equal(flow.pace(a,1.8),1.8);
+ assert(flow.pace(b,1.8)<.35&&flow.pace(c,1.8)<.35);
+ assert.equal(flow.pace(a,.08),.08);
+ a.out=true;b.dead=true;s.time=2;flow.update(s);
+ assert(!c.corridor16);
+ assert.equal(flow.pace(c,1.8),1.8);
+ assert.equal(c.path[0],end);assert.equal(c.path[1],later);
+ for(const edit of [
+  (s,u)=>u.manualOrder=true,(s,u)=>u.pending=true,(s,u)=>u.hidden=true,
+  (s,u)=>u.engage=1,(s,u)=>u.contact=1,(s,u)=>u.stance='guard',
+  (s,u)=>u.men[0].avoid={until:3},(s,u)=>s.plans[u.i]={},
+  (s,u)=>s.tasks[u.i].autoSector=false,(s,u)=>u.t=1-t,(s,u)=>u.paused15=true,
+  (s,u)=>s.battle=null
+ ]){
+  const r=fixture(t,edit);assert(!r.units[2].corridor16,String(edit))
+ }
+ const reversed=fixture(t,(s,u)=>{
+  u.x=37;u.yaw=-Math.PI/2;u.path=[[-42,0]];
+  for(const [j,m] of u.men.entries())m.x=u.x+j*1.6
+ });
+ assert(reversed.units[2].counter16);
+ assert(reversed.flow.pace(reversed.units[2],1.8)<.35);
+}
+// A booked first leg may split around the blocked link. The following
+// waypoint, even with equal coordinates, must keep its own identity.
+for(const block of [false,true]){
+ const {s,units:[,,u],flow,end,later,nav}=fixture(0);
+ const row=flow.records.get(u);let calls=0;
+ nav.local=()=>++calls<=1;
+ const P={bounds:[-80,-80,80,80],segment:()=>!block,route:()=>[[-18,24],[40,24],[58,0]]};
+ divert(P,nav,s,u,row);
+ assert.equal(calls,1);
+ assert.equal(u.path[0]===end,block);
+ assert.equal(u.path.at(-2),end);assert.equal(u.path.at(-1),later);
+ if(!block)assert.equal(routeRecord(u).change.reason,'foot-relief')
+}
+console.log('PASS two teams, interval order, opposing file, manual and hidden orders, legal bypass, queued waypoint');
+
+// The objective itself is wide. Two other files have a common narrow
+// approach running through the automatically assigned reserve post.
+function parked(t,mode){
+ const zone={i:4,x:-80,z:0,team:1-t},s={time:120,u:[],tasks:[],plans:[],zones:[],
+  rules:{pace:'realism',radius:32},battle:{phase:2,moveAt:[140,140]}};
+ s.zones[zone.i]=zone;
+ const n=frontCapacity(s,t,zone),reserve=n+12,x=zone.x+(t?140:-140);
+ for(let i=0;i<=reserve;i++){
+  const X=i===reserve?x:zone.x;
+  s.u.push({...squad(i,t,X,0,[]),v:0,mode:'hold',occupying:i<n?4:0,claimZone:zone.i,
+   men:[{x:X,z:0,hp:1}]});
+  s.tasks.push({...task(),zone:zone.i,forZone:zone.i,seat:i,post:{zone:zone.i,x:X,z:0},
+   duty:i<n?'入点':i<n+6?'侧翼':i===reserve?'接替':'支援'})
+ }
+ for(const dz of [-24,-45]){
+  s.u.push({...squad(s.u.length,t,x,dz,[[x,48]]),flowing:true,men:[{hp:1,x,z:dz}]})
+ }
+ const u=s.u[reserve],a=s.tasks[reserve],old=a.post,other=s.u.at(-1);
+ if(mode==='enemy')other.t=1-t;
+ if(mode==='hidden')other.hidden=true;
+ if(mode==='manual')u.manualOrder=true;
+ if(mode==='itinerary')u.march15=[{}];
+ if(mode==='plan')s.plans[reserve]={};
+ if(mode==='station')a.autoSector=false;
+ if(mode==='cover')u.men[0].cover={};
+ if(mode==='combat')u.engage=4;
+ if(mode==='claim')u.occupying=1;
+ if(mode==='fresh')a.since=115;
+ const moved=[],P={segment:()=>mode!=='wall',clear:()=>true,connected:()=>mode!=='cut'};
+ relieve(s,t,(_,v)=>moved.push(v.i),P);
+ if(mode==='open'){
+  assert.deepEqual(moved,[reserve]);
+  assert.notEqual(a.post,old);
+  assert.equal(a.seat,reserve);assert.equal(a.duty,'接替');
+  assert.equal(u.x,x);assert.equal(u.z,0);
+  assert(Math.hypot(a.post.x-x,a.post.z)>14);
+  s.time=124;relieve(s,t,()=>assert.fail('repeated move'),P)
+ }else{
+  assert.deepEqual(moved,[],mode);assert.equal(a.post,old)
+ }
+}
+for(const t of [0,1])for(const mode of ['open','enemy','hidden','manual','itinerary','station',
+ 'plan','combat','cover','claim','fresh','wall','cut'])parked(t,mode);
+console.log('PASS settled reserve, retained seat, cooldown, team and order isolation');
+
+// Both markers have turned onto the next street. Only their trailing
+// members still occupy the entrance, and their headings no longer match.
+for(const t of [0,1]){
+ for(const mode of ['queue','wall','enemy','hidden','avoid','fixed','itinerary','moving']){
+  const end=[75,0],later=[75,0],u=squad(0,t,0,0,[end,later]);
+  const a=squad(1,t,48,0,[[38,0]]),b=squad(2,t,55,0,[[45,0]]);
+  const s={u:[u,a,b],tasks:[task(),task(),task()],time:1,battle:{}};
+  for(const v of s.u){
+   v.people=7;
+   v.men=Array.from({length:7},(_,j)=>({x:v===u?-j:17+j*.35,z:v.i*.6,
+    hp:1,rejoining:v!==u&&mode!=='moving'}));
+   if(v!==u)v.yaw=-Math.PI/2
+  }
+  if(mode==='enemy')b.t=1-t;
+  if(mode==='hidden')b.hidden=true;
+  if(mode==='avoid')u.men[0].avoid={until:8};
+  if(mode==='fixed')s.tasks[0].autoSector=false;
+  if(mode==='itinerary')u.march15=[{}];
+  const P={segment:()=>mode!=='wall'},nav={active:v=>v===u?{end}:null,local:()=>false};
+  const f=footFlow(P,nav);f.update(s);
+  const row=f.records.get(u);assert.equal(!!row.tail,mode==='queue',mode);
+  if(mode!=='queue')continue;
+  assert.equal(row.tail.peers,2);
+  assert.equal(f.pace(u,1.8),0);
+  s.time=9.2;f.update(s);assert(f.pace(u,1.8)>.35);
+  u.manualOrder=true;f.update(s);assert(!f.records.get(u).tail);
+  assert.equal(f.pace(u,1.8),1.8);assert.equal(u.path[0],end);assert.equal(u.path[1],later)
+ }
+ const u=squad(0,t,8,0,[[63,0]]);
+ u.spreadBound=28;
+ u.men=Array.from({length:15},(_,j)=>({hp:1,x:-17-j*.2,z:0,vx:.50,vz:1,rejoining:true}));
+ const s={time:1,u:[u],tasks:[task()],battle:{}},f=footFlow(bridge(1.1),{active:()=>null});
+ f.update(s);
+ assert(f.records.get(u).following);
+ assert(f.pace(u,1.8)>.35&&f.pace(u,1.8)<.51);
+ u.manualOrder=true;f.update(s);assert.equal(f.pace(u,1.8),1.8);
+}
+console.log('PASS detached files, measured progress, queue release, manual takeover and alternate orders');
+
+function crossing(){
+ const P=bridge(1.1);
+ const units=[[-10,0],[-25,-15],[-39,15]].map(([x,z],i)=>squad(i,0,x,z,[[-4,0],[34,0],[120,0]]));
+ const s={time:0,battle:{},u:units,sight:[[],[]],rules:{roster:'battalion',operation:'siege',
+  pace:'realism',brigades:13},stats:[{shots:0},{shots:0}],sites:[],serial:0,fx:[],smokes:[],damage:[],
+  zones:[{x:120,z:0,i:0}],tasks:units.map(task)};
+ const nav=deployment(P,models);
+ for(const u of units)enlist(P,u,s);
+ const men=units.flatMap(u=>u.men),prev=men.map(m=>[m.x,m.z]),passed=new Set();
+ const tick=(s,nav,frame)=>{
+  s.time=frame*.05;nav.pump(s);
+  for(const u of s.u)if(u.path.length)assert(nav.move(u,s.u,.05,1.8*(u.delayed?.24:1),[],()=>true));
+  individuals(P,s,.05)
+ };
+ const positions=s=>s.u.map(u=>[u.x,u.z,u.corridor16,u.men.map(m=>[m.x,m.z])]);
+ let peak=0,booked=0,copy;
+ for(let frame=1;frame<=2000;frame++){
+  tick(s,nav,frame);
+  if(s.u.some(u=>u.corridor16))booked++;
+  if(!copy&&booked===4){
+   const save=structuredClone({s,state:nav.routeState(s)}),other=deployment(P,models);
+   other.restoreRoutes(save.s,save.state);
+   copy={s:save.s,nav:other,until:frame+80}
+  }else if(copy&&frame<=copy.until){
+   tick(copy.s,copy.nav,frame);
+   assert.deepEqual(positions(s),positions(copy.s),'restored simulation at '+frame)
+  }
+  for(const [j,m] of men.entries()){
+   const [x,z]=prev[j];
+   assert(P.segment(x,z,m.x,m.z,.32),'left the bridge');
+   assert(Math.hypot(x-m.x,z-m.z)<.15,'non-physical displacement');
+   prev[j]=[m.x,m.z];if(m.x>31)passed.add(m);
+   if(m.x< -25||m.x>45)continue;
+   const n=men.filter(q=>(q.x-m.x)**2+(q.z-m.z)**2<64).length;
+   peak=Math.max(peak,n)
+  }
+  if(passed.size===45)break
+ }
+ assert(copy&&booked>80);assert.equal(passed.size,45);
+ assert(peak<=16,'three files collapsed at entrance: '+peak);
+ console.log('PASS 45 physical crossings, 8 m peak, elapsed seconds, save and restore',peak,s.time.toFixed(2))
+}
+crossing();

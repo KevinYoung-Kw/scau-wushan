@@ -156,3 +156,32 @@ test('command / section review, resource carry and campaign retry',()=>{
 test('command / release transient warmup materials and keep stable renderer bindings',()=>{
   return load('../command/src/verifyWarm15.cjs')()
 })
+
+test('command / mission receipts, handover and deterministic stages',()=>{
+  load('../command/src/verifyAuthority16.cjs')
+})
+test('command / atomic route changes and saved resumable searches',()=>{
+  load('../command/src/verifyRoute16.cjs')
+})
+test('command / shared corridors, independent actors and retained waypoints',()=>{
+  load('../command/src/verifyCorridor16.cjs')
+  load('../command/src/verifyActors16.cjs')
+})
+test('command / rules compatibility, reserves and asymmetric outcomes',()=>{
+  load('../command/src/verifyBalance16.cjs')
+})
+test('command / seat-private intent and reasons in the roster',()=>{
+  load('../command/src/verifyRoster16.cjs')
+})
+test('command / bounded campus streaming without changing model geometry',()=>{
+  return load('../command/src/verifyCampusStream16.cjs')()
+})
+test('command / camera continuity, nearest teammate, stable course and explicit focus',()=>{
+  load('../command/src/verifyFollow16.cjs')
+})
+test('command / public room setup and campaign separation',()=>{
+  load('../command/src/verifyRoomSetup16.cjs')
+})
+test('command / bounded audio preparation and teardown',()=>{
+  return load('../command/src/verifyAudio16.cjs')
+})

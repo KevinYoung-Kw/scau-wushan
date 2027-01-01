@@ -77,7 +77,7 @@ export function defenceReminder(g,api,log,reviewing){
   if(s.time-wait.at>=25)return reset();
   show('front','防守梯队已进场','已进场','定位前线','当前防线 '+wait.line)
  }
- button.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()};
+ button.onkeydown=e=>{if(e.key==='Enter')e.stopPropagation()};
  button.onclick=()=>{
   const key=action;update();
   if(!key||action!==key)return;

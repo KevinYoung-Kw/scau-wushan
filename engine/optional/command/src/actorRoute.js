@@ -1,11 +1,127 @@
-import {claim,postGap} from './shelter.js';
+// SPDX-License-Identifier: MIT
+import {Intent} from './actorIntent16.js';
+import {cell,claim,neighbours,postGap} from './shelter.js';
 // Short-lived paths are private to each actor. They never replace the squad
 // order or the endpoint object used by the command queue.
 const sq=(x,z)=>x*x+z*z;
 const sees=(P,m,x,z)=>P.segment(m.x,m.z,x,z,.32);
 const distance=(m,p)=>sq(m.x-p[0],m.z-p[1]);
 
-function follow(m,x,z){
+// Track progress against ground, independent of changing waypoints and
+// momentary sideways steps. Keep no references to other actors or routes.
+export function reviewReturn(u,m,now){
+ const a=m.progress16;
+ if(m.avoid&&a){
+  // Leave the safety action in control. Resume the return after the alarm
+  // if it ends near the original obstruction.
+  a.last=now;m.recover16=false;return
+ }
+ // A squad can be in contact on the far side of a passage while a
+ // returning member has neither a target nor a combat assignment.
+ const detached=!m.threat&&u.engage<0||m.target<0&&m.foe<0&&m.rejoining&&
+  (m.intent16===Intent.route||m.intent16===Intent.trail||m.intent16===Intent.return)&&sq(m.x-u.x,m.z-u.z)>36**2;
+ const free=m.rejoining&&detached&&!m.role&&!m.aiming&&!m.cover&&!m.avoid&&!m.work&&!m.runner&&!m.help&&
+  !m.crawling&&!u.jobSite&&!u.infil&&!u.pending&&
+  sq(m.x-u.x,m.z-u.z)>22**2;
+ if(!free){
+  if(a)m.progress16=null;
+  m.recover16=false;return
+ }
+ // Stay on the checked leg through short alert-driven lane changes.
+ if(!a||now-a.last>.75||sq(m.x-a.x,m.z-a.z)>(m.recover16&&m.threat?6:3.6)**2){
+  m.progress16={x:m.x,z:m.z,since:now,last:now};m.recover16=false;return
+ }
+ a.last=now;
+ m.recover16=now-a.since>=1.8;
+ // An intact group waiting for its turn keeps normal spacing. Only a
+ // genuinely separated walker can close up to pass a different file.
+ if(m.recover16)for(const q of u.men)if(q!==m&&q.hp&&sq(q.x-m.x,q.z-m.z)<9**2){
+  m.recover16=false;break
+ }
+}
+
+// Another file may have nudged us past the turn. Project onto the
+// outgoing leg and verify both connections before retiring the bend.
+// Only the first entry of this private list changes. Coordinate pairs
+// shared with a squadmate and the command route remain untouched.
+function liftBend(P,m){
+ const a=m.returnPath,p=a?.[0],q=a?.[1];
+ if(!q||p[0]!==m.tx||p[1]!==m.tz||m.stepAside)return;
+ const x=m.x-p[0],z=m.z-p[1];
+ const h=q[0]-p[0],k=q[1]-p[1],d=h*h+k*k;
+ const t=h*x+k*z;
+ if(d<2.25||t<=0||t*t<.15*d*(x*x+z*z))return;
+ // A turn remains necessary. If a short step along the next leg
+ // is reachable, keep the verified waypoint beyond it.
+ const L=Math.sqrt(d);
+ for(const t1 of [Math.min(.88,(t/L+1.6)/L), Math.min(.76,t/d),Math.min(.62,t*.58/d)]){
+  const X=p[0]+h*t1,Z=p[1]+k*t1;
+  if(sq(m.x-X,m.z-Z)<.20**2||!P.segment(m.x,m.z,X,Z,.32)||!P.segment(X,Z,q[0],q[1],.32))continue;
+  m.tx=X;m.tz=Z;a[0]=[X,Z];break
+ }
+}
+
+// A friendly sentry can stand between a wall and the grid's first
+// waypoint. Check the swept distance to the sentry before choosing a
+// new, connected shoulder. The normal body brake still applies.
+function routeAround(P,m,bins){
+ const route=m.returnPath,p=route?.[1];
+ if(!p||m.stepAside||m.tx!==route[0][0]||m.tz!==route[0][1]||
+    sq(m.tx-m.x,m.tz-m.z)>2.4**2)return;
+ const key=cell(m.x,m.z);
+ let guard=null;
+ for(const k of neighbours)for(let q=bins.get(key+k);q;q=q.nextInBin){
+  if(m.team===q.team&&q!==m&&q.post?.arrived&&sq(m.tx-q.x,m.tz-q.z)<1.18**2)guard=q
+ }
+ if(!guard)return;
+ const goal=Math.atan2(p[1]-m.z,p[0]-m.x);
+ const gx=guard.x-m.x,gz=guard.z-m.z;
+ for(const radius of [2.8,1.45,3.9]){
+  for(const slice of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
+   const a=goal+slice*Math.PI/6;
+   const dx=radius*Math.cos(a),dz=radius*Math.sin(a);
+   const t=Math.max(0,Math.min(1,(dx*gx+dz*gz)/(radius*radius)));
+   if(t>0&&sq(gx-dx*t,gz-dz*t)<.86**2)continue;
+   const x=m.x+dx,z=m.z+dz;
+   if(!P.segment(m.x,m.z,x,z,.32)||!P.segment(x,z,p[0],p[1],.32))continue;
+   m.tx=x;m.tz=z;route[0]=[x,z];return
+  }
+ }
+}
+
+// At a halt even a visible trail can aim through a posted friend.
+// Approach that friend's shoulder on a checked two-leg line. The
+// sentry and the underlying trail both keep their place.
+function walkAroundPost(P,m,bins){
+ const dx=m.tx-m.x,dz=m.tz-m.z,L=Math.hypot(dx,dz);
+ if(L<.7||L>8)return;
+ const nx=dx/L,nz=dz/L,id=cell(m.x,m.z);
+ let nearest=null,r=2.4;
+ for(const k of neighbours)for(let q=bins.get(id+k);q;q=q.nextInBin){
+  if(q===m||q.team!==m.team||!q.post?.arrived)continue;
+  const x=q.x-m.x,z=q.z-m.z,t=x*nx+z*nz;
+  if(t<.1||t>r||Math.abs(x*nz-z*nx)>.91)continue;
+  nearest=q;r=t
+ }
+ if(!nearest)return;
+ const side=(nearest.x-m.x)*nz-(nearest.z-m.z)*nx>0?-1:1;
+ for(const w of [1.03,1.25,.90])for(const s of [side,-side]){
+  const x=nearest.x+nz*w*s+nx*.25,z=nearest.z-nx*w*s+nz*.25;
+  if(!P.segment(m.x,m.z,x,z,.32)||!P.segment(x,z,m.tx,m.tz,.32))continue;
+  m.tx=x;m.tz=z;return
+ }
+}
+
+export function adjustBend(P,u,m,bins){
+ if(!m.rejoining||m.avoid||m.stepAside)return;
+ if(m.recover16){
+  if(m.returnPath)routeAround(P,m,bins);
+  if(m.tight&&!u.path.length&&!m.threat)walkAroundPost(P,m,bins)
+ }else if(m.returnPath&&!m.threat&&u.path.length&&!u.manualOrder)liftBend(P,m)
+}
+
+function follow(m,x,z,goal=Intent.return){
+ m.intent16=goal;
  m.track=false;m.rejoining=true;
  m.tx=x;m.tz=z;m.post=null;m.requestAt=0;
  return true
@@ -25,7 +141,7 @@ function nextBend(P,m,path,now){
   }
   if(now-m.bendAt>5||d<.025**2)return false;
   m.returnPath=path;
-  return follow(m,p[0],p[1])
+  return follow(m,p[0],p[1],Intent.route)
  }
  return false
 }
@@ -57,7 +173,7 @@ function visibleTrail(P,u,m,now){
    m.trailX=p.x;m.trailZ=p.z;m.trailD=d;m.trailAt=now
   }
   if(now-m.trailAt>4)return false;
-  return follow(m,p.x,p.z)
+  return follow(m,p.x,p.z,Intent.trail)
  }
  return false
 }
@@ -90,7 +206,7 @@ function routeTarget(P,u,m,now,budget){
  if(now>=(m.searchAfter||0)&&(!budget.route||m.requestAt<budget.route.m.requestAt)){
   budget.route={u,m}
  }
- m.tx=m.x;m.tz=m.z;m.post=null;m.rejoining=true;m.track=false;
+ m.tx=m.x;m.tz=m.z;m.post=null;m.rejoining=true;m.track=false;m.intent16=Intent.search;
  return true
 }
 
@@ -285,7 +401,7 @@ function passGap(P,u,m){
   if(d<.42||offset<=1.5&&m.stuck>2.6)return false;
   const k=Math.min(1,2.9/d);
   m.stepAside=null;
-  return follow(m,m.x+(a-m.x)*k,m.z+(b-m.z)*k)
+  return follow(m,m.x+(a-m.x)*k,m.z+(b-m.z)*k,Intent.gap)
  }
  return false
 }

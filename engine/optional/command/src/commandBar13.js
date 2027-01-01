@@ -8,7 +8,9 @@ import {watchFor,watchLabel} from './watchTime15.js';
 import {expanded,measure,chapters,role,post} from './organization.js';
 import {equipment} from './sim.js';
 import {canDrop} from './airSupport.js';
-import {decision,routeLength,sign} from './directorData.js';
+import {decision,routeLength,sign,viewTrack16} from './directorData.js';
+import {orderSource16,describeOrder16} from './orderAuthority16.js';
+import {commandSummary16} from './hierarchy15.js';
 import {directorButton} from './director.js';
 import './commandBar13.css';
 import {defenceReminder} from './defence15.js';
@@ -78,13 +80,13 @@ export function commandBar(g,api,flags,mission,feed){
  const groups=[0,1,2].map(i=>'<button id="hoiArmy'+i+'" class="army13" type="button"><span>'+glyph('units')+'<b></b><kbd>'+'ZXC'[i]+'</kbd></span><small></small></button>').join('');
  deck.innerHTML=
  '<section class="group13" aria-label="选择部队"><div class="row13">'+directorButton+button('pickAll13','全选','','A','选中全军，含本场未进场的梯队')+'</div><div class="row13 battalions13">'+groups+'</div></section>'+
- '<section class="unit13" aria-label="下达命令"><div class="row13"><button id="scope15" type="button" title="查看所选部队、待进梯队和行军余程"><strong id="selectName13"></strong><small id="selectMeta13"></small></button>'+
+ '<section class="unit13" aria-label="下达命令"><div class="row13"><button id="scope15" type="button" title="查看指挥来源、分队状态与行军余程"><strong id="selectName13"></strong><span id="scopeView16" hidden></span><small id="selectMeta13"></small></button>'+
  button('chain15','建制 / 令簿','chain','F6','建制与令簿 · F6　检查各级部队，在地图上编排路线')+button('cam13','跟随','follow','F','跟随选中的在场分队')+'</div>'+
  '<div class="row13 issue13">'+['leftJob','rightJob'].map(id=>'<button class="job13" id="'+id+'" type="button"><b></b><span></span></button>').join('')+
  button('routes13','战线','flag','','查看三线、增援和保障')+button('move13','机动','move','Q','指定地面位置 · 可用右键直接机动')+button('push13','推进','push','E','指定推进终点，沿途遇敌交战')+button('hold13','驻守','hold','H','停止推进，原地驻守')+button('extra13','更多','more','','姿态、队形、渗透和其他命令')+'</div>'+
  '<div class="row13 air13" hidden>'+button('ground13','返回地面','back')+button('airPatrol13','巡查','map')+button('airFire13','选目标','clear','B')+button('airReturn13','返航','','R')+button('airQuiet13','侦察','','Y')+'</div>'+
- '<div id="scopePop15" class="pop13" hidden><h3>派遣范围 <small>按所选分队统计</small><button id="scopeClose15" aria-label="关闭派遣范围">'+glyph('close')+'</button></h3>'+
- '<p id="scopeCount15"></p><p id="scopeTask15"></p><p id="scopeRoute15"></p><p id="scopeCamera15"></p><p id="scopeRule15"></p></div>'+
+ '<div id="scopePop15" class="pop13" hidden><h3>派遣范围 <small id="scopeOrder16"></small><button id="scopeClose15" aria-label="关闭派遣范围">'+glyph('close')+'</button></h3>'+
+ '<p id="scopeTask15"></p><p id="scopeCount15"></p><p id="scopeRoute15"></p><p id="scopeCamera15"></p><p id="scopeRule15"></p></div>'+
  '<div id="unitPop13" class="pop13" hidden><h3>所选部队 <small>命令只影响已选分队</small></h3>'+
  '<div>'+order('target13','指定目标','T','仅能选择当前可见的敌方标志')+order('return13','回撤','R')+order('form13','队形','D')+
  order('auth13','交还调度','','给所选部队按当前战况重新分派任务')+order('infil13','渗透信标')+order('deploy13','布阵','B')+
@@ -139,11 +141,15 @@ export function commandBar(g,api,flags,mission,feed){
  const modes=['pointerover','pointerout','focusin','focusout'];
  for(const kind of modes)hud.addEventListener(kind,help);
  function lookup(){
-  const btn=hovered||(g.keyboardUI&&focused);
+  const btn=(g.keyboardUI&&focused)||hovered;
   if(!btn||btn.hidden||g.mode||popup||!$('modal').hidden)return '';
   if(btn.disabled)return btn.classList.contains('job13')?btn.title:'';
-  if(btn.id.startsWith('hoiArmy'))return '选择这支部队，按住 Shift 加选，再右键下令';
-  if(btn.id==='scope15')return '点开查看在场人数、待进分队和行军余程';
+  if(btn.id.startsWith('hoiArmy')){
+   if(!g.keyboardUI||btn!==focused)return '选择这支部队，按住 Shift 加选，再右键下令';
+   const space=g.planning?g.room?'切换准备':'开战':g.room?'':g.paused?'继续':'暂停';
+   return 'Enter 选中'+(space?' · 空格'+space:'')+' · Esc 退出导航'
+  }
+  if(btn.id==='scope15')return '点开查看谁在指挥、为何停留和行军余程';
   if(btn.id==='chain15')return 'F6 查看上下级，点图编排行军路线';
   if(btn.id==='auto')return g.auto?'关闭自动协同，保留已下达的命令':g.s.battle?'开启自动协同，保留你手动接管的分队':'开启自动指挥，手动下令时接管';
   if(btn.id==='hoiStrike'&&btn.classList.contains('cd13'))return btn.title;
@@ -180,7 +186,7 @@ export function commandBar(g,api,flags,mission,feed){
  const scoreButton=$('opScore13');
  scoreButton.onclick=()=>{if(g.s.battle&&Number.isSafeInteger(g.s.battle.tickets))api.action('budget15')};
  scoreButton.onkeydown=e=>{
-  if(scoreButton.tabIndex<0||![' ','Enter'].includes(e.key))return;
+  if(scoreButton.tabIndex<0||e.key!=='Enter')return;
   e.preventDefault();e.stopPropagation();if(!e.repeat)scoreButton.click()
  };
  for(const [buttonId,fn] of Object.entries({
@@ -218,7 +224,7 @@ export function commandBar(g,api,flags,mission,feed){
  }
  function update(s){
   const t=g.team,r=s.rules,b=s.battle,campus=isCampus(r),modern=expanded(r),lines=hasLines(r),air=g.air>=0&&!g.quickStrike,chapter=chapters[r.chapter];
-  const mine=s.u.filter(u=>u.t===t&&!u.out),keys=new Set(g.selected),picked=mine.filter(u=>keys.has(u.i));
+  const mine=s.u.filter(u=>u.t===t&&!u.out&&!u.hidden),keys=new Set(g.selected),picked=mine.filter(u=>keys.has(u.i));
   const live=picked.filter(u=>!u.dead),ready=live.length>0,squad=live.some(u=>u.k===2),single=picked.length===1,first=picked[0];
   const ledger=b?.ledger,all=mine.length===picked.length&&!!mine.length;
   const wc=measure(live),teamName=t?'红方':'蓝方',staff=ledger?.field??measure(mine).men;
@@ -252,7 +258,7 @@ export function commandBar(g,api,flags,mission,feed){
    $('opScore13').classList.toggle('urgent13',b.tickets<=b.capacity*.25);
    setTitle(scoreButton,(canInspect?'点击查看票数与本方兵力。':'')+$('plaPhase').title)
   }else{
-   const control=r.exercise==='real'||!!chapter;
+   const control=!!chapter||r.field==='campus'&&r.mode==='control'&&r.exercise==='real';
    const score=control?[0,1].map(k=>s.zones.filter(z=>z.team===k).length):r.mode==='eliminate'?s.kills:s.score;
    mark('opScore13','b','蓝 '+Math.floor(score[0]||0)+(control?' 点':''));
    mark('opScore13','small','红 '+Math.floor(score[1]||0)+(control?' 点':''));
@@ -299,42 +305,57 @@ export function commandBar(g,api,flags,mission,feed){
    if(small.dataset.compact!==tiny)small.dataset.compact=tiny;
    setTitle(card,nameOf(r,i)+' · 在场 '+active.length+' 队，待进 '+wait+' 队，已选 '+n+' 队。'+(touch?'点选部队':'Shift 加选')+'，镜头保持原位')
   }
-  const caption=air?($('airTitle').textContent||['直升机 1','直升机 2','F-16C'][g.air]):!first?'请先选择部队':all?'全军':single?(modern?role(first.slot,r):equipment[first.k].name):
-   whole.size===1&&picked.every(u=>whole.has(u.army))?nameOf(r,first.army):'选中 '+picked.length+' 队';
-  label('selectName13',caption);
+  const groupName=all?'全军':whole.size===1&&picked.every(u=>whole.has(u.army))?nameOf(r,first.army):'';
+  const caption=air?($('airTitle').textContent||['直升机 1','直升机 2','F-16C'][g.air]):!first?'请先选择部队':
+   single?(modern?role(first.slot,r):equipment[first.k].name):groupName||'选中 '+picked.length+' 队';
+  const watch=viewTrack16(g,api);
+  const recipient=!first?'未选部队':'受令 '+(single?sign(first):groupName||picked.length+'队');
+  label('selectName13',watch?recipient:caption);
+  $('scope15').classList.toggle('following16',!!watch);
+  visible('scopeView16',!!watch);
+  label('scopeView16',watch?'镜头 '+watch.name:'');
   const unitData=!ready?'':(modern?wc.men+' 人'+(wc.vehicles?'　'+wc.vehicles+' 车':''):live.length+' 队在场');
   const assignments=new Set(picked.map(u=>s.tasks[u.i]?.zone).filter(Number.isInteger));
+  // Pausing an itinerary also stops its movement using hold. Only an
+  // actual standing order should add a group defence label.
+  const guarding=ready&&live.every(u=>u.manualOrder&&u.mode==='hold'&&!u.paused15&&
+   (!u.command16||!single&&u.command16.state==='hold'));
   const dispatch=assignments.size&&assignments.size<=2?' → '+[...assignments].sort().map(tagZone).join(' / '):
-   ready&&live.every(u=>u.manualOrder&&u.mode==='hold')?' · 驻守':'';
+   guarding?' · 驻守':'';
   const due=picked.length-live.length;
   const note=air?$('airStats').textContent:!first?'点部队卡或地图上的己方标记':(unitData+(picked.length>live.length?(ready?'　':'')+'待进 '+(picked.length-live.length)+' 队':''));
   // Use the same own-unit decision as the detailed report, never infer enemy intent.
   const routesInHand=live.filter(u=>u.orders15?.length);
   const pausedRoutes=routesInHand.filter(u=>u.paused15).length;
-  const status=!air&&single?(first.paused15?{state:'余程暂停',why:'打开令簿，点「恢复」继续行军',tone:'caution'}:
-   decision(s,first,t,g.planning)):null;
+  const status=!air&&single?decision(s,first,t,g.planning):null;
+  const source=status?orderSource16(first,t):'';
   const why=status?status.state+' · '+status.why:'';
   const orderCount=pausedRoutes===routesInHand.length?pausedRoutes+' 队暂停':routesInHand.length+' 队受令';
   const compact=routesInHand.length?orderCount+(due?' · '+due+' 待进':''):due?live.length+' 队在场 · '+due+' 待进':unitData;
-  const summary=status?(ready?status.state+' · '+unitData:status.state)+dispatch:
+  const summary=status?[source,status.state,ready?unitData:''].filter(Boolean).join(' · ')+dispatch:
    air||!first?note:compact+dispatch;
   label('selectMeta13',summary);
   setTitle($('selectName13'),first&&single&&modern?post(first,r):caption);
-  setTitle($('selectMeta13'),[why,note+(air?'':dispatch),teamName+'在场 '+staff+' 人'].filter(Boolean).join('　'));
-  const watch=!g.big&&api.watched?.(),subject=watch&&s.u[watch.i];
-  const camera=subject?.t===t&&!subject.hidden?sign(subject)+(Number.isInteger(watch.j)&&watch.j>=0?' / '+(watch.j+1)+'号':''):'';
-  const cameraTip=camera?'镜头跟随 '+camera:'';
-  setTitle($('cam13'),cameraTip?cameraTip+'。点击跟随当前选中分队。':'跟随选中分队 · F');
-  mark('cam13','span',camera&&subject.i!==first?.i?'切换跟随':'跟随');
+  setTitle($('selectMeta13'),[source&&(g.planning?source:describeOrder16(first,t)),why,note+(air?'':dispatch),teamName+'在场 '+staff+' 人'].filter(Boolean).join('　'));
+  const cameraTip=watch?'镜头跟随 '+watch.name+'　·　'+recipient+(single?'（'+caption+'）':''):'';
+  // F follows the first active squad in selection order, which can differ
+  // from the order of the seat's snapshot or include pending reinforcements.
+  const target=watch&&ready?s.u[g.selected.find(i=>{
+   const u=s.u[i];return u?.t===t&&!u.out&&!u.hidden&&!u.dead
+  })]:null;
+  setTitle($('cam13'),target?cameraTip+'。点击跟随 '+sign(target)+' · F':'跟随选中分队 · F');
+  mark('cam13','span',target&&watch.i!==target.i?'切换跟随':'跟随');
   if(popup==='scopePop15'){
    const liveText=live.length+' 队在场'+(modern?'，共 '+wc.men+' 人':'');
    label('scopeCount15','已选 '+picked.length+' 队　·　'+liveText+(due?'　·　待进 '+due+' 队':''));
+   const authority=commandSummary16(picked,t,g.planning);
+   label('scopeOrder16',authority||'按所选分队统计');
    const tally=new Map(),routes=new Map();
    for(const u of live){
-    const d=u.paused15?{state:'余程暂停'}:decision(s,u,t,g.planning);
+    const d=decision(s,u,t,g.planning);
     if(d)tally.set(d.state,(tally.get(d.state)||0)+1);
     const zone=s.tasks[u.i]?.zone,z=Number.isInteger(zone)&&s.zones[zone]?zone:-1;
-    if(u.pending||u.routeFailed||!u.path?.length)continue;
+    if(u.paused15||u.pending||u.routeFailed||!u.path?.length)continue;
     const metres=Math.ceil(routeLength(u));
     if(Number.isFinite(metres))routes.set(z,Math.min(metres,routes.get(z)??Infinity))
    }
@@ -344,7 +365,7 @@ export function commandBar(g,api,flags,mission,feed){
    const receipt=routesInHand.length?'行军令　'+routesInHand.length+' 队受令'+(pausedRoutes?' · '+pausedRoutes+' 队暂停':''):'';
    visible('scopeRoute15',!!list.length||!!receipt);
    if(list.length||receipt)label('scopeRoute15',[receipt,list.length?'最短在途余程　'+list.join('　'):''].filter(Boolean).join('\n'));
-   label('scopeCamera15',cameraTip||'查看地图或切换镜头，保留已选部队。');
+   visible('scopeCamera15',!!cameraTip);label('scopeCamera15',cameraTip);
    label('scopeRule15',reviewing?'回看中保留原令，接管后才能下令。':b?'顶部目标只定位。底栏派兵含待进梯队，入场后执行。行军令可勾选后续梯队，到场后接令。':'机动、推进和驻守只派遣在场分队。全军分线会重新分配所有分队。')
   }
   const tone=status?.tone||'';

@@ -80,6 +80,23 @@ function groupsOf(units){
  }
  return [...groups.values()]
 }
+// Estimate distance from the actual body of the platoon. Retargeting a
+// leading marker across its own column is expensive in a narrow passage.
+// The committed column has priority, without changing the number of
+// assigned squads or revealing opposing routes.
+function scoreApproach(u,z){
+ const ahead=distance(u,z);
+ if(!u.men||!u.path?.length)return ahead;
+ let x=0,y=0,n=0;
+ for(const m of u.men)if(m.hp>0){n++;x+=m.x;y+=m.z}
+ if(!n)return ahead;
+ x/=n;y/=n;
+ const dx=u.x-x,dy=u.z-y,span=Math.hypot(dx,dy);
+ if(span<8)return ahead;
+ const centre=Math.hypot(z.x-x,z.z-y);
+ const alignment=((z.x-x)*dx+(z.z-y)*dy)/(Math.max(1,centre)*span);
+ return centre+Math.min(76,span*2.4)*(1-alignment)
+}
 // Keep a platoon together. Give units near one end priority over centrally
 // placed formations that could cover either end. Waiting waves have no
 // physical position yet and keep their original balanced entry assignments.
@@ -88,7 +105,7 @@ export function distribution(s,t,units){
  if(!lanes.length)return result;
  const groups=groupsOf(units).map(group=>{
   const live=group.filter(u=>!u.dead&&!u.out),home=laneFor(group[0],s.rules)%lanes.length;
-  const mean=z=>live.reduce((n,u)=>n+distance(u,z),0)/Math.max(1,live.length);
+  const mean=z=>live.reduce((n,u)=>n+(s.battle.phase&&s.tasks?.[u.i]?.autoSector?scoreApproach(u,z):distance(u,z)),0)/Math.max(1,live.length);
   const distances=lanes.map(l=>mean(l.z));
   const foot=live.reduce((n,u)=>n+(u.k===2?weight(u):0),0);
   return {group,live,home,distances,foot,priority:Math.abs(distances[0]-(distances[1]??0))}

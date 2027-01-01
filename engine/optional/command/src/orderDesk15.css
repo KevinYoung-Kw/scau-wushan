@@ -27,13 +27,14 @@
 .tierGrid15>*,.chainPlate15>*,#summary15{min-width:0}
 .tierGrid15>div{display:grid;gap:10px;align-content:start}
 #children15{display:grid;gap:6px;max-height:52dvh;overflow:auto;overscroll-behavior:contain}
-#modal #children15 button{text-align:left;padding:10px}
+#modal #children15 button{display:block;text-align:left;padding:10px}
 #modal #children15 small{margin-top:4px}
 #summary15>strong{font-size:16px;color:#e3cf9c}
 #summary15>div{margin-top:7px}
 #summary15 span{display:inline-block;font-size:12px;padding:2px 7px;background:#0e1b18}
 #summary15 .tally15 b{color:#94d4f7}
 #summary15 .state15 span{background:transparent;color:#d5c997;border-left:2px solid #8f8457}
+#summary15 .state15 .source16{color:#b6d8ea;border-color:#789aaf;max-width:100%}
 #summary15 .state15{max-height:93px;overscroll-behavior:contain;overflow:auto}
 #legs15{display:grid;gap:4px;overflow:auto;overscroll-behavior:contain;max-height:34dvh}
 #legs15 .empty15{padding:14px 10px;border:1px dashed #61705b;color:#b0beb5;line-height:1.8;font-size:13px}

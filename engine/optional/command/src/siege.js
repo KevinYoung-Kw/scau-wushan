@@ -9,9 +9,13 @@ import {initialSeats} from './sectorSpace.js';
 import {entryPoint,frontIds,laneFor,gateHeading,sectorGate,objectiveOpen} from './breakthrough.js';
 export {frontIds} from './breakthrough.js';
 import {headcount} from './organization.js';
+import {siegeTerms} from './matchRules16.js';
 export const siege=r=>r?.operation==='siege';
 
-export const siegeConfig=(team=0,pace='quick')=>({pace,field:'campus',operation:'siege',mode:'control',size:pace==='realism'?156:60,exercise:'real',roster:'battalion',difficulty:'normal',team,entry:'siege'});
+export function siegeConfig(team=0,pace='quick'){
+ const p=siegeTerms(pace);
+ return {pace:p.pace,field:'campus',operation:'siege',mode:'control',size:p.size,exercise:'real',roster:'battalion',difficulty:'normal',team,entry:'siege'}
+}
 const alphabet='ABCDEFGHI';
 export function initSiege(s,terrain){
  if(!siege(s.rules))return;
@@ -19,12 +23,12 @@ export function initSiege(s,terrain){
  // Equal sector credits never spawn troops or raise the cap. Only new
  // campaigns take this schedule. Restored battles keep their original
  // terms, including graduated credits and legacy flat allowances.
- const realistic=r.pace==='realism',capacity=realistic?1260:420;
- const grants=realistic?[300,300,300,300]:null;
+ const realistic=r.pace==='realism',terms=siegeTerms(r.pace),capacity=terms.capacity;
+ const grants=terms.grants.slice();
  // Hold half a company back from the two middle approaches for the
  // last sector. Unused admissions carry over. The total stays unchanged.
- const defence=realistic?[510,930,1350,1770,2205]:[179,358,448,626,1074];
- s.battle={tickets:capacity,capacity,defence,...(grants?{grants}:{}),bonus:grants?grants[0]:315,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ const defence=terms.defence.slice();
+ s.battle={tickets:capacity,capacity,defence,grants,bonus:grants[0],spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
  // Count approaches on the unmodified terrain once per match. A temporary
  // work, a passing unit or a new room cannot reshuffle the whole formation.
  if(terrain?.segment)s.battle.openGround=s.zones.map(z=>openSurface(terrain,z));
@@ -58,7 +62,7 @@ export function siegeView(s,t){
  const b=s.battle;if(!b)return;
  const a=b.ops[t],now=s.time,alert=b.ops[1-t];
  const wait=s.u.filter(u=>u.t===t&&u.dead&&!u.out).sort((a,b)=>a.dead-b.dead);
- return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,...(b.grants?{grants:b.grants.slice()}:{}),spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
+ return {ledger:ledger(s,t),defence:b.defence?.slice(),tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,...(b.grants?{grants:b.grants.slice()}:{}),spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
   queued:wait.filter(u=>u.heldBack).length,waiting:wait.length,next:Math.ceil(wait.find(u=>!u.heldBack)?.dead||0),cool:Math.max(0,Math.ceil(b.intel[t]-now)),
   op:a?{zone:a.zone,id:a.id,progress:Math.floor(a.progress*10)/10,state:a.state}:null,alarm:alert?.progress>3?alert.zone:-1}
 }
@@ -215,6 +219,7 @@ export function tickRelay(s,dt,seen,log){
  }
 }
 export function battleResult(s,dt,finish,record){
+ if(!s.battle||s.win>=0)return;
  const b=s.battle,ids=frontIds(b.phase);
  // Count people, not squad eliminations. A new arrival adds to both sides
  // of this difference. Waiting and wounded survivors consume no tickets.
@@ -274,7 +279,8 @@ export function battleResult(s,dt,finish,record){
   const bank=Math.max(0,b.phase*s.rules.sectorTime-s.time);
   // The first transfer is short. The longer crossings after it may use
   // at most one extra sector of time earned on earlier objectives.
-  const cap=s.rules.pace==='realism'?240:b.phase===1?180:s.rules.sectorTime;
+  const terms=siegeTerms(s.rules.pace);
+  const cap=b.phase===1?terms.carryFirst:terms.carryLater??s.rules.sectorTime;
   b.carried=15*Math.floor(Math.min(bank,cap)/15);
   b.deadline=Math.min(s.rules.limit,s.time+s.rules.sectorTime+b.carried);
   // A captured sector brings up a finite number of fresh reserve squads,
@@ -316,19 +322,19 @@ export function battleResult(s,dt,finish,record){
  }else if(b.overtimeAt!=null||s.time>=b.deadline-1e-6){
   // Only a live contest or capture of the final flag can trigger overtime.
   // The bar alone may be stale. Occupation comes from the normal sight test.
-  const z=s.zones[ids[0]];
-  const pushing=s.rules.pace==='quick'&&ids.length===1&&!(z.closed>s.time)&&
+  const z=s.zones[ids[0]],terms=siegeTerms(s.rules.pace);
+  const pushing=s.rules.pace==='quick'&&terms.overtime>0&&ids.length===1&&!(z.closed>s.time)&&
    (z.contest||z.present&&(z.team===0||z.bar> -1+1e-6))&&
    s.u.some(u=>!u.t&&!u.dead&&!u.out&&!u.infil&&u.claimZone===z.i&&u.occupying>0);
   if(b.overtimeAt==null&&pushing){
-   b.overtimeAt=s.time;b.deadline=s.time+60;
+   b.overtimeAt=s.time;b.deadline=s.time+terms.overtime;
    s.rules.limit=Math.max(s.rules.limit,b.deadline);
-   record(s,'终点争夺加时 · 最多 60 秒，停止争夺 3 秒即结束');
+   record(s,'终点争夺加时 · 最多 '+terms.overtime+' 秒，停止争夺 '+terms.interruption+' 秒即结束');
    return
   }
   if(b.overtimeAt!=null){
    if(pushing)delete b.lostAt;else b.lostAt??=s.time;
-   if(s.time<b.deadline-1e-6&&!(s.time-b.lostAt>=3-1e-6))return;
+   if(s.time<b.deadline-1e-6&&!(s.time-b.lostAt>=terms.interruption-1e-6))return;
    return finish(s,1,'防守方守住终点 · 加时结束')
   }
   return finish(s,1,'防守方守住第 '+(b.phase+1)+' 区')

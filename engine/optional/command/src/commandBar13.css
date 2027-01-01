@@ -679,6 +679,18 @@ body.hoi-mode #hud #hoiDeck .unit13 #scope15 #selectMeta13{
 }
 body.hoi-mode #hud #hoiDeck .unit13 #scope15 #selectMeta13[data-tone=hot]{color:var(--enemy)}
 body.hoi-mode #hud #hoiDeck .unit13 #scope15 #selectMeta13[data-tone=caution]{color:var(--amber)}
+body.hoi-mode #hud #hoiDeck .unit13 #scope15.following16{container:watch16 / inline-size}
+body.hoi-mode #hud #hoiDeck .unit13 #scope15 #scopeView16{
+ flex:none;font:600 12px/1.2 "Microsoft YaHei UI",sans-serif;letter-spacing:0;color:var(--amber);white-space:nowrap
+}
+@container watch16 (max-width:245px){
+ body.hoi-mode #hud #hoiDeck .unit13 #scope15 #selectMeta13{display:none}
+ body.hoi-mode #hud #hoiDeck .unit13 #scope15 #scopeView16{font-size:11px}
+}
+@container watch16 (max-width:185px){
+ body.hoi-mode #hud #hoiDeck .unit13 #scope15.following16 #selectName13,
+ body.hoi-mode #hud #hoiDeck .unit13 #scope15.following16 #scopeView16{font-size:10px}
+}
 body.hoi-mode #hud #hoiDeck .unit13 #scope15:enabled::after{
  content:"";width:5px;height:5px;flex:none;border:solid var(--dim);border-width:1px 1px 0 0;transform:translateY(1px) rotate(-45deg);margin-right:3px
 }
@@ -687,6 +699,12 @@ body.hoi-mode #hud #hoiDeck #scopePop15 h3{margin:0 0 5px}
 body.hoi-mode #hud #hoiDeck #scopeClose15{width:26px;height:26px;margin-left:auto;background:none!important}
 body.hoi-mode #hud #hoiDeck #scopePop15 p{font-size:13px;line-height:1.55;white-space:normal;margin:6px 0;color:var(--ink)}
 body.hoi-mode #hud #hoiDeck #scopePop15 #scopeCount15{color:var(--seat);font-weight:650}
+body.hoi-mode #hud #hoiDeck #scopePop15 #scopeOrder16{font-size:12px;color:var(--lit);font-variant-numeric:tabular-nums}
+body.hoi-mode #hud #hoiDeck #scopePop15 #scopeTask15{text-wrap:pretty}
+@media(max-height:430px){
+ body.hoi-mode #hud #hoiDeck .unit13 #scopePop15{padding:6px 10px}
+ body.hoi-mode #hud #hoiDeck #scopePop15 p{font-size:12px;line-height:1.4;margin:3px 0}
+}
 body.hoi-mode #hud #hoiDeck #scopePop15 #scopeRoute15{white-space:pre-line;color:#f0d38f}
 body.hoi-mode #hud #hoiDeck #scopePop15 #scopeRule15{font-size:12px;color:var(--dim);margin:8px 0 0;padding-top:7px;border-top:1px solid var(--pla-line)}
 body.hoi-mode #hud>header #frontFlags13 button b{display:flex;flex-direction:column;justify-content:center;height:100%;min-width:20px;gap:2px}

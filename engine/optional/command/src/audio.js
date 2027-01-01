@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {assetURL} from './assets.js';
-import {environment,fieldCues,output,prepareVoice,renderVoice,rotor,stereo} from './fieldAudio.js';
+import {environment,fieldCues,output,queueVoices,renderVoice,rotor,stereo,voiceKey} from './fieldAudio.js';
 
 // Initialise the output device while the scene is loading. Opening a cold
 // device can stall the first camera gesture. Keep the graph empty and the
@@ -8,6 +8,8 @@ import {environment,fieldCues,output,prepareVoice,renderVoice,rotor,stereo} from
 export function createAudio(P,camera,land,wind){
  let ctx=null,master=null,mix=null,muted=false,disposed=false,loop=null;
  const cue=fieldCues(P,camera,land),buffers={},voices=new Set(),controller=new AbortController();
+ const jobs=new Map(),waiting=new Set();
+ let cancelWarm=null,channel=null;
  let listenerTime=-1,lastLoop=-100,quiet=false,space=null,lastOrder=-1,receipt=null;
  // Confirm successful dispatches only. A tactile switch and short radio
  // release remain distinct from combat without adding a pitched UI cue.
@@ -44,35 +46,70 @@ export function createAudio(P,camera,land,wind){
   ctx=open();
   if(ctx?.state==='running')ctx.suspend().catch(()=>{})
  }
+ // Share one small budget across all decoders. A pending event takes
+ // priority over speculative work, but only update() can start a voice.
+ function inactive(){return muted||disposed||globalThis.document?.hidden}
+ function pauseWarm(){cancelWarm?.();cancelWarm=null}
+ function closeChannel(){channel?.port1.close();channel?.port2.close();channel=null}
+ function urgent(){
+  for(const item of waiting)if(jobs.has(item.key))return item.key
+ }
+ function schedule(){
+  if(cancelWarm||inactive())return;
+  // Repeated nested timers are clamped to several milliseconds per slice.
+  // Yield between slices of a live cue without paying that delay.
+  if(urgent()&&globalThis.MessageChannel){
+   if(!channel){channel=new MessageChannel();channel.port1.onmessage=()=>warm()}
+   channel.port2.postMessage(0);cancelWarm=closeChannel;
+   return
+  }
+  closeChannel();
+  if(!jobs.size)return;
+  if(!waiting.size&&globalThis.requestIdleCallback){
+   const id=globalThis.requestIdleCallback(warm,{timeout:24});
+   cancelWarm=()=>globalThis.cancelIdleCallback?.(id)
+  }else{
+   const id=setTimeout(warm,0);
+   cancelWarm=()=>clearTimeout(id)
+  }
+ }
+ function warm(deadline){
+  cancelWarm=null;
+  if(inactive()){closeChannel();return}
+  const until=performance.now()+1.25;
+  for(let n=0;n<24&&jobs.size;n++){
+   const key=urgent()??jobs.keys().next().value;
+   if(jobs.get(key).next().done)jobs.delete(key);
+   if(performance.now()>=until||deadline&&!deadline.didTimeout&&deadline.timeRemaining()<.5)break
+  }
+  schedule()
+ }
  async function load(c,key){
   const res=await fetch(assetURL('sfx/'+key+'.ogg'),{signal:controller.signal});
-  if(!res.ok||disposed||ctx!==c)return;
+  if(!res.ok){buffers[key]=null;return}
+  if(disposed||ctx!==c)return;
   const data=await res.arrayBuffer();
   if(disposed||ctx!==c)return;
   const buffer=await c.decodeAudioData(data);
   if(disposed||ctx!==c)return;
   buffers[key]=buffer;
-  if(key==='heli')return;
-  const pending=key==='gunshot'?[key,'step','crawl']:key==='explosion'?[key,'metal','wall','dirt']:[key];
-  function warm(){
-   if(disposed||ctx!==c)return;
-   prepareVoice(c,buffer,pending.shift());
-   if(pending.length)globalThis.requestIdleCallback(warm)
-  }
-  globalThis.requestIdleCallback?.(warm)
+  queueVoices(jobs,c,buffer,key);
+  if(waiting.size&&!channel)pauseWarm();
+  schedule()
  }
  function unlock(){
-  if(muted||disposed)return;
+  if(inactive())return;
   const c=ctx??=open();
   if(!c)return;
   if(!master){
    try{
     master=output(c,c.destination);
-    for(const key of ['cannon','explosion','gunshot','heli'])load(c,key).catch(()=>{})
+    for(const key of ['cannon','explosion','gunshot','heli'])load(c,key).catch(()=>{buffers[key]=null})
    }catch{c.close().catch(()=>{});ctx=master=null;return}
    // Resume even when a just-requested suspension has not yet settled.
    c.resume().catch(()=>{})
-  }else if(c.state==='suspended'||c.state==='interrupted')c.resume().catch(()=>{})
+  }else if(c.state==='suspended'||c.state==='interrupted')c.resume().catch(()=>{});
+  schedule()
  }
  function setMuted(v){
   muted=!!v;
@@ -105,6 +142,8 @@ export function createAudio(P,camera,land,wind){
  // Fade the entire old mix, including in-flight reflections, independently
  // from a fresh scene. Scheduled voices and inaudible loops are stopped too.
  function silence(){
+  waiting.clear();
+  if(inactive())pauseWarm();
   if(receipt){receipt.stop(ctx.currentTime);receipt=null}
   if(space){space.stop(ctx.currentTime);space=null}
   if(mix){
@@ -120,15 +159,27 @@ export function createAudio(P,camera,land,wind){
   silence();cue.reset();listenerTime=-1;quiet=false
  }
  globalThis.document?.addEventListener?.('visibilitychange',()=>{
-  if(globalThis.document.hidden)silence()
+  if(globalThis.document.hidden)silence();else schedule()
  },{signal:controller.signal});
+ function play(a,at,time){
+  const b=buffers[a.name];
+  if(b===null)return true;
+  if(!b||jobs.size&&jobs.has(voiceKey(a)))return false;
+  // Decode and preparation can overlap the distance-dependent delay.
+  const v=renderVoice(ctx,mix,b,a,Math.max(at,time-a.delay));
+  if(v){voices.add(v);v.onended=()=>voices.delete(v)}
+  return true
+ }
  function update(g,rig){
   const s=g.s;
   if(!master||!ctx||disposed||muted)return;
-  if(!s||g.paused||s.win>=0||globalThis.document?.hidden||ctx.state!=='running'){
+  if(!s||g.paused||s.win>=0||globalThis.document?.hidden){
    if(!quiet)silence();
    return
   }
+  // The first gesture can return before resume() settles. It has no old
+  // scene to silence, so leave the first running frame eligible for cues.
+  if(ctx.state!=='running'){if(mix)silence();return}
   const time=ctx.currentTime,map=!!g.big;
   const point=map?{x:g.mx,z:g.mz0}:rig;
   if(listenerTime>=0&&(s.time<listenerTime||s.time-listenerTime>1.1)){
@@ -138,10 +189,18 @@ export function createAudio(P,camera,land,wind){
   if(!mix){mix=ctx.createGain();mix.connect(master)}
   const events=cue.draw(s,point,map);
   // Do not replay a catch-up burst immediately after unmuting or resuming.
-  if(!quiet)for(const a of events){
-   if(voices.size>=26)break;
-   const v=renderVoice(ctx,mix,buffers[a.name],a,time);
-   if(v){voices.add(v);v.onended=()=>voices.delete(v)}
+  if(!quiet){
+   for(const item of waiting){
+    if(time-item.at>1.1||play(item.a,item.at,time))waiting.delete(item)
+   }
+   for(const a of events){
+    if(voices.size+waiting.size>=26)break;
+    if(!play(a,time,time)){
+     if(!waiting.size)pauseWarm();
+     waiting.add({a,at:time,key:voiceKey(a)})
+    }
+   }
+   if(waiting.size)schedule()
   }
   quiet=false;
   if(map&&(loop||space)||time-lastLoop>=.075){
@@ -156,7 +215,8 @@ export function createAudio(P,camera,land,wind){
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;controller.abort();reset();
+  disposed=true;controller.abort();reset();jobs.clear();
+  for(const key in buffers)delete buffers[key];
   ctx?.close().catch(()=>{});
   ctx=null;master=null
  }

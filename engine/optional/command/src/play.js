@@ -38,6 +38,7 @@ import {journal} from './journal.js';
 import {roomsEnabled,touchHints} from './dom.js';
 import {suspendSeat,savedSeat,forgetSeat} from './seat.js';
 import {roomClient} from './protocol.js'
+import {roomSetup16,matchGuide16,clearChapterView16,chapterWeather16} from './roomSetup16.js';
 import {installInfantry} from './infantry.js'
 import {monitor} from './perf.js'
 import {stanceName} from './operations.js'
@@ -50,6 +51,7 @@ import {createAudio} from './audio.js'
 import {createHOI} from './hoi.js'
 
 import {menu,report,headquarters} from './commanders.js'
+import {followTarget16} from './followTarget16.js'
 export function play({view,bytes,nav,paths,config,horizon,session=null}){
  let P=physics(bytes,paths);
  if(nav)try{installInfantry(P,nav)}catch(err){nav=null;console.warn('步兵图不可用，已切换栅格导航',err)}
@@ -161,6 +163,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   const t=poseTime(blend?previous.time:state.time,state.time,now,arrival,g.rate);
   if(t<1)g.s=sampleView(previous,state,t);
   observer.step(dt);
+  followSubject();
   const mapMoving=mapZoom.tick(dt);g.wholeMap=mapZoom.whole;
   if(!g.big||now>=next3D){f.draw(g,dt);next3D=now+850}
   g.commandView=g.air<0&&!g.big&&innerWidth>1180&&r.d>=105&&r.follow<0;
@@ -175,6 +178,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  };
  let held={},last=0,acc=0,handle,saved,socket,dialog='';
  const realtime=foregroundTime();
+ const followSubject=followTarget16(g,f,(...args)=>toast(...args));
  const toast=(m,ms=2200)=>{$('toast').hidden=false;$('toast').textContent=m;clearTimeout(handle);handle=setTimeout(()=>$('toast').hidden=true,ms)};
  const echo=instantReview(g,f,{toast,audio,mayOpen:()=>!dialog&&!g.overview&&!g.editing&&!g.showcase&&!g.drag&&!g.tutorial&&g.s.win<0,
   restore:()=>{audio.reset();last=performance.now();next3D=nextRadar=0;held={};previous=null;acc=0;realtime.reset()}
@@ -627,7 +631,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   const cleanCfg={...cfg,doctrine:cfg.doctrine||g.doctrine||'balanced',exercise:cfg.exercise||g.exercise||'standard'};
   live=B.init(cleanCfg);
   if(cleanCfg.entry==='campaign13'&&watchFor(live.rules.chapter))g.weather=watchFor(live.rules.chapter).name;
-  else if(Number.isInteger(live.rules.chapter))g.weather=['afterrain','rain','dawn'][live.rules.chapter]||'clear';
+  else if(Number.isInteger(live.rules.chapter))g.weather=chapterWeather16(live.rules.chapter)||'clear';
   else if(byWatch(g.weather)||['afterrain','rain','dawn'].includes(g.weather))g.weather='clear';
   g.storyWatch15=cleanCfg.entry==='campaign13'?live.rules.chapter:null;
   replayRec=makeRecord(cleanCfg);track=reviewTrack(live);lastCut=0;
@@ -692,10 +696,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(cfg.entry==='lab')lab();
   if(cfg.entry==='breach')demoBreak();
   if(cfg.entry==='tutorial')lesson.start();
-  if(['room','join','host'].includes(cfg.entry))rooms();
-  const ticket=roomsEnabled()&&savedSeat();
-  if(cfg.entry==='host'&&!ticket)connect({type:'create',config:g.s.rules});
-  if(cfg.entry==='join'&&ticket?.code!==url.get('join')&&/^\d{6}$/.test(url.get('join')))connect({type:'join',code:url.get('join')})
+  if(roomsEnabled()&&['room','join','host'].includes(cfg.entry)){
+   rooms();
+   const ticket=savedSeat(),code=url.get('join');
+   if(cfg.entry==='host'&&!ticket)connect(roomSetup16(g.s.rules).request);
+   if(cfg.entry==='join'&&ticket?.code!==code&&/^\d{6}$/.test(code))connect({type:'join',code})
+  }
  }
  async function setup(){
   if(g.room)return rooms();
@@ -880,13 +886,25 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   const r=g.s.rules,touch=touchHints();
   const controls='点底部部队卡，或从「部队详情」选中分队。点「机动」或「推进」再点终点。多队可在地图拖出阵线。点「取消」退出选点。';
   const camera='点「地图」或「实景」切换视角，点「跟随」查看所选分队。实景单指拖动旋转，双指缩放。';
-  const real=r.field==='campus'&&r.mode==='control'&&r.exercise==='real';
-  const story=chapters[r.chapter];const mission=g.s.battle?'突破战沿西向东推进。每点夺取后稳固 '+r.holdTime+' 秒，争夺暂停，失守清零。每段全数稳固，增援入口前移。最后夺取 I 启林南操场。红方拖满单段时限即胜。':story?story.goal+'。'+story.tip:real?'无补员。稳控 7 处据点连续 20 秒，或开局 15 秒后令对方在场兵力不足 35% 即胜。争夺中、暂停中的据点不计。到时按有效控点数和在场比例裁决。':{control:g.s.zones.length+' 处据点各每秒积 1 分，有争夺时暂停计分，先得 '+r.target+' 分获胜。',rotate:'只有高亮的据点计分，每 '+r.rotation+' 秒轮换一次，先得 '+r.target+' 分获胜。',eliminate:'无补员。令对方分队全部退出或到时击退数领先即胜。'}[r.mode];
+  const {mission,order,support}=matchGuide16(g.s,touch);
   if(g.s.battle){
-   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>'+(touch?controls+'点底栏的目标按钮，派所选部队夺取或驻防。顶部目标只定位。</p><p>'+camera+'单机点顶部开战或暂停。':'点营卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>空格开始或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。')+'联机时双方确认部署后开战。</p></div><p>点「轰炸」后点地图或实景地面，无需先选飞机。点「工事」选类型，'+(touch?'点「转向」调整朝向，再点空地放置。':'R 旋转，左键放置。')+'在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>'+(touch?'点顶部区域名切换全校与前线。单机点「回看」看最近 16 秒，左上角打开菜单。':'O 看推进全图。单机按 F7 看最近 16 秒，F6 管理令簿，F8 回看时间线，F10 打开系统。')+'每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
+   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>'+(touch?controls+'点底栏的目标按钮，派所选部队夺取或驻防。顶部目标只定位。</p><p>'+camera+'单机点顶部开战或暂停。':'点部队卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>单机按空格开战或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。')+(roomsEnabled()?'联机时双方确认部署后开战。':'')+'</p></div><p>点「轰炸」后点地图或实景地面，无需先选飞机。点「工事」选类型，'+(touch?'点「转向」调整朝向，再点空地放置。':'R 旋转，左键放置。')+'在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>'+(touch?'点顶部区域名切换全校与前线。单机点「回看」看最近 16 秒，左上角打开菜单。':'O 看推进全图。单机按 F7 看最近 16 秒，F6 管理令簿，F8 回看时间线，F10 打开系统。')+'每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
    $('back').onclick=close;return
   }
-  modal('help','<h2>五山兵棋　/　总指挥手册</h2><p>'+mission+' 每局最多 '+r.limit/60+' 分钟。'+(real?'积分只供复盘。':'积分相同时依次比较击退数和在场分队数。')+(r.stock&&!g.s.battle?'本方有 '+r.stock+' 次补员，分队退出后 17 秒返回。':'')+'</p><p>'+(touch?controls+'战前可单选在场分队，点「更多 → 布阵」，再点己方部署区调整位置。单机点开战或暂停':'F7 回看最近的交战，F6 管理令簿，F8 打开时间线，Shift+J 战地导演，F10 打开系统菜单。按 M 切换指挥图。Z、X、C 选营或连，J 前线镜头，1–4 选班或车组，A 全军。Shift 加选或框选。开演前单选分队按 B，点己方部署区调整出发位置。空格开始或暂停')+'，联机需双方准备。</p><p>全校争夺'+(touch?'点「更多 → 全军分线」':'按 U ')+'下令全军分线推进。选连后点某线「增援」将接替该线任务，单独下令可退出。每条线从己方起点每多连一处无争夺据点，额外 +0.5 分/秒。</p><p>全校争夺每 100 秒有一次限时加分，最后 30 秒控制目标每秒额外 +2。'+(touch?'在「战线」中派所选部队临时增援。':'按 O 派所选部队临时增援，再按 O 撤回。')+'已签发计划的分队自动跳过。每轮有一次保障机会，可为最多 4 支待补分队缩短 10 秒，或让等待最久的飞机提前 20 秒整备。不增加补员次数，未用机会不累计。'+(touch?'点「战报」选一条上报定位分队，点「更多 → 阶段计划」编排两阶段计划。':'Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报即可定位到己方分队。按 L 编排两阶段计划。')+'触发条件可选指定时刻、我方占点或手动下令。侦察分队遇敌会停车并上报，固守就近警戒。补员继承任务。预备队原地待命，'+(touch?'点「更多 → 选预备队」统一指派。多队划线时，青点表示可用位置，橙点表示受阻。':'按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。')+'临时调动会替换持续任务。</p><p>'+(touch?camera+'只能点选可见对手。点「破障」再点外墙，':'在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，')+'装甲和支援车可造成局部破损。</p><p>'+(touch?'全校模式点「轰炸」再点地图或实景地面。点「火力」选择飞机，指定巡查区或返航。选中支援车后可在「火力」中切换专职防空或查看防空范围。':'全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。')+'专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。</p><p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
+  const intro=touch?controls+'战前可单选在场分队，点「更多 → 布阵」，再点己方部署区调整位置。':
+   '按 M 切换指挥图，Z、X、C 选营或连，J 进入前线镜头，1–4 选班或车组，A 全选。Shift 加选或框选。开演前单选分队按 B，在己方部署区调整位置。';
+  const ready=g.room?'双方确认部署后开战。':touch?'点开战或暂停。':'空格开始或暂停。F7 回看最近交战，F6 管理令簿，F8 时间线，Shift+J 战地导演，F10 系统菜单。';
+  const planner=(touch?'点「战报」选一条上报定位分队，点「更多 → 阶段计划」编排两阶段计划。':
+   'Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报定位分队。按 L 编排两阶段计划。')+
+   (r.mode==='eliminate'?'按指定时刻或手动切换阶段。':'触发条件可选指定时刻、我方占点或手动下令。')+
+   '侦察分队遇敌会停车并上报，固守就近警戒。'+(r.stock?'补员继承任务。':'')+'预备队原地待命，'+
+   (touch?'点「更多 → 选预备队」统一指派。多队划线时，青点表示可用位置，橙点表示受阻。':
+    '按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。')+'临时调动会替换持续任务。';
+  const view=(touch?camera+'只能点选可见对手。点「破障」再点外墙，':
+   '在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，')+'装甲和支援车可造成局部破损。';
+  const air=r.field==='campus'?(touch?'全校模式点「轰炸」再点地图或实景地面。点「火力」选择飞机，指定巡查区或返航。选中支援车后可在「火力」中切换专职防空或查看防空范围。':'全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。')+'专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。':'';
+  const paragraphs=[mission,intro+ready,order,support,planner,view,air].filter(Boolean).map(line=>'<p>'+line+'</p>').join('');
+  modal('help','<h2>五山兵棋　/　总指挥手册</h2>'+paragraphs+'<p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
   $('back').onclick=close;if($('again'))$('again').onclick=()=>reset();
  }
  let retry,until=0;
@@ -918,7 +936,9 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    }
    until=0;
    const init=!g.room,was=g.room?.phase,newRound=g.s.win>=0&&m.s.win<0||was!=='waiting'&&m.phase==='waiting';
-   const {s,...meta}=m;if(init)channel.stop();publish(s,m.team,init||newRound);
+   const {s,...meta}=m;
+   if(init){channel.stop();clearChapterView16(g)}
+   publish(s,m.team,init||newRound);
    Object.assign(g,{room:meta,team:m.team,exercise:s.rules.exercise,doctrine:s.doctrines?.[m.team]||'balanced',rate:1,planning:m.phase==='planning',paused:m.phase!=='running',auto:false});
    if(init||newRound){forgetSeat();formationStart(g.s.traces15);if(s.battle){g.big=true;centerLine(s)}}
    if(m.phase==='waiting'&&(init||newRound))rooms();
@@ -941,12 +961,13 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  }
  function rooms(){
   if(g.room){
-   modal('room','<h2>'+({running:'双方在线',waiting:'等待红方加入',planning:'双方部署中',paused:'等待恢复连接',finished:'军演结束'})[g.room.phase]+'</h2><p>房间号</p><h1>'+g.room.code+'</h1><p>另一位玩家打开同一服务地址，点「联机对战」输入房间号。双方都确认部署后开始。</p><button class="primary" id="back">返回战场</button><button id="leave">退出房间</button>');
+   modal('room','<h2>'+({running:'双方在线',waiting:'等待红方加入',planning:'双方部署中',paused:'等待恢复连接',finished:'军演结束'})[g.room.phase]+'</h2><p>房间号</p><h1>'+g.room.code+'</h1><p>'+roomSetup16(g.s.rules).summary+'</p><p>另一位玩家打开同一服务地址，点「局域网对抗」输入房间号。双方都确认部署后开战。</p><button class="primary" id="back">返回战场</button><button id="leave">退出房间</button>');
    $('back').onclick=close;$('leave').onclick=()=>leave();return
   }
   const ticket=savedSeat();
   const offer=ticket?'<button id="resumeMatch" class="primary">恢复 '+(ticket.team?'红':'蓝')+'方席位　'+ticket.code+'</button>':'';
-  modal('room','<h2>双人演习</h2>'+offer+'<p>房主指挥蓝方，加入者指挥红方。每方 '+g.s.rules.armies+' 个营，'+g.s.rules.size+' 支分队 · '+(g.s.rules.stock?'连续补员':'无复活')+'。进入房间将结束当前单人对局。</p><button id="new" class="primary">创建房间</button><button id="back">取消</button><p><input maxlength="6" inputmode="numeric" autocomplete="off" aria-label="六位房间号" id="code" placeholder="六位房间号"><button id="join">加入红方</button></p><p class="error" id="error"></p>');
+  const proposal=roomSetup16(g.s.rules);
+  modal('room','<h2>双人演习</h2>'+offer+'<p>房主指挥蓝方，加入者指挥红方。</p><p>创建新房将采用以下设定。'+proposal.summary+'</p><p>加入已有房间时沿用房主设定。进入房间将结束当前单人对局。</p><button id="new" class="primary">创建房间</button><button id="back">取消</button><p><input maxlength="6" inputmode="numeric" autocomplete="off" aria-label="六位房间号" id="code" placeholder="六位房间号"><button id="join">加入红方</button></p><p class="error" id="error"></p>');
   $('back').onclick=()=>{if(socket&&!g.room){const s=socket;socket=null;s.close()}close()};
   if(ticket)$('resumeMatch').onclick=()=>{
    const resume=savedSeat();
@@ -954,14 +975,14 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    connect({type:'resume',code:resume.code,token:resume.token})
   };
   $('code').onkeydown=e=>{if(e.key==='Enter'){$('join').click();e.preventDefault()}};
-  $('new').onclick=()=>connect({type:'create',config:g.s.rules});$('join').onclick=()=>{
+  $('new').onclick=()=>connect(proposal.request);$('join').onclick=()=>{
    let code=$('code').value.trim();if(/^\d{6}$/.test(code))connect({type:'join',code});else $('error').textContent='请输入六位房间号'
   }
  }
  function exportReplay(){
   const blob=new Blob([JSON.stringify(replayRec)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='wushan-r15-'+Math.round(g.s.time)+'s.wsreplay.json';a.click();
+  a.download='wushan-r16-'+Math.round(g.s.time)+'s.wsreplay.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   toast('已导出本局指令录像（.wsreplay.json）',2000);
  }
@@ -1182,7 +1203,11 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    else if(k==='escape'&&dialog!=='end')$('back')?.click();
    return
   }
-  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // In battle Space controls time, including on a focused command button.
+  // Cancel native activation on repeats too, before the keyup can click it.
+  if(k===' ')e.preventDefault();
+  if(e.repeat)return;
   if(k==='j'&&e.shiftKey){e.preventDefault();return observer.active?observer.exit():g.startShot15('auto')}
   if(observer.active&&!['tab',' ','s','shift','control','alt','meta'].includes(k)){
    observer.exit(k==='escape');if(k==='escape')return
@@ -1192,7 +1217,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(k==='escape'&&hoi.closeBar?.(true))return;
   if(k==='escape'&&g.drag){g.drag=null;return}
   if(k==='escape'&&g.mode)return cancelSupport();
-  if((k==='enter'||k===' ')&&e.target?.closest?.('#hoiDeck button:focus-visible, #hud > header button:focus-visible')&&g.keyboardUI){
+  if(k==='enter'&&e.target?.closest?.('#hoiDeck button:focus-visible, #hud > header button:focus-visible')&&g.keyboardUI){
    e.preventDefault();e.target.click();return
   }
    if(k==='tab'&&e.shiftKey){g.keyboardUI=true;return}
@@ -1203,8 +1228,13 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(k==='escape'&&reports.opened)return reports.close();
   if(k==='escape'&&g.tutorial)return lesson.end();
   if(hoi.keydown?.(k)){e.preventDefault();return}
+  if(k==='escape'&&g.keyboardUI){
+   g.keyboardUI=false;
+   (e.composedPath?.()[0]||e.target)?.closest?.('#hoiDeck button, #hud > header button')?.blur();
+   e.preventDefault();return
+  }
   if(g.cinema&&'qegthrma'.includes(k))return;
-  if(k===' '||k.startsWith('arrow'))e.preventDefault();
+  if(k.startsWith('arrow'))e.preventDefault();
   held[k]=true;
   if(k==='escape'){
    if(g.air>=0)return ground(false);

@@ -152,7 +152,10 @@ export function launch(host,files,styles){
   }
   if(origin?.matches?.('select,input,textarea')&&!['Escape','Tab'].includes(e.key))return false;
   if(!start&&origin?.closest?.('#prep'))return false;
-  if(origin?.matches?.('button:focus-visible')&&['Enter',' '].includes(e.key))return false;
+  if(origin?.matches?.('button:focus-visible')){
+   if(e.key==='Enter')return false;
+   if(e.key===' '&&(!start||!origin.closest('#hoiDeck,#hud > header,#director,#log13')))return false
+  }
   if(start)start.key(e);
   return true
  }

@@ -1,5 +1,8 @@
 import {terrainView} from './matchTerrain.js';
 import {packFoot} from './members.js';
+import {orderView16} from './orderAuthority16.js';
+import {routeStatus} from './routeTransaction.js';
+import {packIntent16} from './actorIntent16.js';
 import {siegeView} from './siege.js';
 import {dent,visibleSites} from './earthworks.js';
 import {commandView} from './fieldworks.js';
@@ -43,6 +46,11 @@ export function perspective(s,team){
    if(a.men&&!dead)row.foot=packFoot(a,s.time,own)
   }
   if(!own)return row;
+  if(!dead&&!out){
+   const route=routeStatus(a,s.time);
+   if(route)row.route16=route;
+   if(a.men)row.intent16=packIntent16(a,s.time)
+  }
   if(a.occupying){row.occupying=a.occupying;row.claimZone=a.claimZone}
   if(a.manualOrder)row.manualOrder=true;
   if(!dead&&(a.march15||a.paused15)){
@@ -65,6 +73,8 @@ export function perspective(s,team){
   if(!dead&&a.path.length&&(a.men&&mode==='push'||k!==2&&a.waitLine>s.time))
    row.paceHold=a.brakeUntil>s.time?'contact':a.waitLine>s.time?'queue':a.reroutedAt+6>s.time?'bypass':'';
   if(a.routeFailed&&(a.retryOrder||s.tasks[i]?.kind==='zone'&&(s.tasks[i].retries||0)<3))row.replanning=true;
+  const command=orderView16(s,a,row);
+  if(command)row.command16=command;
   return row
  });
  const mine=i=>s.u[i]?.t===team;

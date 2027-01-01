@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
-import {escapeLanes,mergeAhead,sideLane} from './footTraffic.js';
+import {escapeLanes,mergeAhead,sideLane,tailAhead} from './footTraffic.js';
 import {available,delegated} from './sectorCommand.js';
+import {reviseRoute} from './routeTransaction.js';
+import {reserveCorridor,passagePace,followFile} from './footCorridor.js';
 // Moving queues are local to the match. Look at the next part of the
 // current order only. A second order can send the squad back the other way.
 const sq=(x,z)=>x*x+z*z;
@@ -161,7 +163,8 @@ function speedLimit(P,s,u,a,records,drain){
 // Leave the mouth of the passage open for the first column to exit.
 // At most one checked pull-off per order. Never delete a queued waypoint.
 function shoulder(P,s,u,a,records){
- if(a.shoulder||a.bayAt>s.time||a.link.entry>36||u.engage>=0||u.pending||u.mode!=='push')return;
+ if(a.shoulder||a.bayAt>s.time||a.link.entry>36||!available(s,u)||u.mode!=='push'||
+    u.march15||u.paused15||u.serial15)return;
  a.bayAt=s.time+2;
  const {x,z,fx,fz}=a.link.gate;
  const lateral=(u.x-x)*fz-(u.z-z)*fx;
@@ -173,12 +176,13 @@ function shoulder(P,s,u,a,records){
   const p=[u.x+d*fz-4*fx,u.z-d*fx-4*fz];
   if(!P.segment(u.x,u.z,...p,.4)||!P.segment(...p,u.x,u.z,.4))continue;
   if(s.u.some(v=>{
-   if(!v||v===u||v.t!==u.t||v.dead||v.out)return false;
+   if(!v||v===u||v.t!==u.t||v.dead||v.out||v.hidden)return false;
    const bay=records.get(v)?.shoulder;
    return sq(v.x-p[0],v.z-p[1])<11**2||bay&&bay===v.path?.[0]&&sq(bay[0]-p[0],bay[1]-p[1])<13**2
   }))continue;
-  if(!P.segment(...p,...u.path[0],.4))u.path.unshift([u.x,u.z]);
-  u.path.unshift(p);a.shoulder=p;a.cap=Infinity;
+  const path=P.segment(...p,...u.path[0],.4)?[p]:[p,[u.x,u.z]];
+  if(!reviseRoute(u,s.time,0,path,'foot-shoulder'))return;
+  a.shoulder=p;a.cap=Infinity;
   return
  }
 }
@@ -191,7 +195,7 @@ export function footFlow(P,nav){
   for(const u of s.u){
    if(!u?.men)continue;
    if(u.dead||u.out||u.hidden||u.infil||u.jobSite){
-    u.flowing=false;records.delete(u);continue
+    u.counter16=u.corridor16=u.flowing=false;records.delete(u);continue
    }
    const old=records.get(u);
    const task=s.tasks?.[u.i]?.autoSector&&delegated(s,u)?s.tasks[u.i]:null;
@@ -200,14 +204,16 @@ export function footFlow(P,nav){
    const retry=task&&old?.task===task&&old.zone===task.zone&&old.assigned===task.since&&
     old.until+2>s.time&&u.engage<0&&!(u.contact>=0||u.brakeUntil>s.time);
    if(!u.path.length){
-    u.flowing=false;
+    u.counter16=u.corridor16=u.flowing=false;
     if(!retry||!(u.pending||task.retries))records.delete(u);
     else old.retrying=true;
     continue
    }
    const end=nav.active(u)?.end||u.path.at(-1);
-   if(old&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch)continue;
+   if(old&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch&&
+      (!old.slot&&!old.tail&&!old.following||task===old.task&&available(s,u)&&u.mode==='push'))continue;
    const samples=preview(u,end),link=neck(P,samples);
+   u.counter16=u.corridor16=false;
    const same=old?.end===end,bay=same&&old.shoulder;
    const side=same&&old.side;
    u.flowing=!!link||bay===u.path[0];
@@ -235,16 +241,37 @@ export function footFlow(P,nav){
      u.passUntil=Math.max(u.passUntil||0,s.time+1.5)
    }
    records.set(u,a);
-   if((link||a.merge)&&bay!==u.path[0])refresh.push(u)
+   if(bay!==u.path[0])a.tail=tailAhead(P,s,u,a);
+   if((link||a.merge||a.tail||u.inFile)&&bay!==u.path[0])refresh.push(u)
   }
   // Publish all approaches before assigning priority. Reversing the order
   // in which the roster is scanned must not reverse the right of way.
   for(const u of refresh){
    const a=records.get(u);
-   if(a.link)a.cap=speedLimit(P,s,u,a,records,drain)
+   if(a.link){
+    a.cap=speedLimit(P,s,u,a,records,drain);
+    a.slot=reserveCorridor(P,s,u,a,records);
+    u.corridor16=!!a.slot;
+    u.counter16=a.slot?.opposing>=2&&a.slot.opposing*2>a.slot.peers
+   }
   }
   for(const u of refresh){
    const a=records.get(u);
+   if(a.slot||a.tail){
+    // Peers on the other feeder can be facing this file immediately
+    // before the turn. They share this exit, so clear it in order.
+    if(a.slot)a.cap=passagePace(s,u,a);
+    if(a.tail){
+     const approach=Math.max(0,(a.tail.site.d-20)*.11);
+     a.cap=Math.max(s.time-a.last.at>=8?.52:0,Math.min(approach,a.cap));
+     u.flowing=u.corridor16=true
+    }
+    if(a.cap<.05){
+     u.waitLine=Math.max(u.waitLine||0,a.until);
+     u.lineAt=Math.max(u.lineAt||0,a.until)
+    }
+    continue
+   }
    if(a.merge){
     // Three files can fill an open junction without a narrow gate. Stage
     // the incoming file before its front rank reaches the others. Keep
@@ -297,6 +324,7 @@ export function footFlow(P,nav){
     }
    }
   }
+  for(const u of refresh)followFile(s,u,records.get(u));
   drain.clear();refresh.length=0
  }
  function pace(u,speed){

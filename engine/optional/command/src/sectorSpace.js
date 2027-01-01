@@ -206,9 +206,10 @@ export function destination(P,s,u,a,z,r){
   const room=entry||!P.segment?6:postRoom(P,x,y);
   const direct=nearby&&P.segment(u.x,u.z,x,y,.4);
   if(j>=36&&(!direct||room<6||gap<13**2))continue;
-  const cost=score-Math.max(0,6-room)*5-(nearby&&!direct?30:0)-(traffic?traffic(x,y):0);
+  const busy=reserve&&a.autoSector&&delegated(s,u)&&P.segment&&approachLoad(P,s,u,x,y,true);
+  const cost=score-Math.max(0,6-room)*5-(nearby&&!direct?30:0)-(traffic?traffic(x,y):0)-(busy?36:0);
   if(cost>best){best=cost;result=[x,y]}
-  if(edge&&gap>23**2&&room>=6&&!nearby)break
+  if(edge&&gap>23**2&&room>=6&&!nearby&&!busy)break
  }
  return result
 }
@@ -322,20 +323,21 @@ function refreshPost(P,s,t,z,rows,cancel){
 
 // Do not park a reserve on the shared approach to a busy passage.
 // Read only this side's current orders. A stopped file still owns a path.
-function approachLoad(P,s,u,x,z){
- let files=0,near=0;
+function approachLoad(P,s,u,x,z,settled=false){
+ let files=0,near=0,channel=false;
  for(const v of s.u){
-  if(v===u||v.t!==u.t||v.dead||v.out||!v.men||v.infil||v.jobSite||!v.path?.length||
-     (v.x-x)**2+(v.z-z)**2>46**2)continue;
+  if(v===u||v.t!==u.t||v.dead||v.out||v.hidden||!v.men||v.infil||v.jobSite||!v.path?.length||
+     v.march15||v.paused15||
+     (v.x-x)**2+(v.z-z)**2>(settled?68:46)**2)continue;
   const end=v.path.at(-1);
   if((end[0]-x)**2+(end[1]-z)**2<16**2)continue;
-  let X=v.x,Z=v.z,left=36;
+  let X=v.x,Z=v.z,left=settled?56:36;
   for(const [a,b] of v.path){
    const dx=a-X,dz=b-Z,L=Math.hypot(dx,dz)||.001;
    const t=Math.max(0,Math.min(1,left/L,((x-X)*dx+(z-Z)*dz)/(L*L)));
    const px=X+t*dx,pz=Z+t*dz;
    if((x-px)**2+(z-pz)**2<11**2&&P.segment(x,z,px,pz,.32)){
-    files++;
+    files++;channel||=v.corridor16||v.inFile||v.flowing;
     for(const m of v.men)if(m.hp&&(x-m.x)**2+(z-m.z)**2<16**2)near++;
     break
    }
@@ -343,35 +345,49 @@ function approachLoad(P,s,u,x,z){
    X=a;Z=b
   }
  }
- return files>=2&&near>=8
+ return files>=2&&(near>=8||settled&&channel)
 }
 function clearReserve(P,s,z,q){
  const {u,a}=q,post=a.post;
+ const settled=!u.path.length&&u.mode==='hold';
+ const opposite=u.counter16&&u.path.length&&u.mode==='push';
  if(q.inside||q.d>300||!post||post.zone!==z.i||!a.autoSector||!u.men?.length||
+    u.hidden||u.serial15||u.march15||u.paused15||
     s.time-(a.since??s.time)<45||
     u.men.some(m=>m.hp&&(m.aiming||m.cover||m.avoid||m.threat||m.work))||
-    !u.path.length||u.mode!=='push'||u.inFile||distance(u,post)>42||!approachLoad(P,s,u,post.x,post.z))return;
+    !opposite&&(!settled&&(!u.path.length||u.mode!=='push'||u.inFile)||distance(u,post)>42||
+     !approachLoad(P,s,u,post.x,post.z,settled)))return;
  const [l,t,h,b]=limits(u.t,s.battle.phase);
  const taken=[];
- for(const v of s.u)if(v!==u&&v.t===u.t&&!v.dead&&!v.out){
+ for(const v of s.u)if(v!==u&&v.t===u.t&&!v.dead&&!v.out&&!v.hidden){
   const old=s.tasks[v.i]?.post;
   const pt=old?[old.x,old.z]:v.path?.at(-1)||[v.x,v.z];
   taken.push(pt,[v.x,v.z])
  }
  let high=-Infinity,result;
- for(const radius of [17,25,33])for(let j=0;j<12;j++){
-  const x=Math.round(u.x+radius*Math.cos(j*Math.PI/6)),y=Math.round(u.z+radius*Math.sin(j*Math.PI/6));
+ const sectors=settled||opposite?24:12;
+ const bends=[];
+ if(settled||opposite)for(let k=0;k<16;k++){
+  const a=k*Math.PI/8,x=u.x+12*Math.cos(a),y=u.z+12*Math.sin(a);
+  if(P.segment(u.x,u.z,x,y,.4))bends.push([x,y])
+ }
+ for(const radius of settled||opposite?[17,25,33,41,49]:[17,25,33])for(let j=0;j<sectors;j++){
+  const angle=2*j*Math.PI/sectors;
+  const x=Math.round(u.x+radius*Math.cos(angle)),y=Math.round(u.z+radius*Math.sin(angle));
+  if(opposite&&(x-u.x)*Math.sin(u.yaw)+(y-u.z)*Math.cos(u.yaw)>radius*.45)continue;
   if(x<l||x>h||y<t||y>b||(x-z.x)*(u.x-z.x)<=0||
      (x-z.x)**2+(y-z.z)**2<(s.rules.radius+12)**2||
      Math.hypot(x-z.x,y-z.z)>q.d+32||(x-post.x)**2+(y-post.z)**2<15**2||
-     !P.clear(x,y,.4)||!P.segment(u.x,u.z,x,y,.4))continue;
+     !P.clear(x,y,.4))continue;
   let gap=25**2;
   for(const [X,Y] of taken)gap=Math.min(gap,(x-X)**2+(y-Y)**2);
-  if(gap<14**2)continue;
+  if(gap<14**2||P.connected&&!P.connected(u.x,u.z,x,y,.4))continue;
   const room=postRoom(P,x,y);
   if(room<6)continue;
-  const score=Math.sqrt(gap)+room-.22*radius;
-  if(score>high&&!approachLoad(P,s,u,x,y)){result=[x,y];high=score}
+  const direct=P.segment(u.x,u.z,x,y,.4);
+  if(!direct&&!bends.some(([bx,by])=>Math.hypot(x-bx,y-by)<radius&&P.segment(bx,by,x,y,.4)))continue;
+  const score=Math.sqrt(gap)+room-.22*radius-(direct?0:3);
+  if(score>high&&!approachLoad(P,s,u,x,y,true)){result=[x,y];high=score}
  }
  return result
 }
@@ -447,7 +463,7 @@ function rotateRow(s,t,z,units,cancel,P){
   // Swapping neighboring files while both are taking a distant approach
   // can send them back through a junction. Allow a second progress
   // window, unless relief is urgent or the route has failed.
-  const queued=q.a.autoSector&&q.u.flowing&&q.d>330&&q.age<48&&!q.u.routeFailed&&!(q.a.retries>=3);
+  const queued=q.a.autoSector&&q.u.flowing&&(q.d>330||q.u.corridor16)&&q.age<48&&!q.u.routeFailed&&!(q.a.retries>=3);
   const v=reserves.find(r=>q.weak&&r.d<q.d+72||r.d+95<q.d&&q.age>=18||
     q.jam&&q.u.path.length&&r.d<q.d+30&&!(queued&&r.a.autoSector&&r.u.flowing&&
      r.u.path.length&&distance(q.u,r.u)<54));

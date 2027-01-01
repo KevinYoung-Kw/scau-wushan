@@ -3,7 +3,8 @@ import {fieldPreview} from './fieldPlate.js';
 import {$} from './dom.js';
 import {assetURL} from './assets.js';
 import {equipment} from './sim.js';
-import {roster,rollcall,situation,unitSummary} from './hierarchy15.js';
+import {roster,rollcall,situation,unitSummary,commandSummary16} from './hierarchy15.js';
+import {orderSource16} from './orderAuthority16.js';
 import {boundsFor,LETTERS} from './battlefield.js';
 import {maxLegs} from './marchOrders15.js';
 import {alternate15,roadAhead} from './alternate15.js';
@@ -15,9 +16,11 @@ const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 const btn=(id,label,more='')=>'<button type="button" data-do="'+id+'" '+more+'>'+label+'</button>';
 const short=m=>m==='push'?'推进':'机动';
 const intention=a=>JSON.stringify(a.orders15||[]);
-function indexCard(s,units){
+function indexCard(s,units,team,planning){
  const counts=rollcall(units);
- const lines=unitSummary(s,units).map(([reason,n])=>'<span>'+safe(reason)+' <b>'+n+'</b></span>');
+ const command=commandSummary16(units,team,planning);
+ const lines=unitSummary(s,units,team,planning).map(([reason,n])=>'<span>'+safe(reason)+(units.length===1?'':' <b>'+n+'</b>')+'</span>');
+ if(command)lines.unshift('<span class="source16">'+safe(command)+'</span>');
  return '<div class="tally15"><span>在场 <b>'+counts.men+' 人</b></span><span>独立步兵 <b>'+counts.actors+'</b></span><span>车组成员 <b>'+counts.crew+
   '</b></span><span>待进 / 补员 <b>'+counts.waitingGroups+' 队</b></span></div><div class="state15">'+lines.join('')+'</div>'
 }
@@ -56,11 +59,11 @@ function routeBox(steps,chosen,zones){
   btn('down','↓','aria-label="后移第 '+(i+1)+' 站"'+(i===steps.length-1?' disabled':''))+
   btn('remove','×','aria-label="删除第 '+(i+1)+' 站"')+'</div>').join('')
 }
-function childList(n,s){
+function childList(n,s,team,planning){
  const rows=n.children.length?n.children:n.parent?.children||[];
  return rows.map(m=>{
   const leaf=!m.children.length;
-  const desc=leaf?situation(s,m.units[0]):sum(m);
+  const u=m.units[0],desc=leaf?[orderSource16(u,team),situation(s,u,team,planning)].filter(Boolean).join(' · '):sum(m);
   return btn('tree','<b>'+safe(m.name)+'</b><small>'+safe(desc)+'</small>',
    'data-node="'+m.key+'" aria-pressed="'+(n.key===m.key)+'"')
  }).join('')
@@ -89,7 +92,7 @@ export function orderDesk(g,P,{modal,close,choose,issue,allowed,toast}){
  function open(){
   if(!allowed())return;
   const s=g.s,{tree,root,common}=roster(s,g.team);
-  let picked=g.selected.map(i=>s.u[i]).filter(u=>u&&!u.out&&u.t===g.team);
+  let picked=g.selected.map(i=>s.u[i]).filter(u=>u&&!u.out&&!u.hidden&&u.t===g.team);
   if(!picked.length)picked=root.units.filter(u=>!u.out);
   if(!picked.length)return toast('本方没有可调动的部队');
   let node=common(picked.map(u=>u.i)),units=picked,view=fit(s,units);
@@ -139,8 +142,8 @@ export function orderDesk(g,P,{modal,close,choose,issue,allowed,toast}){
    reserve.textContent=(following?'✓ 签发时包含':'仅在场 · 点此包含')+'后续 '+later.length+' 队'+(pending?'（已有令 '+pending+' 队）':'');
    reserve.title='开启后，后续梯队在原定时间和入口接收本令。关闭时只改派在场分队，后续梯队原令保留。';
    nav.innerHTML=address(node);
-   $('children15').innerHTML=childList(node,s);
-   $('summary15').innerHTML='<strong>'+(node.units.length===n?safe(node.name):'已选 '+n+' 队')+'</strong>'+indexCard(s,units);
+   $('children15').innerHTML=childList(node,s,g.team,g.planning);
+   $('summary15').innerHTML='<strong>'+(node.units.length===n?safe(node.name):'已选 '+n+' 队')+'</strong>'+indexCard(s,units,g.team,g.planning);
    $('legs15').innerHTML=routeBox(steps,selected,s.zones);
    $('count15').textContent=(history.length?'草稿 · ':serial)+steps.length+' / '+maxLegs;
    find('undo').disabled=!history.length;

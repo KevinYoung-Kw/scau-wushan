@@ -1,12 +1,13 @@
 import {touchHints} from './dom.js';
 import {AT_WATCH} from './marchSignals15.js';
 import {memberNotes15,unitContext15} from './memberNotes15.js';
+import {orderSource16,describeOrder16} from './orderAuthority16.js';
 import {movable} from './floating.js';
 import {flagState} from './frontStatus13.js';
 import {frontIds} from './breakthrough.js';
 import {LETTERS,isCampus} from './battlefield.js';
 import {gridCoord} from './wargame.js';
-import {assignment,decision,trafficStatus,health,jobInfo,livePoint,makeETA,manJob,metres,number,objectiveInfo,own,roster,routeLength,seconds,sign,unitName,wave,wing} from './directorData.js';
+import {assignment,decision,trafficStatus,health,jobInfo,livePoint,makeETA,manJob,metres,number,objectiveInfo,own,roster,routeLength,seconds,sign,unitName,viewTrack16,wave,wing} from './directorData.js';
 import './director.css';
 
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
@@ -77,6 +78,7 @@ const layout=`
       <button id="dirHold" title="保持当前位置，转入防守姿态">就地转防</button>
      </div>
      <div id="dirTask">
+      <span id="dirSource16" hidden></span>
       <strong id="dirDuty"></strong>
       <button id="dirRoster" aria-controls="dirGrid" title="查看班内队员" hidden><span></span>${svg('down')}</button>
       <span id="dirPower"></span>
@@ -201,7 +203,7 @@ export function createDirector(g,api,hud){
  }
  function groups(){
   const list=pool(),field=list.filter(u=>wave(u)==='field');
-  return {field,hot:field.filter(hot),delay:field.filter(trafficStatus),waiting:list.filter(u=>wave(u)==='waiting'),out:list.filter(u=>wave(u)==='out')}
+  return {field,hot:field.filter(hot),delay:field.filter(u=>trafficStatus(u,g.team)),waiting:list.filter(u=>wave(u)==='waiting'),out:list.filter(u=>wave(u)==='out')}
  }
  function syncSelection(){
   const ids=picked();lastPicked=g.selected.join(',');
@@ -335,7 +337,8 @@ export function createDirector(g,api,hud){
   if(!livePoint(u,j,g.team))return;
   person=person===j?-1:j;refresh();
   if(person>=0&&el.PersonNav.getClientRects().length){
-   el.Body.scrollTop=0;
+   box.scrollTop=el.Body.scrollTop=0;
+   el.Person.scrollIntoView({block:'nearest',inline:'nearest'});
    if(usingKeys)focusButton(el.AllPeople);
    return
   }
@@ -382,7 +385,6 @@ export function createDirector(g,api,hud){
   }
  }
  function reportState(s,u,t){
-  if(!u.dead&&!u.out&&u.paused15)return {state:'余程暂停',why:'已保留行军令，可在令簿中恢复',tone:'caution'};
   return decision(s,u,t,g.planning)
  }
  function drawList(s,t,list,counts){
@@ -414,7 +416,7 @@ export function createDirector(g,api,hud){
    const d=reportState(s,u,t),task=assignment(s,u,t);
    if(row.dataset.unit!==String(u.i))row.dataset.unit=u.i;
    const [id,name,job,report,state]=row.children;
-   text(id,sign(u));text(name,profile(r,u));text(job,task);
+   text(id,sign(u));text(name,profile(r,u));text(job,[orderSource16(u,t),task].filter(Boolean).join(' · '));
    const status=u.out?'已退出本局':u.dead?(u.heldBack?'等待进场名额':'预计 '+seconds(u.dead)):(count(u)+' · '+(u.occupying?'计入 '+LETTERS[u.claimZone]+' 点':gridCoord(u.x,u.z,r)));
    text(report,status);text(state,d.state);tone(state,d.tone);pressed(row,selected.has(u.i));
    label(row,[unitName(u,r),d.why,u.out?'查看退场记录':u.dead?'查看待进场任务':touchHints()?'点分队查看详情':'点击查看详情 · Shift 加选'].join(' · '))
@@ -453,15 +455,14 @@ export function createDirector(g,api,hud){
    text(el.RosterHint,(hint?hint+' · ':'')+'点队员查看');return
   }
   const m=current,[line,explain]=el.Person.children;
-  const watching=!g.big&&api.watched?.(),watched=watching&&get(watching.i);
-  const elsewhere=watched&&Number.isInteger(watching.j)&&watching.j>=0&&
-   (watched.i!==u.i||watching.j!==m.j)&&livePoint(watched,watching.j,t);
-  text(el.RosterHint,elsewhere?'镜头 '+sign(watched)+' · '+number(watching.j+1)+' 号':gridCoord(m.x,m.z,s.rules));
+  const watching=viewTrack16(g,api);
+  const elsewhere=watching&&(watching.i!==u.i||watching.j!==m.j);
+  text(el.RosterHint,elsewhere?'镜头 '+watching.name:gridCoord(m.x,m.z,s.rules));
   text(line.firstElementChild,number(m.j+1)+' '+m.job+(m.leader?' · 带队':''));
   text(line.lastElementChild,'健康 '+m.hp+'% · 体力 '+m.stamina+'%');
   const range=z?Math.hypot(m.x-z.x,m.z-z.z)-s.rules.radius:0;
   const where=z?(range<0?LETTERS[z.i]+' 圈内':'距 '+LETTERS[z.i]+' 圈 '+metres(range)):'距班组中心 '+metres(Math.hypot(m.x-u.x,m.z-u.z));
-  const context=unitContext15(u);
+  const context=unitContext15(u,t);
   text(explain,m.why+' · '+(context||where));
   label(explain,context?where:'');
   text(el.Trace15,notes.report(u,m.j,t,s.time));
@@ -479,6 +480,8 @@ export function createDirector(g,api,hud){
   text(el.Index,pos>=0?(pos+1)+' / '+navigable.length:'—');
   el.Map.disabled=el.Follow.disabled=!field;
   el.Camera.hidden=!field;
+  const source=orderSource16(u,t);
+  el.Source16.hidden=!source;text(el.Source16,source);label(el.Source16,g.planning?source:describeOrder16(u,t));
   text(el.Duty,task);
   el.Roster.hidden=!(field&&u.foot?.length);
   if(!el.Roster.hidden)text(el.Roster.firstElementChild,'队员 '+(u.people??u.foot.length/7)+(u.cap?'/'+u.cap:''));
@@ -504,14 +507,16 @@ export function createDirector(g,api,hud){
   const route=[];
   if(field){
    route.push(gridCoord(u.x,u.z,r));
-   if(u.path?.length){
+   if(u.path?.length&&!u.paused15&&!u.routeFailed&&!u.pending){
     const distance=routeLength(u),secs=eta.sample(s,u,distance);
     route.push('余程 '+metres(distance));
-    if(secs)route.push('约 '+seconds(secs));
+    if(u.route16?.changes>1)route.push('本令改道 '+u.route16.changes+' 次');
+    else if(secs)route.push('约 '+seconds(secs));
     else if(u.v>.1)route.push(u.v.toFixed(1)+' 米/秒')
    }else{
     eta.reset();
-    if(job.stance)route.push(job.stance);
+    if(u.paused15&&u.orders15?.length)route.push('保留 '+u.orders15.length+' 站');
+    else if(job.stance)route.push(job.stance);
     if(u.safe)route.push('停止射击');
     else if(u.aa)route.push('专职防空')
    }
@@ -540,7 +545,7 @@ export function createDirector(g,api,hud){
   const note=[];
   if(changedAt>=0&&s.time-changedAt<12)note.push(change);
   if(reason&&!job.label&&reason!==detailReason)note.push(s.battle?'调度依据 · '+reason:reason);
-  if(!field&&!u.out&&s.tasks?.[u.i])note.push('进场后按任务行动');
+  if(!field&&!u.out&&!u.later15&&s.tasks?.[u.i])note.push('进场后按任务行动');
   if(u.infil||u.jobSite)note.push('特殊任务中');
   if(u.out&&!selectionOK)note.push('查看记录，不改变当前选择');
   text(el.Note,note.join(' · '));el.Note.hidden=!note.length;
@@ -550,8 +555,8 @@ export function createDirector(g,api,hud){
    text(el.Map.lastElementChild,'定位'+name);
    label(el.Map,'在作战地图上定位'+name);
    label(el.Follow,'切换到三维实景跟随'+name);
-   const watched=api.watched?.();
-   const tracking=!g.big&&person>=0&&watched?.i===u.i&&watched?.j===person;
+   const watched=viewTrack16(g,api);
+   const tracking=person>=0&&watched?.i===u.i&&watched.j===person;
    text(el.Follow.lastElementChild,(tracking?'跟随中 ·':'跟随')+name);
    el.Follow.classList.toggle('tracking',tracking)
   }
@@ -562,11 +567,14 @@ export function createDirector(g,api,hud){
   if(g.selected.join(',')!==lastPicked)syncSelection();
   const u=subject();
   if(folded){
-   if(u){const d=reportState(s,u,t);text(el.Summary,(person>=0?'队员 '+number(person+1)+' · ':'')+d.state)}
+   if(u){
+    const members=person>=0?roster(u,s.rules,t):[],m=members[person];
+    const summary=m?'队员 '+number(person+1)+' · '+m.action:[orderSource16(u,t),reportState(s,u,t).state].filter(Boolean).join(' · ');
+    text(el.Summary,summary);
+    // Keep the observations visible when locating a person folds the drawer.
+    if(person>=0)notes.sample(u,members,t,s.time)
+   }
    else{text(el.Caption,'部队详情');text(el.Summary,scope==='all'?'全军':scope==='selected'?'所选编组':Number(scope)+1+wing(s.rules))}
-   // Locating a person folds the drawer on small screens. It must not
-   // erase the very observations that the map is being opened to show.
-   if(person>=0&&u)notes.sample(u,roster(u,s.rules,t),t,s.time);
    next=performance.now()+(person>=0?180:360);return
   }
   drawScopes(s.rules);
@@ -683,7 +691,7 @@ export function createDirector(g,api,hud){
    focusButton(dest);return
   }
   if(!button)return;
-  if(key==='Enter'||key===' '&&(usingKeys||button.matches(':focus-visible'))){
+  if(key==='Enter'){
    useKeyboard();e.stopPropagation();
    if(e.repeat){e.preventDefault();return}
    if(e.shiftKey&&button.dataset.unit!=null){
@@ -729,7 +737,7 @@ export function createDirector(g,api,hud){
   if(k==='escape'&&opened){
    if(person>=0&&el.PersonNav.getClientRects().length)el.AllPeople.click();
    else if(!el.Orders.hidden)commands(false);
-   else close();
+   else{close();g.keyboardUI=false}
    return true
   }
   return false
