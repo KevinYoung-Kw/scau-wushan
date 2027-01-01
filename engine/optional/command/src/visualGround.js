@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {sportsSurface} from './sportsSurface.js'
+import {frontageSupport} from './frontageSupport16.js'
 import {terrain} from './terrainRevision.js'
 // Match the visible ground on loaded campus tiles. The navigation grid
 // can sit several centimetres above the rubber, turf or paving. Index
@@ -43,12 +44,13 @@ function indexMesh(mesh){
  return cells
 }
 export function visualGround(land,P){
- const sports=sportsSurface(land,terrain.sports)
+ const sports=sportsSurface(land,terrain.sports),frontage=frontageSupport(land)
  const nearby=[],cache=new WeakMap();
  let px=Infinity,pz=Infinity,eyeX=Infinity,eyeZ=Infinity,revision=-1,budget=0;
  function prepare(eye){
   if(!land?.loaded)return;
   budget=18000;eyeX=eye.x;eyeZ=eye.z;
+  frontage.prepare(eye);
   if(land.groundRevision===revision&&(eye.x-px)**2+(eye.z-pz)**2<36)return;
   sports.update();
   px=eye.x;pz=eye.z;revision=land.groundRevision;nearby.length=0;
@@ -70,8 +72,7 @@ export function visualGround(land,P){
   f.walk=max(a,b,c)<.28&&min(a,b,c)<.156&&a+b+c<.6?1:-1;
   return f.walk>0
  }
- function height(x,z,boots=false){
-  const base=P.height(x,z);
+ function height(x,z,boots=false,base=P.height(x,z)){
   if(!nearby.length||(x-px)**2+(z-pz)**2>65**2)return base;
   const dist=boots?(x-eyeX)**2+(z-eyeZ)**2:Infinity;
   let value=base,error=dist<58**2?.74:.156;
@@ -100,5 +101,9 @@ export function visualGround(land,P){
   const blend=max(0,min(1,(58**2-dist)/(58**2-38**2),(.74-error)/.16));
   return base+(value-base)*blend*blend*(3-2*blend)
  }
- return {prepare,height,footHeight:(x,z)=>height(x,z,true),dispose:sports.dispose}
+ function footHeight(x,z){
+  const base=P.height(x,z),y=height(x,z,true,base),d=(x-eyeX)**2+(z-eyeZ)**2;
+  return d<58**2?frontage.height(x,z,base,y,d):y
+ }
+ return {prepare,height,footHeight,dispose:sports.dispose}
 }

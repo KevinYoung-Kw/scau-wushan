@@ -283,6 +283,9 @@ test('command / defer the aerial composite until all image tiles are available',
 test('command / camera continuity, nearest teammate, stable course and explicit focus',()=>{
   load('../command/src/verifyFollow16.cjs')
 })
+test('command / resident paving, grass slopes, altitude bands and streamed support',()=>{
+  load('../command/src/verifyFrontage16.cjs')
+})
 test('command / public room setup and campaign separation',()=>{
   load('../command/src/verifyRoomSetup16.cjs')
 })
