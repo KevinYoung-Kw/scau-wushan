@@ -58,16 +58,19 @@ function claim(s,time){
  assert.equal(s.win,1);assert.match(s.why,/守住/);
  const long=B.init(siegeConfig(0,'realism'));
  assert.deepEqual(long.battle.defence,[510,930,1350,1770,2205]);
- assert.equal(long.battle.capacity,1260);assert.equal(long.battle.bonus,300);
- assert.deepEqual(long.battle.grants,[300,300,300,300]);
- assert.equal(long.battle.grants.reduce((n,x)=>n+x,long.battle.capacity),2460);
+ assert.equal(long.battle.capacity,1260);assert.equal(long.battle.bonus,240);
+ assert.deepEqual(long.battle.grants,[240,240,240,240]);
+ assert.equal(long.battle.grants.reduce((n,x)=>n+x,long.battle.capacity),2220);
  claim(long,45);claim(long,120);assert.equal(long.battle.carried,240)
  assert.equal(long.battle.tickets,long.battle.capacity)
 }
-for(const legacy of [false,true]){
+for(const legacy of [null,[300,330,360,390],[300,300,300,300]]){
  const s=B.init(siegeConfig(0,'realism')),b=s.battle
- if(legacy)b.grants=[300,330,360,390]
- const schedule=(legacy?[300,330,360,390]:[300,300,300,300])
+ if(legacy){
+  b.grants=legacy.slice()
+  b.bonus=legacy[0]
+ }
+ const schedule=legacy??[240,240,240,240]
  for(const [i,grant] of schedule.entries()){
   assert.equal(b.bonus,grant)
   b.tickets=100

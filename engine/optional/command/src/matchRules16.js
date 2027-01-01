@@ -17,7 +17,9 @@ const quick=Object.freeze({
 });
 const realism=Object.freeze({
  pace:'realism',size:156,groupsPerWing:17,sectorTime:1200,holdTime:45,
- capacity:1260,grants:Object.freeze([300,300,300,300]),defence:Object.freeze([510,930,1350,1770,2205]),
+ // Keep the opening budget. Each captured sector can return up to sixteen
+ // squad equivalents. Balances are copied into the match, never recomputed on load.
+ capacity:1260,grants:Object.freeze([240,240,240,240]),defence:Object.freeze([510,930,1350,1770,2205]),
  carryFirst:240,carryLater:240,overtime:0,interruption:0
 });
 export const siegeTerms=pace=>pace==='realism'?realism:quick;

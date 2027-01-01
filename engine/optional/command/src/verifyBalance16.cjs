@@ -67,7 +67,7 @@ for(const [pace,size,capacity,sector,hold] of [['quick',60,420,480,10],['realism
  assert.equal(r.target,undefined)
  assert.deepEqual([r.size,r.sectorTime,r.holdTime,r.limit,s.battle.tickets],[size,sector,hold,sector*5,capacity])
  assert.equal(s.zones.filter(z=>z.team===1).length,9)
- const credit=pace==='quick'?315:300
+ const credit=pace==='quick'?315:240
  assert.deepEqual(s.battle.grants,Array(4).fill(credit))
  assert.equal(adjudicateRealExercise(s,.05,assert.fail),false)
  const old=legacy(structuredClone(s))
@@ -223,7 +223,7 @@ function settleSiege(s){
  restored.time=900
  settleSiege(restored)
  assert.deepEqual([restored.battle.tickets,restored.battle.bonus,restored.battle.capacity],[350,330,1125])
- assert.deepEqual([b.tickets,b.bonus,b.capacity],[1260,300,1260])
+ assert.deepEqual([b.tickets,b.bonus,b.capacity],[1260,240,1260])
  b.phase=4
  b.tickets=1
  s.u.find(u=>!u.t&&!u.dead).people--
