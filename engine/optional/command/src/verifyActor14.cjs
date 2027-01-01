@@ -104,8 +104,9 @@ function tick(P,s){
 {
  for(const side of [-1,1,0,null]){
   const s=scene(plain),u=s.u[0],m=u.men[0],bins=new Map();
-  const near=[{x:0,z:8,v:0,i:23}];
-  if(side===null)near.push({x:-4,z:8,v:0,i:24},{x:4,z:8,v:0,i:25});
+  const parked=(i,x)=>({i,x,z:8,k:1,yaw:0,v:0,path:[]});
+  const near=[parked(23,0)];
+  if(side===null)near.push(parked(24,-4),parked(25,4));
   // Zero allows neither shoulder. A blocked passage must stay blocked.
   const legal=x=>side===null||(side?side*x>-1.42:Math.abs(x)<1.42);
   const P={...plain,segment:(x,z,X)=>legal(x)&&legal(X)};
