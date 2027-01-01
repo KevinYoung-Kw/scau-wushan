@@ -59,7 +59,7 @@ function eligible(s,u,a){
 export function reserveCorridor(P,s,u,a,records){
  if(!eligible(s,u,a)||a.merge?.exiting)return;
  let peers=0,first=null,head=null,gap=Infinity,site,single=a.link.single;
- let opposing=0,yieldTo=null;
+ let opposing=0,yieldTo=null,ahead=0;
  for(const v of s.u){
   if(!v||v===u||v.t!==u.t||!v.men||squared(v.x-u.x,v.z-u.z)>106**2)continue;
   const b=records.get(v);
@@ -75,6 +75,7 @@ export function reserveCorridor(P,s,u,a,records){
    continue
   }
   if(shared.gap< -1||shared.gap<=1&&u.i<v.i)continue;
+  ahead++;
   if(head&&(gap<shared.gap||gap===shared.gap&&v.i>head.i))continue;
   gap=shared.gap;head=v;site=shared.p
  }
@@ -85,11 +86,12 @@ export function reserveCorridor(P,s,u,a,records){
  const room=6+n*(a.link.single?1.24:.84)+self*.35;
  const speed=Math.max(0,head.v||0);
  const cap=Math.min(stop,Math.max(0,speed+(gap-room)*.16));
- return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap}
+ return {peers,opposing,site,waiting:!!yieldTo,leader:head.i,gap,cap,ahead,speed}
 }
 
 export function passagePace(s,u,a){
- const {leader,gap,cap,waiting}=a.slot;
+ const {leader,gap,cap,waiting,ahead=0,speed=0}=a.slot;
+ const busy=a.convoyUntil>s.time;
  if(waiting)return Math.max(cap,s.time-a.last.at>=9?.46:0);
  let limit=leader==null?Math.max(a.cap,1.3):cap;
  // A cursor reaching the far bank while its whole file is still behind
@@ -102,10 +104,14 @@ export function passagePace(s,u,a){
    if(d>15**2)far++;
    if(d>20**2)tail++
   }
-  if(tail*2>=u.people)limit=Math.min(limit,.46);
-  else if(far*2>=u.people)limit=Math.min(limit,.88)
+  if(tail*2>=u.people)limit=Math.min(limit,busy&&!ahead ? .65 : .46);
+  else if(far*2>=u.people)limit=Math.min(limit,busy&&!ahead ? 1.1 : .88)
  }
- if(leader!=null){
+ if(busy&&leader!=null){
+  if(a.link.entry===0&&gap>12&&ahead<=2)limit=Math.max(limit,Math.min(.73,.45+speed*.25));
+  const headway=7+Math.min(5,ahead)*1.1;
+  if(s.time-a.last.at>=headway)limit=Math.max(limit,.53)
+ }else if(leader!=null){
   if(a.link.entry===0&&gap>10)limit=Math.max(limit,.47);
   if(s.time-a.last.at>=9)limit=Math.max(limit,.47)
  }

@@ -79,6 +79,49 @@ for(const block of [false,true]){
 }
 console.log('PASS two teams, interval order, opposing file, manual and hidden orders, legal bypass, queued waypoint');
 
+// A fresh road search may start at the closest network vertex behind
+// the unit. Its second leg passes straight through the entry point.
+for(const t of [0,1]){
+ for(const mode of ['open','wall','manual','ordered','pending','contact','avoid','first','forward','far','turn','fresh','another']){
+  const back=mode==='forward'?[2,0]:mode==='far'?[-7,0]:mode==='turn'?[0,2]:[-2,0];
+  const end=[15,0],later=end.slice(),u=squad(0,t,0,0,[back,end,later]),original=u.path;
+  u.men=[{hp:1,x:0,z:0}];u.people=1;
+  if(mode!=='fresh')u.trail=[-2,-.8,-2.02,-.82].map(x=>({x,z:mode==='another'?3:0}));
+  const s={u:[u],tasks:[task()],time:1,battle:{}};
+  if(mode==='manual')u.manualOrder=true;
+  if(mode==='ordered')u.march15=[{}];
+  if(mode==='pending')u.pending=true;
+  if(mode==='contact')u.contact=2;
+  if(mode==='avoid')u.men[0].avoid={until:4};
+  const P={segment:(x,z,X,Z)=>mode!=='wall'||X!==15||x!==0};
+  const f=footFlow(P,{active:()=>({end:mode==='first'?back:end}),local:()=>false});
+  f.update(s);s.time=2;f.update(s);
+  assert.equal(u.path,original);assert.equal(u.path[0],mode==='open'?end:back,mode);
+  assert.equal(u.path.at(-2),end);assert.equal(u.path.at(-1),later);
+  if(mode==='open')assert.equal(routeRecord(u).changes,1)
+ }
+}
+console.log('PASS direct road entry, retained endpoints, blocked shortcut, fixed orders and contact');
+
+for(const t of [0,1]){
+ const {s,units:[a,b,c],flow}=fixture(t,(state,u)=>{
+  for(const x of [-26,-34,-40]){
+   const v=squad(state.u.length,t,x,0,u.path.slice());
+   v.men=Array.from({length:15},(_,j)=>({hp:1,x:x-j*1.7,z:0}));
+   state.tasks.push(task());state.u.push(v)
+  }
+ });
+ const pb=flow.records.get(b).slot,pc=flow.records.get(c).slot;
+ assert.equal(pb.ahead,1);assert.equal(pc.ahead,2);
+ // Exactly one follower has had its turn to creep up. No group can
+ // keep another waiting indefinitely even if the lead file stands still.
+ a.v=b.v=c.v=0;
+ s.time=9.6;flow.update(s);
+ assert(flow.pace(b,1.8)>.35);assert(flow.pace(c,1.8)<.35);
+ s.time=10.7;flow.update(s);assert(flow.pace(c,1.8)>.35)
+}
+console.log('PASS ordered release under pressure');
+
 // The objective itself is wide. Two other files have a common narrow
 // approach running through the automatically assigned reserve post.
 function parked(t,mode){

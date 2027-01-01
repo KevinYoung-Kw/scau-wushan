@@ -258,12 +258,36 @@ function swap(s,from,to,reason,cancel){
  place(s,to,seat,duty,reason,cancel)
 }
 
+function reliefPriority(lead,other,rows,z){
+ const dx=other.u.x-z.x,dy=other.u.z-z.z,d=Math.hypot(dx,dy);
+ // Test the last stretch of this particular approach. A relieved squad
+ // must not turn through a column of its own arriving team. Only friendly
+ // positions and the objective centre enter this estimate.
+ let waiting=0;
+ for(const q of rows){
+  if(q===other||q===lead||q.d>d+6||q.d<25)continue;
+  const x=q.u.x-z.x,y=q.u.z-z.z;
+  if(dx*x+dy*y>0&&Math.abs(x*dy-y*dx)<d*16)waiting+=q.u.people;
+  if(waiting>22)return
+ }
+ return 320+(other.u.people-lead.u.people)*5+(lead.d-other.d)-waiting*4
+}
+
 // Score actual *pairs*. A far-away squad with no suitable replacement
 // should never block another unit that could hand over immediately.
-function exchange(lead,other){
+function exchange(lead,other,rows,z,press){
  if(lead.frozen||other.frozen||other.weak||
    !other.moving||other.u.routeFailed||other.u.sup>65)return;
  const delta=lead.d-other.d,gain=other.u.people-lead.u.people;
+ // A lone member cannot reserve a full entry seat indefinitely. Keep
+ // the objective and offer the assignment to a ready squad nearby.
+ if(press&&lead.a.autoSector&&other.a.autoSector&&lead.weak&&lead.u.people<=3&&
+    lead.d<58&&other.d<130&&gain>=6&&!other.crossing&&
+    (lead.inside||lead.age>=14||lead.u.people<=2)){
+  const value=reliefPriority(lead,other,rows,z);
+  if(value!=null)return {value,reason:'接防补位'};
+  return
+ }
  if(lead.inside||lead.entering||other.crossing||lead.d<45&&!lead.jam&&lead.u.path.length)return;
  if(lead.weak&&gain>=3&&delta>=-(lead.jam||lead.u.people<=3?230:115))
   return {value:185+gain*5+Math.max(-125,delta),reason:'接替减员班'};
@@ -420,7 +444,7 @@ function rotateRow(s,t,z,units,cancel,P){
  }
  const pairs=[];
  for(const lead of front)for(const other of waiting){
-  const pick=exchange(lead,other);
+  const pick=exchange(lead,other,rows,z,z.team!==t&&s.battle.approaches?.[z.i]>=6);
   if(pick)pairs.push({...pick,lead,other})
  }
  pairs.sort((a,b)=>b.value-a.value||a.lead.u.i-b.lead.u.i||a.other.u.i-b.other.u.i);

@@ -15,26 +15,6 @@ export function exerciseView(view){
  scene.children.forEach(watch);
  scene.addEventListener('childadded',e=>watch(e.child));
  scene.addEventListener('childremoved',e=>omit.delete(e.child));
- // SiteBudget stages new buildings before the engine swaps out the old
- // facade. Finish linking there while the previous representation is intact.
- const {renderer,camera,finish}=view,sites=view.landscape?.sites;
- if(sites?.prepare&&!view.software&&renderer.getContext().getExtension('KHR_parallel_shader_compile')){
-  const prepare=sites.prepare;
-  sites.prepare=async function(root,work,signal){
-   const result=await prepare.call(this,root,work,signal);
-   signal.throwIfAborted();
-   const target=renderer.getRenderTarget();
-   let linked;
-   try{
-    if(finish)renderer.setRenderTarget(finish.target);
-    linked=renderer.compileAsync(root,camera,scene);
-   }finally{renderer.setRenderTarget(target)}
-   // Release the frame buffer before awaiting the driver.
-   await linked;
-   signal.throwIfAborted();
-   return result
-  }
- }
  const render=view.renderScene,hidden=[];
  view.renderScene=function(...args){
   const first=hidden.length;
@@ -193,13 +173,79 @@ export async function warm(view,draw,status,mark,omit=new Set(),airMaterial,prep
  draw();
 }
 
-// A flyover can leave a district before its staged meshes have been
-// uploaded. In command mode defer compiling regional shaders to first
-// visibility. Keep the host upload budget, geometry and distances intact.
+// Three checks the status of each material's current program during
+// compileAsync. Reflect all linked variants before publishing the site.
+// Warm the real programs through Three's ordinary first-use checks.
+async function preparePrograms(view,root,signal,active){
+ const {renderer,landscape}=view;
+ if(!landscape.jobs?.run||!renderer.properties?.get)return;
+ const pending=new Set(),seen=new Set();
+ function collect(material){
+  if(!material||seen.has(material))return;
+  seen.add(material);
+  const programs=renderer.properties.get(material)?.programs;
+  for(const p of programs?.values()??[]){
+   if(p.program&&p.getUniforms&&p.isReady)pending.add(p)
+  }
+ }
+ root.traverse(o=>{
+  if(Array.isArray(o.material))o.material.forEach(collect);
+  else collect(o.material)
+ });
+ if(!pending.size)return;
+ const start=performance.now();
+ function* staged(){
+  for(const p of pending){
+   if(!active())return;
+   if(!p.program){pending.delete(p);continue}
+   if(!p.isReady())continue;
+   p.getUniforms();pending.delete(p);
+   yield
+  }
+ }
+ do{
+  await landscape.jobs.run(staged(),signal);
+  if(!active()||!pending.size||performance.now()-start>=1100)return;
+  await new Promise(done=>setTimeout(done,8));
+  signal.throwIfAborted()
+ }while(active())
+}
+
+// In either edition link once, after the detached geometry is finalized.
+// The campus keeps drawing the earlier representation until prepare ends.
 export function guardSiteLinks(view){
  const sites=view.landscape?.sites;
  if(!sites?.prime||view.software)return;
- const prime=sites.prime;
+ const {renderer,camera,scene,finish}=view;
+ const {prime,prepare}=sites;
+ const ownPrepare=Object.hasOwn(sites,'prepare'),ownPrime=Object.hasOwn(sites,'prime');
+ let released=false;
+ const active=()=>!released;
+ async function stage(root,work,signal){
+  const result=await prepare.apply(this,arguments);
+  signal.throwIfAborted();
+  if(!active())return result;
+  const target=renderer.getRenderTarget();
+  const face=renderer.getActiveCubeFace?.(),level=renderer.getActiveMipmapLevel?.();
+  let linked;
+  try{
+   if(finish)renderer.setRenderTarget(finish.target);
+   linked=renderer.compileAsync(root,camera,scene)
+  }finally{renderer.setRenderTarget(target,face,level)}
+  await linked;
+  signal.throwIfAborted();
+  if(active())await preparePrograms(view,root,signal,active);
+  signal.throwIfAborted();
+  return result
+ }
+ if(prepare&&renderer?.compileAsync&&renderer.getContext().getExtension('KHR_parallel_shader_compile')){
+  sites.prepare=stage
+ }
  sites.prime=undefined;
- return ()=>{if(sites.prime===undefined)sites.prime=prime}
+ return ()=>{
+  if(released)return;
+  released=true;
+  if(sites.prepare===stage){if(ownPrepare)sites.prepare=prepare;else delete sites.prepare}
+  if(sites.prime===undefined){if(ownPrime)sites.prime=prime;else delete sites.prime}
+ }
 }

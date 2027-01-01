@@ -557,7 +557,10 @@ export function nudgeCrossing(P,nav,u,a,all,m,hull,damage,overlap){
    Math.hypot(w.x-v.x,w.z-v.z)<13);
  const clear=(x,z,y,m,D)=>hull(x,z,y,m,D)&&!near.some(w=>overlap(x,z,y,m,w)>0);
  if(sweep(P,m,limited(clear,72),damage,[v.x,v.z],q,v.yaw)===undefined)return;
- h.crossBy=u.i;h.crossLife=u.entryAt;h.crossUntil=now+.3
+ h.crossBy=u.i;h.crossLife=u.entryAt;h.crossUntil=now+.3;
+ if(d<8||Math.abs(diff(Math.atan2(p[0]-v.x,p[1]-v.z),v.yaw))<=2.4)
+  h.crossCheck={first:p,x:v.x,z:v.z,reach:r,epoch:a.epoch,at:now,bx:u.x,bz:u.z,yaw:u.yaw,peer:u.path.at(-1)};
+ else delete h.crossCheck
 }
 
 // On a long march a failed shooter may be pointing into a wall. Check a

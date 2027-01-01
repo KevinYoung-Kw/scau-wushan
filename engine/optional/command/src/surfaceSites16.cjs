@@ -9,6 +9,27 @@ const helpers='import {siteBounds,siteNormals} from '+geometry+'\n'
 const sections=['Outer','Teaching','Canopy','Hall','Inner','Pool','Engineering',
  'Bays','Lab','Food','Origin','Rise45','Vet']
 
+// Only change the known radial cover kernel. To the right of the centre,
+// squared distance can only grow. Outside the trunk, the old root weight
+// was exactly zero. Keep the crown's accumulation and tie order intact.
+function shadeSource(source){
+ const replacements=[
+  ['if(q<=0)continue','if(q<=0){if(u>x)break;continue}'],
+  ['if(shade*255>b[p]){','const previous=b[p]\n        if(shade*255>previous){'],
+  ['b[p]+=Math.round((255-b[p])*shade)','b[p]=previous+Math.round((255-previous)*shade)'],
+  ['const weight=Math.max(0,1-d/(trunk*trunk))',
+   'if(d>=trunk*trunk)continue\n        const weight=1-d/(trunk*trunk)']
+ ]
+ if(!source.includes('for(let u=low;u<=end;u++){')||
+    !source.includes('const d=(u-x)*(u-x)+(v-z)*(v-z),q=1-d*rr')||
+    !source.includes('b[p+1]=Math.max(b[p+1],Math.round(255*weight*weight*weight))'))return
+ for(const [from,to] of replacements){
+  if(source.split(from).length!==2)return
+  source=source.replace(from,to)
+ }
+ return source
+}
+
 function siteSources(engine,base){
  if(!base?.size)return base
  const files=new Map(base),unsupported=new Error('Unsupported site layout')
@@ -98,6 +119,11 @@ function siteSources(engine,base){
   campusText=once(campusText,'      gradeFragment(this.contacts.west,','      yield* stageFragment(this.contacts.west,')
   write(campus,campusText)
   require('./surfaceBinary16.cjs').stageSiteBinary(read,write,once)
+  const shade='view/botany/shade'
+  if(files.has(key(shade))||fs.existsSync(key(shade))){
+   const next=shadeSource(read(shade))
+   if(next)write(shade,next)
+  }
   return files
  }catch(error){
   if(error!==unsupported&&error.code!=='ENOENT')throw error
@@ -105,4 +131,4 @@ function siteSources(engine,base){
   return base
  }
 }
-module.exports={siteSources}
+module.exports={siteSources,shadeSource}

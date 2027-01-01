@@ -6,6 +6,22 @@ import {reserveCorridor,passagePace,followFile} from './footCorridor.js';
 // Moving queues are local to the match. Look at the next part of the
 // current order only. A second order can send the squad back the other way.
 const sq=(x,z)=>x*x+z*z;
+// An automatic retry can enter the road network by walking back and
+// forth over the same two points. Only shorten a repeated turn. A fresh
+// approach or a turn on another route keeps its original entry point.
+function joinEdge(P,s,u,end){
+ const [p,q]=u.path;
+ if(!q||p===end||!(u.trail?.length>=4)||!available(s,u)||u.mode!=='push'||
+    u.march15||u.paused15||u.serial15||u.men.some(m=>m.hp&&m.avoid?.until>s.time))return;
+ const a=u.trail.at(-4),b=u.trail.at(-3),c=u.trail.at(-2),last=u.trail.at(-1);
+ if(sq(a.x-c.x,a.z-c.z)>.6**2||sq(b.x-last.x,b.z-last.z)>.6**2||
+    sq(p[0]-c.x,p[1]-c.z)>1.3**2)return;
+ const dx=p[0]-u.x,dz=p[1]-u.z,ex=q[0]-p[0],ez=q[1]-p[1];
+ const d=sq(dx,dz),length=sq(ex,ez),dot=dx*ex+dz*ez;
+ if(d>3**2||length<d||dot>=0||dot*dot<.995*d*length||
+    !P.segment(u.x,u.z,...q,.4))return;
+ reviseRoute(u,s.time,1,[],'foot-join')
+}
 function preview(u,end){
  const samples=[];
  let x=u.x,z=u.z,d=0,next=0;
@@ -210,6 +226,7 @@ export function footFlow(P,nav){
     continue
    }
    const end=nav.active(u)?.end||u.path.at(-1);
+   if(task&&old?.end!==end)joinEdge(P,s,u,end);
    if(old&&old.path===u.path&&old.end===end&&old.until>s.time&&old.epoch===s.terrainEpoch&&
       (!old.slot&&!old.tail&&!old.following||task===old.task&&available(s,u)&&u.mode==='push'))continue;
    const samples=preview(u,end),link=neck(P,samples);
@@ -226,6 +243,7 @@ export function footFlow(P,nav){
    const a={path:u.path,end,until:s.time+.42+(u.i%5)*.053,epoch:s.terrainEpoch,
     samples,link,since,shoulder:bay,bayAt:same?old.bayAt:0,clearBy:same?old.clearBy:0,
     last:mark,cap:Infinity,ahead:0,nextSide:same?old.nextSide:0,
+    convoyUntil:same&&old.convoyUntil>s.time?old.convoyUntil:0,
     side:side?.until>s.time&&(u.path[0]===side.turn||u.path[0]===side.exit||u.path[0]===side.goal)?side:null,
     task,zone:task?.zone,assigned:task?.since};
    if(bay!==u.path[0])a.merge=mergeAhead(P,s,u,a);
@@ -251,6 +269,7 @@ export function footFlow(P,nav){
    if(a.link){
     a.cap=speedLimit(P,s,u,a,records,drain);
     a.slot=reserveCorridor(P,s,u,a,records);
+    if(a.slot?.peers>=4)a.convoyUntil=s.time+28;
     u.corridor16=!!a.slot;
     u.counter16=a.slot?.opposing>=2&&a.slot.opposing*2>a.slot.peers
    }

@@ -1,3 +1,4 @@
+import {difficultyFor16} from './seatDifficulty16.js';
 import {prepareField,reviewProjects} from './fieldEngineering.js';
 import {openSurface} from './openField.js';
 import {ledger} from './forceLedger.js';
@@ -356,7 +357,8 @@ function reviewRelay(s,t,order){
 export function battleAI(s,t,order,P){
  const b=s.battle,now=s.time;
  if(!b||now<b.review[t])return;
- b.review[t]=now+(s.rules.difficulty==='easy'?10:5);
+ const easy=difficultyFor16(s,t)==='easy';
+ b.review[t]=now+(easy?10:5);
  reviewRelay(s,t,order);
  reviewProjects(s,t,order);
  const us=s.u.filter(u=>u.t===t&&!u.out&&delegated(s,u));
@@ -387,7 +389,7 @@ export function battleAI(s,t,order,P){
    .sort((a,b)=>distance(a,site)-distance(b,site)||a.i-b.i)[0];
   if(u)order(s,t,{mode:'build',assigned:true,kind:'resume',zone:site.id,ids:[u.i]});break
  }
- if(s.rules.difficulty==='easy'||b.ops[t]||now<b.intel[t]||now<=(b.runnerAt?.[t]??35))return;
+ if(easy||b.ops[t]||now<b.intel[t]||now<=(b.runnerAt?.[t]??35))return;
  for(const {z,seen,ready} of lanes){
   if(seen||z.team===t||ready<3)continue;
   const v=spare.filter(u=>!u.jobSite&&s.tasks[u.i]?.zone===z.i&&distance(u,z)<70&&!claiming(s,u,z))

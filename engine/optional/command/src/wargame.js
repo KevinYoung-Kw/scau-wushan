@@ -1,3 +1,4 @@
+import {difficultyFor16} from './seatDifficulty16.js';
 import {footprint} from './areaEffects.js';
 import {blastSites} from './earthworks.js';
 // PLA Combined-Arms Real-Exercise Wargame Engine (R7)
@@ -125,9 +126,9 @@ export function tickWargame(s,dt,P,log,record,applyDamage,bot){
  if(wg.exposed.length)wg.exposed=wg.exposed.filter(e=>e.until>s.time);
 
  // Smart AI artillery & smoke doctrine (check every ~2s)
- if(s.rules?.difficulty!=='easy'&&Math.floor(s.time/2)>Math.floor((s.time-dt)/2)){
-  if(bot===true||bot===1||bot===2)aiArtillery(s,1,P,log,record);
-  if(bot===3||bot===2)aiArtillery(s,0,P,log,record);
+ if(Math.floor(s.time/2)>Math.floor((s.time-dt)/2)){
+  if((bot===true||bot===1||bot===2)&&difficultyFor16(s,1)!=='easy')aiArtillery(s,1,P,log,record);
+  if((bot===3||bot===2)&&difficultyFor16(s,0)!=='easy')aiArtillery(s,0,P,log,record);
  }
 
  // 1. Resolve incoming rolling artillery barrages (6 staggered shells over ~1.6s)

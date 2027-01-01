@@ -163,6 +163,9 @@ test('command / mission receipts, handover and deterministic stages',()=>{
 test('command / atomic route changes and saved resumable searches',()=>{
   load('../command/src/verifyRoute16.cjs')
 })
+test('command / vehicle negotiation, abort and exact resume',()=>{
+  load('../command/src/verifyMeeting16.cjs')
+})
 test('command / shared corridors, independent actors and retained waypoints',()=>{
   load('../command/src/verifyCorridor16.cjs')
   load('../command/src/verifyActors16.cjs')
@@ -170,11 +173,20 @@ test('command / shared corridors, independent actors and retained waypoints',()=
 test('command / rules compatibility, reserves and asymmetric outcomes',()=>{
   load('../command/src/verifyBalance16.cjs')
 })
+test('command / opponent difficulty, both seats, old saves and room parity',()=>{
+  load('../command/src/verifySeat16.cjs')
+})
+test('command / pressure, relief, occupancy and private observations',()=>{
+  load('../command/src/verifyRelief16.cjs')
+})
 test('command / seat-private intent and reasons in the roster',()=>{
   load('../command/src/verifyRoster16.cjs')
 })
 test('command / bounded campus streaming without changing model geometry',()=>{
   return load('../command/src/verifyCampusStream16.cjs')()
+})
+test('command / defer the aerial composite until all image tiles are available',()=>{
+  return load('../command/src/verifyPlate16.cjs')()
 })
 test('command / camera continuity, nearest teammate, stable course and explicit focus',()=>{
   load('../command/src/verifyFollow16.cjs')

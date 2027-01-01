@@ -166,6 +166,26 @@ for(const team of [0,1])for(const sign of [-1,1]){
  assert.deepEqual([guard.x,guard.z,guard.post.arrived],[1.2,.15,true])
 }
 
+// At a grid corner two reachable positions can fail the clearance
+// capsule test for a single tick. Keep the last brake between a walker
+// returning to the file and a friend moving to cover on the same floor.
+for(const side of [-1,1])for(const returning of [false,true])for(const condition of ['seam','wall','rise','other']){
+ const u=scene(0).u[0],m=u.men[0];
+ Object.assign(u,{x:50*side,engage:2,path:[[80*side,0]]});
+ Object.assign(m,{x:0,z:0,tx:5*side,tz:0,vx:side*2,vz:0,yaw:side*Math.PI/2,
+  energy:1,tight:true,threat:true,rejoining:returning,cover:returning?null:{x:5*side,z:0}});
+ const q={id:16,team:0,hp:1,x:.84*side,z:0,vx:0,vz:0,rejoining:!returning,
+  cover:returning?{x:2*side,z:0}:null,interval:3,tight:true};
+ const seam={...plain,segment:(x,z,X,Z)=>X!==q.x||Z!==q.z};
+ if(condition==='wall')seam.hit=()=>({solid:true,ny:0});
+ if(condition==='rise')seam.height=x=>x===q.x?.74:0;
+ if(condition==='other')q.team=1;
+ advance(seam,u,m,2,.05,new Map([[cell(q.x,q.z),q]]),[],[],2.2,0,side,2500);
+ assert.ok(m.x*side>0);
+ assert.equal(Math.abs(m.x-q.x)>=.8-1e-10,condition==='seam');
+ assert.equal(q.x,.84*side)
+}
+
 // Alternating shoulder pressure creates real steps without changing the
 // direction of the queue. A deliberate reversal and a look must still turn.
 {

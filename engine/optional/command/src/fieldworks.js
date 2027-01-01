@@ -1,3 +1,4 @@
+import {difficultyFor16} from './seatDifficulty16.js';
 import {expanded,recoverCap} from './organization.js';
 export const PROJECTS={
  sand:{name:'沙袋墙',cost:20,seconds:7,hp:90,desc:'低矮掩体，遮挡低位直射',size:[2.5,.5,1.26]},
@@ -54,7 +55,7 @@ export function tickWorks(s,dt,bot,log){
   const e=s.engineers[t];
   if(s.time>=e.next){e.supply=Math.min(e.supply+20,120);e.next=s.time+60}
   if(s.battle||!(bot===2||(!t&&bot===3)||(t&&(bot===true||bot===1)))||s.time<e.review)continue;
-  e.review=s.time+(s.rules.difficulty==='easy'?21:9);
+  e.review=s.time+(difficultyFor16(s,t)==='easy'?21:9);
   const list=s.zones.filter(p=>!p.work&&safePoint(p,t,s.time)&&workCrew(s,t,p));
   if(!list.length)continue;
   const z=list.find(p=>p.i%3===1)||list[0];

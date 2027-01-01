@@ -63,13 +63,14 @@ function adjudicate(s){
  }
  const reached=Math.max(...s.score)>=s.rules.target-eps;
  if(!reached&&s.time<s.rules.limit-eps)return;
- for(const [values,criterion] of [[s.score,'积分'],[s.kills,'击退数'],[active,'在场编队数']]){
+ const elimination=s.rules.mode==='eliminate';
+ for(const [values,criterion] of [[s.score,elimination?'击退数':'积分'],[s.kills,'击退数'],[active,'在场编队数']]){
   if(Math.abs(values[0]-values[1])<=eps)continue;
   const why=reached&&criterion==='积分'?'达到目标积分':(reached?'同时达标':'时间到')+' · '+criterion+'领先';
   finish(s,values[0]>values[1]?0:1,why);
   return;
  }
- finish(s,2,'积分、击退数和在场编队数相同');
+ finish(s,2,elimination?'击退数和在场编队数相同':'积分、击退数和在场编队数相同');
 }
 
 function updateZone(s,z,dt,P,log){

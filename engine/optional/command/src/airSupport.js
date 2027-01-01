@@ -1,3 +1,4 @@
+import {difficultyFor16} from './seatDifficulty16.js';
 import {footprint} from './areaEffects.js';
 import {frontIds,inSector,objectiveOpen} from './breakthrough.js';
 import {blastSites} from './earthworks.js';
@@ -43,7 +44,7 @@ function wouldInterrupt(s,t,z){
 }
 export function autoSupport(s,a,bot,log){
  const t=a.t;
- if(a.k!==2||a.manual||!canDrop(a,s.time)||s.time<(s.rules.difficulty==='easy'?125:58)||
+ if(a.k!==2||a.manual||!canDrop(a,s.time)||s.time<(difficultyFor16(s,t)==='easy'?125:58)||
   !(bot===2||(t===0&&bot===3)||(t===1&&(bot===true||bot===1)))||s.time<(a.check||0))return;
  a.check=s.time+6;
  const contacts=s.u.filter(u=>u.t!==t&&!u.dead&&!u.out&&s.sight[t]?.[u.i]&&(!s.battle||inSector(s.battle.phase,u.x,u.z)&&!wouldInterrupt(s,t,s.zones[zoneAt(s,u.x,u.z)])));

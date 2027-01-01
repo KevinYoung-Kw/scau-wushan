@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {opponentSeat16} from './seatDifficulty16.js';
 import {enlist,wound} from './members.js';
 import {initTerrain} from './matchTerrain.js';
 import {layered} from './earthworks.js';
@@ -62,7 +63,7 @@ export function exercise(terrain){
   const doctrines=Array.isArray(config?.doctrines)?[validDoctrine(config.doctrines[0]),validDoctrine(config.doctrines[1])]:
    team===1?[validDoctrine(config?.enemyDoctrine),validDoctrine(config?.doctrine)]:[validDoctrine(config?.doctrine),validDoctrine(config?.enemyDoctrine)];
   const u=(isCampus(r)?campusSpawns(r):spawns(r.size)).map((pos,i)=>company(i,r,pos,doctrines));
-  const s={...startMatch(r,pointsFor(r)),doctrines,setup:config!==undefined,u,air:initAir(r,P),sight:[null,null],damage:[],smokes:[],events:[],fx:[],serial:0,
+  const s={...startMatch(r,pointsFor(r)),doctrines,opponent16:opponentSeat16(config),setup:config!==undefined,u,air:initAir(r,P),sight:[null,null],damage:[],smokes:[],events:[],fx:[],serial:0,
     brain:[0,0],tasks:Array(2*r.size).fill(null)};
   if(workEnabled(r))s.engineers=[0,1].map(()=>({supply:75,next:60,review:12}));
   if(s.engineers)Object.assign(s,{sites:[],terrainEpoch:0,siteSequence:0});

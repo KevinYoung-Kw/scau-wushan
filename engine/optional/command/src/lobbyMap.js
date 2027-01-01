@@ -90,7 +90,7 @@ export function briefingMap(root){
   const scale=get('.scale');scale.firstElementChild.style.width=Math.round(delta)+'px';
   scale.lastElementChild.textContent=grid+' m';
   ctx.fillStyle='#101d19';ctx.fillRect(0,0,w,h);
-  if(map.naturalWidth){
+  if(map.complete&&map.naturalWidth){
    ctx.save();ctx.globalAlpha=.91;ctx.drawImage(fieldPlate(map),...bounds(boundsFor({field:'campus'})));ctx.restore()
   }
   ctx.fillStyle='#091d1b58';ctx.fillRect(0,0,w,h);
@@ -175,7 +175,16 @@ export function briefingMap(root){
  };
  canvas.onpointermove=e=>{canvas.style.cursor=locate(e)?'pointer':'default'};
  canvas.onclick=e=>{const marker=locate(e);if(marker)choose(marker.group)};
- map.onload=redraw;map.src=assetURL('radar.webp');
+ const status=get('.plateStatus');
+ canvas.setAttribute('aria-busy','true');
+ map.fetchPriority='high';
+ map.onload=map.onerror=()=>{
+  canvas.setAttribute('aria-busy','false');
+  status.hidden=!!map.naturalWidth;
+  if(!map.naturalWidth)status.textContent='校园底图不可用 · 显示部署示意';
+  redraw()
+ };
+ map.src=assetURL('radar.webp');
  const observer=new ResizeObserver(redraw);observer.observe(canvas);
- return {set,stop(){observer.disconnect();map.onload=null;if(frame)cancelAnimationFrame(frame)}}
+ return {set,stop(){observer.disconnect();map.onload=map.onerror=null;if(frame)cancelAnimationFrame(frame)}}
 }

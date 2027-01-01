@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {currentMeeting} from './vehicleMeeting.js';
 import {reviseRoute} from './routeTransaction.js';
 import {arrival,stranded,watchQueue} from './vehicleQueue.js';
 import {delegated} from './sectorCommand.js';
@@ -8,10 +9,10 @@ import {shoulder,turnout} from './vehicleTurnout.js';
 // endpoint even if another command would cross the same junction later.
 const sq=(x,z)=>x*x+z*z;
 const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
-function trace(u,m,end,rolling){
+function trace(u,m,end,rolling,passage){
  const legs=[],dots=[];
  let x=u.x,z=u.z,d=0,sample=0,curve=Infinity,last=null;
- if((u.engage<0||rolling)&&!u.lostLinkAt)for(let i=0;i<Math.min(14,u.path.length)&&d<30;i++){
+ if(!passage?.waiting&&(u.engage<0||rolling)&&!u.lostLinkAt)for(let i=0;i<Math.min(14,u.path.length)&&d<30;i++){
   const p=u.path[i],dx=p[0]-x,dz=p[1]-z,len=Math.hypot(dx,dz);
   if(len>.01){
    const fx=dx/len,fz=dz/len,n=Math.min(len,30-d);
@@ -22,7 +23,7 @@ function trace(u,m,end,rolling){
   }
   if(p===end)break
  }
- return {u,m,legs,dots,curve,d,cap:Infinity,other:null,kind:'',gap:Infinity}
+ return {u,m,legs,dots,curve,d,passage,cap:Infinity,other:null,kind:'',gap:Infinity}
 }
 // Find real occupants ahead, including those just beyond a turn. The
 // leading hull projects a different width and depth at every heading.
@@ -66,8 +67,10 @@ function meeting(P,a,b){
  return gate
 }
 function pair(P,a,b){
+ if(a.passage?.other===b.u||b.passage?.other===a.u)return;
  if(!a.legs.length&&!b.legs.length||sq(a.u.x-b.u.x,a.u.z-b.u.z)>57**2)return;
- const ab=occupied(P,a,b),ba=occupied(P,b,a);
+ const ab=a.crossing===b.u?null:occupied(P,a,b);
+ const ba=b.crossing===a.u?null:occupied(P,b,a);
  if(ab?.align<-.62||ba?.align<-.62){
   if(ab)constrain(a,b,'opposite',ab.gap);
   if(ba)constrain(b,a,'opposite',ba.gap);
@@ -97,8 +100,10 @@ export function vehicleFlow(P,nav,equipment){
   const lanes=[[],[]];
   for(const u of s.u){
    if(!u||u.k===2||u.dead||u.hidden||u.out)continue;
+   const passage=currentMeeting(s,u,memory);
    const rolling=memory.get(u.path)?.go>s.time;
-   const row=trace(u,equipment[u.k],nav.active(u)?.end||u.path.at(-1),rolling);
+   const row=trace(u,equipment[u.k],nav.active(u)?.end||u.path.at(-1),rolling,passage);
+   if(rolling)row.crossing=checkedCrossing(s,u,memory.get(u.path));
    row.sight=s.sight?(s.sight[u.t]||[]):null;
    // Close up slowly behind a stranded crew on this same objective.
    if(u.v<1.1){
@@ -110,6 +115,7 @@ export function vehicleFlow(P,nav,equipment){
   }
   for(const lane of lanes)for(const a of lane){
    const {u,other}=a;
+   if(a.passage){a.history=memory.get(u.path);a.now=s.time;queues.delete(u);continue}
    if(!u.path.length&&u.engage<0){
     if(queues.has(u))watchQueue(s,a,queues);
     continue
@@ -140,6 +146,7 @@ export function vehicleFlow(P,nav,equipment){
     history.by=other.i;history.at=s.time;history.tries=0
    }
    a.held=s.time-history.at;
+   if(a.held>3.5&&s.battle&&u.v<.12&&other.v<.12&&u.engage<0&&other.engage<0&&a.kind!=='merge')a.meet=s;
    if(a.held>2.5&&a.kind==='follow'&&a.gap<5.5&&u.v<.45&&!u.pending&&other.engage>=0){
     const head=frames.get(other);
     if(!head.waiter||a.gap<head.waiter.gap)head.waiter=a;
@@ -267,4 +274,16 @@ function queuedShooter(s,a,memory){
      !(w.waitLine>s.time)||sq(w.x-v.x,w.z-v.z)>50**2||!onMarch(s,w)||s.tasks[w.i].zone!==task.zone)continue;
   if(++count>=2)return {s,h,zone,foe:v.engage}
  }
+}
+
+// A flank outside the physical lane can still be inside the predicted
+// stopping envelope. A fresh sweep supersedes that one prediction only.
+// All live hulls, including the yielding crew, still block each step.
+function checkedCrossing(s,u,h){
+ const p=h.crossCheck;
+ if(!p||p.epoch!==s.terrainEpoch||s.time-p.at>6||s.time<p.at||u.path[0]!==p.first||
+    sq(p.x-u.x,p.z-u.z)>=(p.reach-.15)**2||!onMarch(s,u))return;
+ const w=s.u[h.crossBy];
+ if(w&&w.entryAt===h.crossLife&&w.path.at(-1)===p.peer&&w.x===p.bx&&w.z===p.bz&&w.yaw===p.yaw&&
+    w.engage<0&&w.t===u.t&&onMarch(s,w)&&s.tasks[w.i].zone===s.tasks[u.i].zone)return w
 }

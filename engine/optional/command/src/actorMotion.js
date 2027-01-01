@@ -300,7 +300,10 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
     // At an inside corner a grid cell can hide a guard's body or
     // an incoming file from steering, even on one unobstructed floor.
     const overlapping=crossing&&len<.8**2;
-    const approaching=len<1.06**2&&(!m.rejoining&&!q.rejoining&&!u.inFile||
+    // A returning walker and a friend entering cover can meet at the
+    // same seam while their squad is in contact. Keep the body brake.
+    const approaching=len<1.06**2&&(own&&(m.rejoining&&q.cover||q.rejoining&&m.cover)||
+     !m.rejoining&&!q.rejoining&&!u.inFile||
      own&&!u.manualOrder&&!m.threat&&(m.rejoining&&q.post?.arrived||
      u.engage<0&&u.inFile&&(m.rejoining||q.rejoining)));
     if((overlapping||approaching)&&len<clearance*clearance){

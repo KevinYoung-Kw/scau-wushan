@@ -27,7 +27,9 @@ export function course16(){
    anchor=p;turn=null;return heading
   }
   const x=p.x-anchor.x,z=p.z-anchor.z;
-  if(x*x+z*z<1.25**2)return heading;
+  // Wait for a stride and its recovery. A step around one teammate
+  // should not rotate the whole view while the subject takes a post.
+  if(x*x+z*z<2.25**2)return heading;
   const next=Math.atan2(x,z);
   const gap=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   if(gap(next,heading)<.85||turn!=null&&gap(turn,next)<.56){
@@ -76,7 +78,7 @@ export function followTarget16(g,f,toast){
    g.viewSubject16={i:u.i,j:k};
    const d=Math.hypot(p.x-origin.x,p.z-origin.z);
    f.glide(p.x,p.z,Math.max(7,r.desired||r.d),r.angle,r.tilt,u.i,
-    Math.max(.38,Math.min(1.35,.32+Math.sqrt(d)*.13)));
+    Math.max(.38,Math.min(1.35,.32+Math.sqrt(d)*.13)),{...g.watchMan,damage:g.s.damage});
    toast((j+1)+' 号离场 · 转看同班 '+(k+1)+' 号',2400);
    old=null
   }

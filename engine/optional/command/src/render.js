@@ -1,4 +1,5 @@
 import {fieldPlate} from './fieldPlate.js';
+import {followLens16} from './followLens16.js';
 import {cameraBoom} from './cameraBoom.js';
 import {advance,fieldPitch,fieldFov,shiftPivot,smooth,createCameraMove,followTurn} from './zoom.js';
 import {boundsFor} from './battlefield.js';
@@ -35,7 +36,7 @@ export function createField(view,P,{session,horizon}={}){
  const rig={flight:-1,x:-669,z:-131,d:12.6,desired:12.6,angle:2.055,tilt:.195,follow:1,tracking:true};
  const zoom={velocity:0,point:null},move=createCameraMove(rig),orbit={rate:0};
  let floorY,boom=1,followed=-1,resetLens=true;
- const lens=cameraBoom(P);
+ const lens=cameraBoom(P),guide=followLens16(P);
  function stopZoom(){move.cancel();rig.desired=rig.d;zoom.point=null;zoom.velocity=0}
  function zoomTo(d,cursor,damage){
   move.cancel();
@@ -160,11 +161,17 @@ export function createField(view,P,{session,horizon}={}){
   const oldWatch=watched;
   watched=crowd.focus(s,reset,unit,watch?.j);
   const changeWatch=oldWatch?.i!==watched?.i||oldWatch?.j!==watched?.j;
+  const automatic=watched&&rig.tracking&&!game.observer15&&!lab&&!plane;
+  if(!automatic||reset)guide.reset();
   const flying=move.tick(dt,watched||selected);
   if(!flying&&selected&&!plane&&rig.follow>=0){
    const subject=watched||selected;
    rig.x=subject.x;rig.z=subject.z;
-   if(rig.tracking)rig.angle+=followTurn(orbit,diff(game.observer15?.angle??game.followAngle16??subject.yaw+.49,rig.angle),rig.d,dt);
+   if(rig.tracking){
+    let course=game.observer15?.angle??game.followAngle16??subject.yaw+.49;
+    if(automatic)course=guide.choose(watched,rig.d,rig.tilt,course,dt,s.damage);
+    rig.angle+=followTurn(orbit,diff(course,rig.angle),rig.d,dt)
+   }
    else orbit.rate=0
   }else orbit.rate=0;
 
@@ -277,7 +284,14 @@ export function createField(view,P,{session,horizon}={}){
   ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);
   let e=ray.ray.origin,p=ray.ray.at(Math.max(600,cam.far*1.8),new V());return P.hit(e.x,e.y,e.z,p.x,p.y,p.z,damage)
  }
- function glide(x,z,d,angle=0,pitch=.45,follow=-1,seconds=0){
+ function glide(x,z,d,angle=0,pitch=.45,follow=-1,seconds=0,person=null){
+   if(person&&person.i===follow&&d<=23){
+    const p={i:follow,j:person.j,x,z};
+    guide.reset();
+    angle=guide.choose(p,d,pitch,angle,0,person.damage);
+    if(seconds&&rig.follow===follow&&guide.across(rig,p,person.damage))
+     return go(x,z,d,angle,pitch,follow)
+   }
    if(rig.flight>=0)return go(x,z,d,angle,pitch,follow);
    stopZoom();
    move.start(x,z,d,angle,pitch,follow,seconds);

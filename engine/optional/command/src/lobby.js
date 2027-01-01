@@ -84,6 +84,7 @@ function layout(best,canBack){
   </div>
   <div class="mapPlate">
    <canvas id="planImage" role="img" aria-label="演习区部署示意图"></canvas>
+   <span class="plateStatus" role="status">正在载入校园底图</span>
    <div class="north">N ${north}</div>
    <div class="legend"><span id="legendBlue"></span><span id="legendRed"></span></div>
    <div class="scale"><i></i><span></span></div>

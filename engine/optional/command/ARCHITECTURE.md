@@ -16,6 +16,13 @@
 
 例如，一个班在第三站遇到障碍时，玩家的站点列表会保留。导航层可以替换局部路段，等待通行的队员仍能侧移。玩家改发驻守令后，旧搜索结果不能再把班组拉回第三站。
 
+## 谁能改变当前决定
+
+- [seatDifficulty16.js](src/seatDifficulty16.js) 在创建对局时判定玩家席位。新单人局将对手写在私有状态，双方真人的房间记为 `null`，未含此字段的存档保留旧版全局难度。启停自动调度、切换观察视角、处理重连都不会改写这个值。
+- [sectorSpace.js](src/sectorSpace.js) 按据点分配席位，交换时交接职责和席位号。计算接替人选时只统计同队在同一条接近路线上的队员。[fieldPosts.js](src/fieldPosts.js) 只在连续观测到压力且到位人数不足时启用下一名候选。手动命令、尚未完成的换区和交接冷却优先。
+- [vehicleMeeting.js](src/vehicleMeeting.js) 将两辆车的暂让、停靠与重新汇入作为一项共享安排，和原路径、命令及地形版本绑定。每步只推进一次。局部路点仍由 [routeTransaction.js](src/routeTransaction.js) 更新。任一方换令、失效或地形变化都会释放同步等待，后续可按当前任务重算。验证覆盖三段中的每一段读档。
+- [followLens16.js](src/followLens16.js) 用已发布的位置和场景遮挡决定自动镜头的朝向。[cameraBoom.js](src/cameraBoom.js) 逐帧处理实际镜头碰撞。前者有短时缓存，后者在命中遮挡时立即生效。手动转动、空中镜头、导演和全校视角不经过近景自动转向。
+
 ## 每个推演步
 
 [sim.js](src/sim.js) 装配地形、单位、命令、导航和伤害处理。[simulation16.js](src/simulation16.js) 负责固定顺序。正常对局每步 0.05 秒，最后一步受剩余时限约束。

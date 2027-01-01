@@ -41,3 +41,36 @@ for(let i=0;i<40;i++){
 assert.equal(bearing(pose(7,3,0),false,0),0)
 assert.equal(bearing(pose(10,3,0),false,0),Math.PI/2)
 console.log('PASS maintained course through queue, explicit stop, automatic adjacent focus, seat selection')
+
+// An automatic follow can turn along a passage. Do not turn either
+// the camera or the subject when a player owns the orbit.
+{
+ const {followLens16}=require('./followLens16.js')
+ let hits=0
+ const P={height:()=>0,hit(x,y,z,a,b,c,damage){
+  hits++
+  if(damage?.gap||Math.abs(a)<1.68)return null
+  const t=(Math.sign(a)*1.68-x)/(a-x)
+  return {x:x+(a-x)*t,y:y+(b-y)*t,z:z+(c-z)*t,solid:true}
+ }}
+ const lens=followLens16(P)
+ const subject=Object.freeze({i:4,j:1,x:0,z:0})
+ const bearing=lens.choose(subject,8.6,.22,.44,0)
+ assert.ok(Math.abs(bearing)<.13)
+ assert.ok(hits<=100)
+ const before=hits
+ for(let f=0;f<7;f++)assert.equal(lens.choose(subject,8.6,.22,.44,1/60),bearing)
+ assert.equal(hits,before)
+ assert.equal(lens.choose(subject,8.6,.22,.44,.24,{gap:true}),.44)
+ assert.equal(lens.across(subject,{x:0,z:20}),false)
+ assert.equal(lens.across(subject,{x:12,z:10}),true)
+ assert.equal(lens.across(subject,{x:12,z:10},{gap:true}),false)
+ const calls=hits
+ assert.equal(lens.choose(null,9,.22,.44,.2),.44)
+ assert.equal(lens.choose(subject,75,.22,.44,.2),.44)
+ assert.equal(lens.choose(subject,8,1.11,.44,.2),.44)
+ assert.equal(hits,calls)
+ const sealed=followLens16({height:()=>0,hit:()=>({x:.1,z:.1,solid:true})})
+ assert.equal(sealed.choose(subject,8,.2,.6,0),.6)
+}
+console.log('PASS corridor lens, unobstructed course, natural cadence, inactive and wide views')

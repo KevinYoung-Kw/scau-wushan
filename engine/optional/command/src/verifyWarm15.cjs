@@ -4,6 +4,7 @@ const T=require('three');
 const {warm}=require('./warm.js');
 const {releaseUnitAssets}=require('./units.js');
 module.exports=async function verifyWarm15(){
+ await verifySitePrograms();
  const scene=new T.Scene(),camera=new T.PerspectiveCamera();
  const plain=new T.MeshStandardMaterial(),lit=new T.MeshStandardMaterial();
  lit.envMap=new T.Texture();lit.envMap.mapping=T.EquirectangularReflectionMapping;
@@ -74,4 +75,55 @@ module.exports=async function verifyWarm15(){
   for(const x of [instances,colors,geometry,second,plain,lit.envMap,lit])x.dispose();
   releaseUnitAssets()
  }
+}
+
+async function verifySitePrograms(){
+ const {guardSiteLinks}=require('./warm.js');
+ const scene={},camera={},target={},hdr={},work={},oldPrime=async()=>{};
+ const events=[],a={},b={},signal=new AbortController().signal;
+ const ready={program:{},isReady:()=>true,getUniforms:()=>events.push('ready')};
+ let polls=0;
+ const later={program:{},isReady:()=>++polls>1,getUniforms:()=>events.push('later')};
+ const gone={program:undefined,isReady:()=>assert.fail('disposed')};
+ const root={traverse(f){f({material:a});f({material:[b,a]});f({})}};
+ const props=new Map([[a,{programs:new Map([[0,ready],[1,later]])}],
+  [b,{programs:new Map([[0,gone],[1,ready]])}]]);
+ let actual=target,parallel=true,fail,releaseWhileLinking;
+ const renderer={getContext:()=>({getExtension:()=>parallel}),
+  getRenderTarget:()=>actual,getActiveCubeFace:()=>3,getActiveMipmapLevel:()=>2,
+  setRenderTarget(t,face,mip){actual=t;if(t===target)assert.deepEqual([face,mip],[3,2])},
+  properties:props,
+  compileAsync(group,eye,world){
+   assert.equal(group,root);assert.equal(eye,camera);assert.equal(world,scene);
+   assert.equal(actual,hdr);events.push('compile');
+   if(fail)throw fail;
+   return Promise.resolve().then(()=>{assert.equal(actual,target);releaseWhileLinking?.()})
+  }};
+ const proto={async prepare(model,queue,token,arrival){
+  assert.equal(this,sites);assert.equal(model,root);assert.equal(queue,work);
+  assert.equal(arrival,true);token.throwIfAborted();events.push('prepare');return 42
+ }};
+ const sites=Object.assign(Object.create(proto),{prime:oldPrime});
+ const jobs={async run(task,token){for(const _ of task){token.throwIfAborted();events.push('step')}}};
+ const view={renderer,scene,camera,finish:{target:hdr},landscape:{sites,jobs}};
+ const go=()=>sites.prepare(root,work,signal,true);
+ const release=guardSiteLinks(view);
+ assert.equal(sites.prime,undefined);assert.equal(await go(),42);
+ assert.deepEqual(events,['prepare','compile','ready','step','later','step']);
+ const stopped=new AbortController();stopped.abort();
+ await assert.rejects(sites.prepare(root,work,stopped.signal,true),{name:'AbortError'});
+ fail=new Error('compile error');
+ await assert.rejects(go(),fail);assert.equal(actual,target);fail=null;
+ const read=ready.getUniforms;
+ ready.getUniforms=()=>{throw new Error('program diagnostics')};
+ await assert.rejects(go(),/program diagnostics/);ready.getUniforms=read;
+ events.length=0;releaseWhileLinking=release;
+ assert.equal(await go(),42);assert.deepEqual(events,['prepare','compile']);
+ release();assert.equal(sites.prime,oldPrime);assert(!Object.hasOwn(sites,'prepare'));
+ const second=guardSiteLinks(view),owner=async()=>{};
+ sites.prepare=owner;sites.prime=owner;second();
+ assert.equal(sites.prepare,owner);assert.equal(sites.prime,owner);
+ parallel=false;
+ const fallback=guardSiteLinks(view);assert.equal(sites.prepare,owner);fallback();
+ assert.equal(guardSiteLinks({...view,software:true}),undefined)
 }

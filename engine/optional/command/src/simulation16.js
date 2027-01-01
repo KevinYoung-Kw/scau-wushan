@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {difficultyFor16} from './seatDifficulty16.js';
 import {torso} from './squadMotion.js';
 import {service} from './sentries.js';
 import {individuals} from './members.js';
@@ -31,9 +32,9 @@ export function simulation16({P,equipment,log,call,baseOrder,automate,cancel,pum
   directives(s,0,baseOrder,log,P);directives(s,1,baseOrder,log,P);
   if(bot===true||bot===1||bot===2)(s.battle?battleAI:commandAI)(s,1,automate,P,dt);
   if(bot===3||bot===2)(s.battle?battleAI:commandAI)(s,0,automate,P,dt);
-  if(!s.battle&&s.rules.difficulty!=='easy'){
-   if(bot===true||bot===1||bot===2)staff(s,1,log);
-   if(bot===3||bot===2)staff(s,0,log)
+  if(!s.battle){
+   if((bot===true||bot===1||bot===2)&&difficultyFor16(s,1)!=='easy')staff(s,1,log);
+   if((bot===3||bot===2)&&difficultyFor16(s,0)!=='easy')staff(s,0,log)
   }
  }
  function navigation(s){

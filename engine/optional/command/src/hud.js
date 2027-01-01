@@ -534,7 +534,7 @@ export function ui(g,f,P,B,bytes){
   const reserve=(x,y,dx,dy)=>reserved.push({x,y,w:dx,h:dy});
   mapPins=[];
   mc.fillStyle=full?'#101b14':'#1a261c';mc.fillRect(0,0,w,h);
-  if(map.naturalWidth){
+  if(map.complete&&map.naturalWidth){
    const [x,y]=pt(-1600,-1152),sx=Math.max(0,-x/sc),sy=Math.max(0,-y/sc);
    const dx=Math.min(3200,(w-x)/sc)-sx,dy=Math.min(1984,(h-y)/sc)-sy;
    // The source albedo is 4000×2480 pixels while its footprint is 3200×1984 m.

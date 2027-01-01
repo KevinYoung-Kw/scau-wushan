@@ -159,6 +159,7 @@
  align-self:center;height:100%;border-top:1px solid #6f7b64;
 }
 #prep #planImage{position:absolute;inset:0;width:100%;height:100%;filter:brightness(1.12) saturate(.97)}
+#prep .plateStatus{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:5px 10px;background:#0d1e1ae8;color:#efe2bc;font-size:12px;white-space:nowrap;pointer-events:none}
 #prep .mapPlate:after{
  content:"";position:absolute;inset:0;pointer-events:none;
  --mark:linear-gradient(#e3c885,#e3c885);

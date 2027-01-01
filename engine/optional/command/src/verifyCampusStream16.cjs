@@ -4,6 +4,45 @@ const T=require('three');
 const {campusStream,cameraArrival}=require('./campusStream16.js');
 const {siteBounds,siteNormals}=require('./surfaceGeometry16.js');
 const {splitSiteGlb}=require('./surfaceBinary16.cjs');
+const {shadeSource}=require('./surfaceSites16.cjs');
+
+function compareShade(){
+ // Exercise the adapter on a self-contained radial kernel. Include partial
+ // crowns, shared pixels, exact radius ties and trees outside the texture.
+ function draw(b,n,x,z,width,trunk,species,level){
+  const rr=1/(width*width),density=species===5?.49:species===4?.62:.78;
+  const low=Math.max(0,Math.floor(x-width)),end=Math.min(n-1,Math.ceil(x+width));
+  const north=Math.max(0,Math.floor(z-width)),south=Math.min(n-1,Math.ceil(z+width));
+  for(let v=north;v<=south;v++)for(let u=low;u<=end;u++){
+   const d=(u-x)*(u-x)+(v-z)*(v-z),q=1-d*rr;
+   if(q<=0)continue;
+   const p=4*(v*n+u),shade=q*q*density;
+   if(shade*255>b[p]){
+    b[p+2]=(species+1)*24;b[p+3]=level
+   }
+   b[p]+=Math.round((255-b[p])*shade);
+   const weight=Math.max(0,1-d/(trunk*trunk));
+   b[p+1]=Math.max(b[p+1],Math.round(255*weight*weight*weight))
+  }
+ }
+ const source=draw.toString(),patch=shadeSource(source);
+ assert(patch&&patch!==source);
+ assert.equal(shadeSource(patch),undefined);
+ assert.equal(shadeSource(source.replace('q=1-d*rr','q=d*rr')),undefined);
+ assert.equal(shadeSource(source+source),undefined);
+ const fast=require('node:vm').runInNewContext('('+patch+')');
+ for(const n of [256,512]){
+  const expected=new Uint8Array(n*n*4),actual=expected.slice();
+  for(let i=0;i<160;i++){
+   const x=i<8?[-20,-4,0,.5,7,7,n-1,n+4][i]:n*.5+Math.cos(i*17)*36;
+   const z=i<8?9:n*.5+Math.sin(i*13)*27;
+   const args=[n,x,z,i<8?8:1.25+i%17,i<8?3:1.1+i%4,i%6,1+i%255];
+   draw(expected,...args);fast(actual,...args)
+  }
+  assert(expected.some(v=>v>0));
+  assert.deepEqual(actual,expected)
+ }
+}
 
 function compareViews(){
  const bytes=new ArrayBuffer(16*1024*1024),v=new DataView(bytes),start=540;
@@ -49,6 +88,7 @@ function compareGeometry(){
 }
 
 async function verifyCampusStream16(){
+ compareShade();
  compareGeometry();
  compareViews();
  const arrivals=[];

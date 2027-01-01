@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {beginMeeting} from './vehicleMeeting.js';
 import {reviseRoute,routeRecord} from './routeTransaction.js';
 import {relieveQueue,turnsIntoColumn} from './vehicleQueue.js';
 import {divert,trafficState,restoreTraffic} from './footTraffic.js';
@@ -302,8 +303,10 @@ export function deployment(P,equipment){
   if(routeRecord(u)?.repair)return true;
   speed=flow.pace(u,nav.pace(u,speed));
   const traffic=u.k!==2&&cars.frames.get(u);
-  if(traffic&&u.engage<0&&u.path.length>=3)easeBend(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic);
-  if(traffic?.history?.resume&&traffic.history.go>traffic.now&&u.mode==='push'&&!u.manualOrder){
+  if(traffic?.passage?.waiting||!traffic?.passage&&traffic?.history?.meeting){u.v=0;return true}
+  if(traffic?.meet&&beginMeeting(P,nav,traffic,cars.memory,equipment,hull,damage,overlap))return true;
+  if(traffic&&!traffic.passage&&u.engage<0&&u.path.length>=3)easeBend(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic);
+  if(!traffic?.passage&&traffic?.history?.resume&&traffic.history.go>traffic.now&&u.mode==='push'&&!u.manualOrder){
    traffic.history.resume=false;
    if(rejoin(P,nav,u,all,m,hull,damage,nav.active(u)?.end||u.path.at(-1),traffic.history,equipment)){
     u.v=u.wait=0;return true
@@ -318,7 +321,7 @@ export function deployment(P,equipment){
   // Anticipate a stationary queue before the bumper reaches it. Looking
   // ahead leaves space for the vehicle to rotate into the bypass lane.
   const until=(look.get(u.path)||0)-dt;
-  if(until<=0&&Math.abs(delta)<.42&&dist(point(u),nav.active(u)?.end||u.path.at(-1))>7){
+  if(!traffic?.passage&&until<=0&&Math.abs(delta)<.42&&dist(point(u),nav.active(u)?.end||u.path.at(-1))>7){
    look.set(u.path,.6);
    if(!reverse&&cooldown<=0&&giveWay(u,all,b,m,d,hull,damage))return true;
    const range=u.k===2?Math.min(d,5.5):0;
@@ -420,7 +423,7 @@ export function deployment(P,equipment){
   }
   // Finish the checked pivot before translating along its swept path.
   const corner=traffic?.history?.corner;
-  const exact=corner&&u.path.includes(corner);
+  const exact=traffic?.passage||traffic?.crossing||corner&&u.path.includes(corner);
   const v=exact&&Math.abs(delta)>.00001?0:clamp(target,u.v-dt*10,u.v+dt*4.5);
   const step=Math.abs(delta)>1.18?0:Math.min(v*dt,d);
   let nx=u.x+(x-u.x)*step/d,nz=u.z+(z-u.z)*step/d;

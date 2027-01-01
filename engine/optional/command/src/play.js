@@ -278,7 +278,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   hoi.dismissReport();ground(false);mapZoom.cancel();g.big=false;g.mode='';
   const {i,j,aim,label}=shot;
   g.watchMan=j==null?null:{i,j,quick:true};
-  f.glide(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i);
+  f.glide(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i,0,
+   g.watchMan&&{...g.watchMan,damage:g.s.damage});
   toast('前线镜头 · '+label+'　'+(g.team?'红':'蓝')+String(shot.u.slot+1).padStart(2,'0')+(j==null?'':' / '+(j+1)+' 号')+'　J 换镜头 · M 地图',2650)
  }
  function focus(i=selected().i){
@@ -299,7 +300,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(watch!==a[j])g.watchMan={i,j:a[j],quick:true};
    aim={x:a[j+1]*.01,z:a[j+2]*.01,yaw:a[j+3]*.01}
   }
-  g.big=false;g.mode='';f.glide(aim.x,aim.z,u.k===2?8.6:12.6,aim.yaw+.49,u.k===2?.245:.195,i)
+  g.big=false;g.mode='';f.glide(aim.x,aim.z,u.k===2?8.6:12.6,aim.yaw+.49,u.k===2?.245:.195,i,0,
+   g.watchMan?.i===i?{...g.watchMan,damage:g.s.damage}:null)
  }
  const campus=()=>!g.lab&&isCampus(g.s.rules);
  const homeD=()=>Math.max(1930,Math.min(3600,3120*innerHeight/innerWidth));
