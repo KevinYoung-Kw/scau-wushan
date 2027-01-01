@@ -1,8 +1,8 @@
+import {admissionShortfall} from './defence15.js';
 import {commandBar} from './commandBar13.js';
 import {createDirector} from './director.js';
 import {frontIds} from './breakthrough.js';
-import {missionPanel,warnings} from './floating.js';
-import {gridCoord} from './wargame.js';
+import {missionPanel} from './floating.js';
 import './r11.css';
 import {expanded,measure,chapters,headcount} from './organization.js';
 // PLA Joint Command Center UI & Real-Exercise Overlay (R8)
@@ -11,7 +11,7 @@ import {chain,hasLines} from './fronts.js';
 import {equipment as eq} from './sim.js';
 import './hoi.css';
 
-import {$,gameSurface} from './dom.js';
+import {$,gameSurface,touchHints} from './dom.js';
 import {PROJECTS} from './fieldworks.js';
 const pointInstructions={
    patrol:['巡查','指定巡查区'],move:['机动','左键指定位置 · Shift 追加路径'],push:['推进','左键指定推进终点 · Shift 追加路径'],
@@ -49,7 +49,7 @@ export function createHOI(g,api){
  $('hud').append(banner,missionCard,feed);
  const bar=commandBar(g,api,$('frontFlags13'),missionCard,feed),deck=bar.deck;
  const director=createDirector(g,api,$('hud'));
- const floating=missionPanel(missionCard,$('hud')),warn=warnings(g,api,$('hud'),gridCoord);
+ const floating=missionPanel(missionCard,$('hud'));
 
  function setMode(on){
   enabled=!!on;
@@ -97,13 +97,22 @@ export function createHOI(g,api){
  guide.innerHTML='<b></b><span role="status"></span><button id="turnSite">转向 R</button><button id="cancelSupport">取消 Esc</button>';
  $('hud').append(guide);
  $('turnSite').onclick=api.turnSite;$('cancelSupport').onclick=api.cancelSupport;
+ let touchGuide;
  function updateSupport(s,visible){
   const mode=g.mode,site=mode==='site',build=site&&PROJECTS[g.blueprint],bad=site&&g.ghost?.why;
   const aim=pointInstructions[mode];
   guide.hidden=!visible||s.win>=0||!(build||aim);
   if(guide.hidden)return;
+  const touch=touchHints();
+  if(touch!==touchGuide){
+   touchGuide=touch;
+   $('turnSite').textContent=touch?'转向':'转向 R';
+   $('cancelSupport').textContent=touch?'取消':'取消 Esc'
+  }
   const label=build?build.name+' · '+build.cost+' 物资':aim[0];
-  const txt=bad||(g.big&&g.selected.length>1&&(mode==='move'||mode==='push')?'左键点击选点，拖动划线 · Shift 追加':build?'点击空地，步兵将前往施工':mode==='breach'?g.big?'点击射程内的障碍标记':'点击路障或外墙 · M 查看射程':aim[1]);
+  const line=g.big&&g.selected.length>1&&(mode==='move'||mode==='push');
+  const txt=bad||(touch?(build?'点空地放置':line?'点选终点，或拖出阵线':mode==='move'||mode==='push'?'点选终点':mode==='drop'?'点地图或实景地面投弹':mode==='breach'&&!g.big?'点路障或外墙':aim[1]):
+   line?'左键点击选点，拖动划线 · Shift 追加':build?'点击空地，步兵将前往施工':mode==='breach'?g.big?'点击射程内的障碍标记':'点击路障或外墙 · M 查看射程':aim[1]);
   if(guide.firstChild.textContent!==label)guide.firstChild.textContent=label;
   if(guide.children[1].textContent!==txt)guide.children[1].textContent=txt;
   guide.classList.toggle('bad',!!bad);$('turnSite').hidden=!site
@@ -241,9 +250,9 @@ export function createHOI(g,api){
   floating.view(!visible);
   status.hidden=!visible;
   updateSupport(g.s,visible);
-  if(!visible){banner.hidden=true;warn(false);return}
+  if(!visible){banner.hidden=true;return}
   if(performance.now()<lastRefresh)return;
-  lastRefresh=performance.now()+120;warn(true);
+  lastRefresh=performance.now()+120;
 
   const s=g.s,t=g.team,r=s.rules,wg=s.wg,modern=expanded(r),c=chapters[r.chapter];
   $('auto').title=g.auto?'切至手动指挥，保留已下发的命令':s.battle?'系统持续调度，你仍可单独改派分队':'开启自动指挥。手动下令时接管';
@@ -265,7 +274,7 @@ export function createHOI(g,api){
   const meter=$('plaPhase'),tickets=s.battle?.tickets;
   meter.classList.toggle('hasTickets',tickets!=null);
   meter.classList.toggle('lastTickets',tickets!=null&&tickets<=s.battle.capacity*.25);
-  meter.title=tickets==null?'':'蓝方每损失 1 人扣 1 票，归零即败。突破补 '+s.battle.bonus+' 票，上限 '+s.battle.capacity+'。';
+  meter.title=tickets==null?'':'蓝方每损失 1 人扣 1 票，归零即败。'+(s.battle.phase===4?'最后一区不再补票。':'本区突破最多补 '+s.battle.bonus+' 票，余票上限 '+s.battle.capacity+'。');
   if(tickets!=null)meter.style.setProperty('--remaining',(100*tickets/s.battle.capacity)+'%');
   $('plaPhase').textContent=wg?.phase||'实兵对抗中';
 
@@ -297,6 +306,7 @@ export function createHOI(g,api){
   const nextHint=g.mode==='art_he'?'在地图上选择炮火落点':g.mode==='art_smoke'?'在地图上选择烟幕中心':
    g.mode==='drop'?'在地图上选择投弹点':g.mode==='hunt'?'选择地面目标或巡查区域':
    z?'ABCDEFGHI'[z.i]+' · '+z.name+'　'+(focus.danger?'防线告急':focus.high?'限时目标':z.contest?'双方争夺':focus.enemy?'对方控制':focus.held?'巩固阵地':'尚未控制')+' · 友 '+focus.near+' / 可见敌 '+focus.seen:
+   touchHints()?g.planning?'选部队部署，再点'+(g.room?'确认部署':'开战'):'选部队，点机动或推进，再点地图':
    g.planning?'选择部队部署，空格开始推演':'单击连队选中，右键地图下令';
   const evs=(s.events||[]).slice(0,3);
   const feedHtml=evs.map(e=>'<p><b>'+String(Math.floor(e.at/60)).padStart(2,'0')+':'+String(Math.floor(e.at%60)).padStart(2,'0')+'</b> '+e.text+'</p>').join('');
@@ -317,7 +327,9 @@ export function createHOI(g,api){
    $('mNext').textContent=b.op?'渗透 '+('ABCDEFGHI'[b.op.zone])+' · '+b.op.state+' '+Math.floor(b.op.progress)+'/8 秒':b.alarm>=0?'警报 · '+('ABCDEFGHI'[b.alarm])+' 信标异常':(t&&b.defence?'累计进场 '+b.arrived+'/'+b.defence[b.phase]+' 人　':'已进场 '+b.arrived+' 人　')+(b.queued?b.queued+' 队待补位':b.waiting?'下批约 '+b.next+' 秒':'后备 '+b.reserves+' 人');
    if(b.ledger&&!b.op&&!(b.alarm>=0)){
     const l=b.ledger;
-    const arrival=b.waiting?t&&l.admission===0?'本段已满':b.next?'下批约 '+b.next+' 秒':'等待补位':'';
+    const short=admissionShortfall(s,t);
+    const arrival=short?'本区余 '+short.left+' 人名额 · 最小待进分队需 '+short.min+' 人':l.admissionPending?'可进 '+l.admission+' 人 · '+l.nextReleaseIn+' 秒后增额':
+     b.waiting?t&&l.admission===0?'本段已满':b.next?'下批约 '+b.next+' 秒':'等待补位':'';
     $('mNext').textContent='待进 '+l.due+' 人 · 补员池 '+l.reserve+' 人'+(arrival?' · '+arrival:'')
    }
    $('mActions').hidden=true;missionCard.classList.toggle('urgent',seconds<40||b.alarm>=0)

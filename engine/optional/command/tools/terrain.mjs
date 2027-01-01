@@ -3,13 +3,15 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {surfaceFor} from '../../../src/content/surface.ts'
 import {bakeCampusRoutes} from '../src/campusRoute.js'
-import {hostStamp} from '../src/terrainRevision.js'
+import {hostStamp,routeCheck} from '../src/terrainRevision.js'
 import {installInfantry} from '../src/infantry.js'
 import {placements} from './placements.mjs'
 import {survey} from './surface.mjs'
 import {exerciseScenery} from './scenery.mjs'
 import {bakeInfantry} from './bakeInfantry.mjs'
 import {packCampus} from './packCampus.mjs'
+import {bakeFieldPlate} from './bakeFieldPlate.mjs'
+import {bakeSports} from './bakeSports.mjs'
 import {artwork} from './plate.mjs'
 
 const sha=(...data)=>{
@@ -33,13 +35,16 @@ export async function buildTerrain(def,aerialRef){
  const scenery={...exerciseScenery(P,D,scenario),scenario}
  // Cosmetic edits may change the map tag but must not hide a compatible save.
  const gameplay=sha(data,paths,nav,JSON.stringify(forest),JSON.stringify(scenery))
- const revision=sha(host,gameplay,image,JSON.stringify(shadows))
- const tables={revision,gameplay,host,aerial,bounds:P.bounds,triangles:D.nt,...forest,...scenery,shadows}
+ const sports=bakeSports(def.atlas,surface)
+ const fields=await bakeFieldPlate(def,surface,aerialRef)
+ if(fields&&JSON.stringify({...sports,fields}).length<=65536)sports.fields=fields
+ const revision=sha(host,gameplay,image,JSON.stringify(shadows),JSON.stringify(sports))
+ const tables={revision,gameplay,host,aerial,routeCheck:routeCheck(bytes,paths,nav),bounds:P.bounds,triangles:D.nt,...forest,...scenery,shadows,sports}
  const report={revision,gameplay,campus:def.version,aerial,bounds:P.bounds,cells:D.n,triangles:D.nt,trees:surface.trees.length/6,
   tiles:stats.tiles,nodes:stats.nodes,edges:stats.edges,refined,walls,change,verified}
  return {data,paths,nav,image,mime,tables,report}
 }
 
 export function terrainDefine(tables,client=false){
- return {__COMMAND_TERRAIN__:JSON.stringify(client?tables:{...tables,shadows:undefined})}
+ return {__COMMAND_TERRAIN__:JSON.stringify(client?tables:{...tables,shadows:undefined,sports:undefined})}
 }

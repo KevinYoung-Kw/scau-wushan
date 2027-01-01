@@ -1,3 +1,7 @@
+import {createAlerts16} from './alert16.js';
+import {holdMargin} from './frontStatus13.js';
+import {fieldPlate} from './fieldPlate.js';
+import {createFieldTags15} from './fieldTags15.js';
 import {drawObstacles} from './obstacleUI.js';
 import {gameReach} from './contact.js';
 import {frameCampus} from './zoom.js';
@@ -14,7 +18,7 @@ import {sectorsFor} from './battlefield.js'
 import {createFog} from './fog.js'
 import {taskName} from './directives.js'
 import {equipment as eq,call,dist,clamp} from './sim.js'
-import {$} from './dom.js';export {$};
+import {$,touchHints} from './dom.js';export {$};
 import {assetURL} from './assets.js';
 export const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(i=>('0'+i).slice(-2)).join(':');
 const colors=['#8cddf9','#ff8d7c','#ffda8e'];
@@ -143,6 +147,7 @@ export function ui(g,f,P,B,bytes){
  $('tools').innerHTML=[['all','全军','A'],['push','进攻','E'],['hold','固守','H'],['smoke','烟雾','W'],['defense','防空','Y'],['move','机动','Q',true],['target','锁定','T',true],['breach','破障','G',true],['return','回撤','R',true]].map(([id,n,k,adv])=>'<button id="'+id+'"'+(adv?' class="advTool"':'')+' title="'+(id==='breach'?'对地射击':id==='smoke'?'施放烟幕遮断直瞄':n)+' · '+k+'">'+icon(id)+n+'<kbd>'+k+'</kbd></button>').join('');
  $('inspect').querySelector('.unit-summary').addEventListener('click',e=>{if(e.target!==$('min'))$('min').click()});
  const map=new Image();map.src=assetURL('radar.webp');
+ const notify=createAlerts16(g,f,$('hud'),$('raidNotice'));
  const frontCanvas=document.createElement('canvas');frontCanvas.width=64;frontCanvas.height=40;
  const frontCtx=frontCanvas.getContext('2d');
  let frontStamp=-1;
@@ -186,8 +191,11 @@ export function ui(g,f,P,B,bytes){
  let bitmap,closed=false;
  // Decode once at full resolution while the field loads. The radar samples
  // just its own world rectangle even at high zoom.
- if(typeof createImageBitmap==='function')map.decode().then(()=>createImageBitmap(map)).then(img=>{
-  if(closed)img.close();else bitmap=img
+ if(typeof createImageBitmap==='function')map.decode().then(()=>{
+  const photo=fieldPlate(map);
+  return photo===map?createImageBitmap(map):photo
+ }).then(img=>{
+  if(closed)img.close?.();else bitmap=img
  }).catch(()=>{});
  const canvas=$('overlay'),radar=$('radar'),pen=canvas.getContext('2d'),mc=radar.getContext('2d');
  let lens={x:-601,z:-128,scale:1},pins=[],mapPins=[],next=0,lastLog='',hoverMap=null;
@@ -410,8 +418,26 @@ export function ui(g,f,P,B,bytes){
   c.fillText(line2,tx+9,ty+21);
   c.restore();
  }
+ // clientWidth forces pending panel styles into synchronous layout.
+ // In the street view both canvases have explicit CSS dimensions. Read
+ // them once at a size change, keeping map transitions synchronous.
+ const sizes=new Map();
+ const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+  for(const {target} of entries)sizes.delete(target);
+  next=0
+ }):null;
+ resize?.observe(canvas);
+ resize?.observe(radar);
  function ctx(canvas,c){
-   let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,devicePixelRatio);
+   let size=sizes.get(canvas);
+   if(!resize||!size||prevBig!==g.big||prevLab!==g.lab||
+      size[2]!==innerWidth||size[3]!==innerHeight){
+    size=[canvas.clientWidth,canvas.clientHeight,innerWidth,innerHeight];
+    // A closed radar also has a stable size. ResizeObserver invalidates
+    // zero when it reappears. Mode and viewport changes stay synchronous.
+    sizes.set(canvas,size)
+   }
+   const [w,h]=size,r=Math.min(2,devicePixelRatio);
    if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return [w,h]
  }
@@ -528,13 +554,13 @@ export function ui(g,f,P,B,bytes){
   const reserve=(x,y,dx,dy)=>reserved.push({x,y,w:dx,h:dy});
   mapPins=[];
   mc.fillStyle=full?'#101b14':'#1a261c';mc.fillRect(0,0,w,h);
-  if(map.naturalWidth){
+  if(map.complete&&map.naturalWidth){
    const [x,y]=pt(-1600,-1152),sx=Math.max(0,-x/sc),sy=Math.max(0,-y/sc);
    const dx=Math.min(3200,(w-x)/sc)-sx,dy=Math.min(1984,(h-y)/sc)-sy;
    // The source albedo is 4000×2480 pixels while its footprint is 3200×1984 m.
    const kx=map.naturalWidth/3200,ky=map.naturalHeight/1984;
    mc.globalAlpha=full?.85:big?.68:.82;
-   if(dx>0&&dy>0)mc.drawImage(bitmap||map,sx*kx,sy*ky,dx*kx,dy*ky,x+sx*sc,y+sy*sc,dx*sc,dy*sc);
+   if(dx>0&&dy>0)mc.drawImage(bitmap||fieldPlate(map),sx*kx,sy*ky,dx*kx,dy*ky,x+sx*sc,y+sy*sc,dx*sc,dy*sc);
    mc.globalAlpha=1
   }
   dimMap(w,h,pt,big);
@@ -733,7 +759,7 @@ export function ui(g,f,P,B,bytes){
   if(big&&g.mode==='site'&&g.ghost){
    const b=g.ghost,[x,y]=pt(b.x,b.z),k=b.why?'#ff8877':'#a2f3c2';
    box(mc,x,y,Math.max(3,sc*b.dx*2),Math.max(3,sc*b.dz*2),'',k,k+'44',10);
-   box(mc,x,y-29,145,24,b.why||'可施工 · R 转向',k,'#15261cef',12)
+   box(mc,x,y-29,145,24,b.why||(touchHints()?'可施工 · 点空地放置':'可施工 · R 转向'),k,'#15261cef',12)
   }
   mapAir(mc,g,pt,sc,radar,lens,w,h);
   if(g.hoiBubbles&&big)g.hoiBubbles(mc,pt,sc,g.s,w,h,[...objectivePins,...labels]);
@@ -752,7 +778,8 @@ export function ui(g,f,P,B,bytes){
    mc.beginPath();mc.moveTo(...o);mc.arc(...o,r,PI/2-angle-.65,PI/2-angle+.65);mc.closePath();mc.fillStyle='#fffacd30';mc.fill();mc.strokeStyle='#fff4c4';mc.stroke();
    ring(mc,...o,full?3.5:6,'#fff',1.1)
   }else{
-   const help=g.mode==='drop'?w<480?'点地图投弹 · 再按 B 取消':'点击投弹 · Shift 留图 · M 三维 · Esc 取消':g.mode==='hunt'?'点击对手或地面支援 · Esc 取消':g.air>=0?'右键改派巡查区 · F 跟随 · R 返航':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':farMap?w<480?'点军标选中 · 拖动平移':'右键拖出阵线 · 左键平移 · 滚轮缩放':w<570?'点选单位 · 先选机动或推进，再点地图':g.planning?'Shift 加选或框选 · A 全选 · 单选后按 B 布阵':'Shift 加选或框选 · 右键机动 · 拖动平移';
+   const help=touchHints()?(g.mode==='drop'?'点地图投弹':g.mode==='hunt'?'点对手或地面支援':g.mode==='deploy'?'点己方部署区内的路面':g.air>=0?'选飞机后点巡查或选目标':'点军标选中 · 拖动平移 · 双指缩放'):
+    g.mode==='drop'?w<480?'点地图投弹 · 再按 B 取消':'点击投弹 · Shift 留图 · M 三维 · Esc 取消':g.mode==='hunt'?'点击对手或地面支援 · Esc 取消':g.air>=0?'右键改派巡查区 · F 跟随 · R 返航':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':farMap?w<480?'点军标选中 · 拖动平移':'右键拖出阵线 · 左键平移 · 滚轮缩放':w<570?'点选单位 · 先选机动或推进，再点地图':g.planning?'Shift 加选或框选 · A 全选 · 单选后按 B 布阵':'Shift 加选或框选 · 右键机动 · 拖动平移';
    if(!g.showcase&&!g.hoiMode?.())box(mc,w/2,h-19,Math.min(w-10,farMap?288:360),24,help,'#e5e0d0','#19251cee',11);
    if(w>620){
      const lineY=h-(g.hoiMode?.()&&h>300?59:14);
@@ -783,11 +810,13 @@ export function ui(g,f,P,B,bytes){
    drawGridRulers(mc,pt,sc,bounds,full,w,h);
   }
  }
+ const fieldTags=createFieldTags15({$,box,line,ring,colors});
  function field(){
   let [w,h]=ctx(canvas,pen),d=f.rig.d,far=d>30;
   pins=[];if(g.big)return;
-  skyLabels(pen,g,f,P);if(f.rig.flight>=0)return;
   const campus=isCampus(g.s),range=Math.max(144,d*1.38);
+  const tags=campus&&d>470&&!g.lab&&f.rig.flight<0?fieldTags.begin(w,h):null;
+  skyLabels(pen,g,f,P,tags?.air);if(f.rig.flight>=0)return;
   const near=u=>!campus||dist(u,f.rig)<range;
   const proj=(x,z,add=.5)=>f.project(x,f.groundHeight(x,z)+add,z);
   for(const b of g.s.wg?.barrages||[]){
@@ -798,7 +827,9 @@ export function ui(g,f,P,B,bytes){
     const a=j*Math.PI/20,p=proj(b.x+b.radius*Math.cos(a),b.z+b.radius*Math.sin(a),.45);
     if(p&&last)line(pen,last,p,ink,2);last=p
    }
-   const p=proj(b.x,b.z,2);if(p)box(pen,p[0],p[1],128,22,(b.t===g.team?'己方':'来袭')+' · 155　'+Math.max(0,b.impactAt-g.s.time).toFixed(1)+' s',ink,'#231b18ec',11)
+   const p=proj(b.x,b.z,2);if(!p)continue;
+   const text=(b.t===g.team?'己方':'来袭')+' · 155　'+Math.max(0,b.impactAt-g.s.time).toFixed(1)+' s';
+   if(tags)tags.barrage(p,b,text,ink);else box(pen,p[0],p[1],128,22,text,ink,'#231b18ec',11)
   }
   if(campus&&d>840)drawChains(pen,proj,g.s);
   if(far||g.lab)paths(pen,proj,false);
@@ -825,6 +856,7 @@ export function ui(g,f,P,B,bytes){
     if(!p||p[1]<85||dist(z,f.rig)>Math.max(115,d*1.1))continue;
     let [x,y]=p,col=colors[z.team<0?2:z.team];
     if(!far&&dist(z,f.rig)<12)continue;
+    if(tags){tags.objective(x,y,z,letters[z.i]+'  '+(rally?'集结点':z.contest?'争夺中':z.name),col);continue}
     // Near the road keep objectives to a single letter, saving scenery for the player.
     if(!far&&!z.contest){
      pen.save();pen.translate(x,y-12);pen.rotate(PI/4);
@@ -839,8 +871,9 @@ export function ui(g,f,P,B,bytes){
   if(g.lab&&g.case==='demoBreak'&&!far)return;
   if(active(me)&&near(me)&&(g.lab||me.lock>=0)){
    let foe=g.s.u[g.lab?5:me.lock];
-   if(active(foe)&&near(foe)){
-    let {start,end,hit,arc=0}=B.trace(me,foe,g.s),prev=f.project(...start);
+   const arcView=active(foe)&&near(foe)&&B.trace(me,foe,g.s);
+   if(arcView&&!arcView.unavailable){
+    let {start,end,hit,arc=0}=arcView,prev=f.project(...start);
     const col=hit?'#ffb776':'#74c98b';
     for(let j=1;j<=18;j++){
      const t=j/18,p=start.map((v,i)=>v+(end[i]-v)*t);
@@ -858,11 +891,13 @@ export function ui(g,f,P,B,bytes){
    const groups=new Map(),marks=pins.filter(q=>q.z);
    for(const u of g.s.u)if(active(u)&&near(u)){
     const p=proj(u.x,u.z,3);if(!p||p[0]<-10||p[0]>w+10||p[1]<40||p[1]>h)continue;
-    if(!marks.some(q=>Math.abs(q.x-p[0])<47&&Math.abs(q.y-p[1])<16))ring(pen,...p,g.selected.includes(u.i)?4:3,colors[u.t],1.4,'#18241a');
+    if(tags)tags.dot(p,u,g.selected.includes(u.i));
+    else if(!marks.some(q=>Math.abs(q.x-p[0])<47&&Math.abs(q.y-p[1])<16))ring(pen,...p,g.selected.includes(u.i)?4:3,colors[u.t],1.4,'#18241a');
     pins.push({x:p[0],y:p[1],i:u.i,px:p[0],py:p[1],dot:true});
     if(u.t!==g.team)continue;
     const list=groups.get(u.army)||[];list.push([u,p]);groups.set(u.army,list)
    }
+   if(tags)return tags.draw(pen,g,groups,pins);
    for(const [army,list] of groups){
     const [unit,p]=list[0];let x=clamp(p[0],g.commandView?306:40,w-41),y=clamp(p[1]-29,110,h-146);
     if(Math.abs(p[0]-x)>220)continue;
@@ -930,7 +965,7 @@ export function ui(g,f,P,B,bytes){
    const b=g.ghost,d=b.why?'#ff9985':'#a2f3c2',p=proj(b.x,b.z,1.6);
    const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,c])=>proj(b.x+a*b.dx,b.z+c*b.dz,.15));
    if(pts.every(Boolean)){pen.beginPath();for(const v of pts)pen.lineTo(...v);pen.closePath();pen.fillStyle=d+'50';pen.fill();pen.strokeStyle=d;pen.lineWidth=2;pen.stroke()}
-   if(p)box(pen,p[0],p[1]-24,155,20,b.why||'可施工 · R 转向',d,'#142218ee',12)
+   if(p)box(pen,p[0],p[1]-24,155,20,b.why||(touchHints()?'可施工 · 点空地放置':'可施工 · R 转向'),d,'#142218ee',12)
   }
   const tagMap={rear:['穿甲','#ff9870'],flank:['侧击','#ffd269'],ambush:['伏击','#ffae70'],cover:['掩体','#9be3c2'],encircle:['合围','#ff6e6e'],suppress:['压制','#ffd875']};
   for(const h of g.s.fx||[]){
@@ -964,14 +999,27 @@ export function ui(g,f,P,B,bytes){
   $('mode').classList.toggle('redCommand',team===1);
   $('min').setAttribute('aria-expanded',String(!$('details').hidden));
   txt('number',call(u));txt('name',e.name);txt('clock',fmt(lab?s.time:remaining));
-  $('clock').classList.toggle('urgent',!lab&&remaining<=30);
-  $('clock').title=lab?'试验时长':s.battle?'本区剩余时间 · 基础 '+rules.sectorTime/60+' 分钟'+(s.battle.carried?'，本区已结转 '+s.battle.carried+' 秒':''):'剩余时间';
+  const clock=$('clock'),margin=!lab&&s.battle?holdMargin(s,frontIds(s.battle.phase)):null;
+  clock.classList.toggle('urgent',!lab&&remaining<=30);
+  if(margin){
+   if(clock.dataset.slack15!==margin.short)clock.dataset.slack15=margin.short;
+   clock.classList.toggle('short15',margin.lost)
+  }else if(clock.dataset.slack15){
+   delete clock.dataset.slack15;clock.classList.remove('short15')
+  }
+  const timing=lab?'试验时长':s.battle?'本区剩余时间 · 基础 '+rules.sectorTime/60+' 分钟'+(s.battle.carried?'，本区已结转 '+s.battle.carried+' 秒':'')+(margin?'。'+margin.why:''):'剩余时间';
+  if(clock.title!==timing)clock.title=timing;
+  const readout=clock.textContent+' · '+timing;
+  if(clock.getAttribute('aria-label')!==readout)clock.setAttribute('aria-label',readout);
   txt('speed',Math.round(u.v*3.6)+' km/h');txt('height',P.height(u.x,u.z).toFixed(1)+' m');
   const maxHp=u.maxHp||e.hp;
   txt('hp',Math.ceil(u.hp)+' / '+maxHp);$('bar').style.width=(Math.min(1,u.hp/maxHp)*100)+'%';
   txt('range',measure((u.path||[]).reduce((v,p,i,a)=>v+Math.hypot(p[0]-(i?a[i-1][0]:u.x),p[1]-(i?a[i-1][1]:u.z)),0)));
   const foe=s.u[lab?5:u.lock>=0?u.lock:u.engage];
-  txt('los',u.aa&&!u.safe&&u.stance!=='scout'?'专职防空':u.stance==='scout'?'侦察静默':active(foe)&&active(u)?(B.trace(u,foe,s).hit?'实体阻挡':dist(u,foe)>e.range?'超出范围':'弹道畅通'):u.safe?'禁止射击':'自主交战');
+  const arcView=active(foe)&&active(u)&&!u.safe&&!u.aa&&u.stance!=='scout'&&B.trace(u,foe,s);
+  txt('los',u.safe?'禁止射击':u.stance==='scout'?'侦察静默':u.aa?'专职防空':
+   !arcView?'自主交战':arcView.unavailable||(arcView.hit?'实体阻挡':
+    arcView.member==null&&dist(u,foe)>e.range?'超出范围':'弹道畅通'));
   txt('status',u.out?'已淘汰':u.dead?(u.heldBack?'梯队待命':u.entry&&!u.second?'等待入场':'等待补员'):u.sup>=50?'遭到压制':u.routeFailed?(u.replanning?'重选路线':'路线受阻'):u.contact>=0?'侦察接触':u.pending?'规划中':u.regroup?'集结中':u.engage>=0?'正在交战':u.wait>.35?'等待通路':modes[u.mode]||'待命');txt('safe',lab?'验证模式':u.stance==='scout'?'侦察静默':u.safe?'允许射击':'停止射击');
   txt('sound',g.muted?'静音':'音效');$('sound').classList.toggle('active',!g.muted);
   const mode=lab?'试验场':planning?ready?'已准备':'部署中':room?room.phase==='waiting'?'等待加入':room.phase==='paused'?'已暂停':team?'红方指挥':'蓝方指挥':g.auto?'自动推演':g.paused?'已暂停':'总指挥';
@@ -986,9 +1034,10 @@ export function ui(g,f,P,B,bytes){
   txt('pause',planning?room?ready?'取消准备':'确认部署':'开战':g.paused?'继续':'暂停');
   $('pause').classList.toggle('primary',planning||(!room&&g.paused));
   $('pause').classList.toggle('prepared',ready);
-  const guide=$('guideBar');
+  const guide=$('guideBar'),touch=touchHints();
   if(guide){
    const stage=lab?'试验场：点右侧「隔楼 / 同路」后点「试射」':
+    touch?g.air>=0?'选飞机，再指定目标区域':'点选部队 → 选机动或推进 → 点地面下令':
     g.air>=0?'航空模式：右键地图巡查 · B 选目标 · Esc 返回地面':
     planning?'战前部署：① 左键选左侧加强连（或按 U 全军展开）→ ② 右键地图指派目标 → ③ 点「开战」':
     !selected.length?'左键点击左侧加强连或地图部队图标选中部队':
@@ -1078,7 +1127,7 @@ export function ui(g,f,P,B,bytes){
   }
   $('inspect').hidden=!!g.big;
   $('tac').classList.toggle('big',g.big);
-  const log=s.events.slice(0,4).map(m=>'<p><time>'+fmt(m.at)+'</time>'+m.text+'</p>').join('')||'<p>选择加强连或分队，再右键指定目的地。</p>';
+  const log=s.events.slice(0,4).map(m=>'<p><time>'+fmt(m.at)+'</time>'+m.text+'</p>').join('')||(touch?'<p>选部队，点机动或推进，再点地面。</p>':'<p>选择加强连或分队，再右键指定目的地。</p>');
   if(log!==lastLog){$('events').innerHTML=log;lastLog=log}
   if(lab){
    const last=s.damage?.at(-1),hp=Math.ceil(s.u[5].hp);
@@ -1088,13 +1137,15 @@ export function ui(g,f,P,B,bytes){
   }
   $('hint').hidden=g.big||lab||g.tutorial||!g.mode&&!planning&&(room?room.phase!=='waiting':!g.paused||g.auto);
   const keys=(rules.pace==='realism'?'Z / X / C 选营':armies===3?'Z / X / C 选连':armies===2?'Z / X 选连':'1–4 选分队')+(perArmy>1?'　·　J 看前线':'');
-  const setup=ready?'部署完成，等待对方准备':opponentReady?'对方已准备　·　完成部署后点准备':keys+'　·　A 全选　·　右键下令　·　'+(room?'点准备确认':'空格开始');
-  const help=g.mode==='target'?'点击可见的敌方单位　·　Esc 取消':g.mode==='breach'?'点障碍或建筑外墙　·　M 地图　·　右键取消':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':'点击目标位置　·　Shift 追加路线';
-  txt('hint',g.mode?help:planning?setup:room?.phase==='waiting'?'等待对方加入　房间号 '+room.code:'空格继续　·　'+keys+'　·　右键机动');
+  const setup=ready?'部署完成，等待对方准备':opponentReady?'对方已准备　·　完成部署后点准备':touch?'选部队下令，再点'+(room?'确认部署':'开战'):keys+'　·　A 全选　·　右键下令　·　'+(room?'点准备确认':'空格开始');
+  const help=touch?(g.mode==='target'?'点可见的敌方单位':g.mode==='breach'?'点障碍或建筑外墙':g.mode==='deploy'?'点己方部署区内的路面':'点选目标位置'):
+   g.mode==='target'?'点击可见的敌方单位　·　Esc 取消':g.mode==='breach'?'点障碍或建筑外墙　·　M 地图　·　右键取消':g.mode==='deploy'?'点己方部署区内可通行的路面　·　Esc 取消':'点击目标位置　·　Shift 追加路线';
+  txt('hint',g.mode?help:planning?setup:room?.phase==='waiting'?'等待对方加入　房间号 '+room.code:touch?'点继续 · 选部队后可下令':'空格继续　·　'+keys+'　·　右键机动');
  }
  const PI=Math.PI;
  let prevBig,lastSeen='',prevLab,prevSelect='';
  return {draw(){
+    notify(g.s.air?.[g.air]);
     if($('hud').hidden)return;
     if(!g.big||!prevBig)field();
     // A bit mask aliases slots 32..47 with 0..15 at full strength.
@@ -1104,5 +1155,5 @@ export function ui(g,f,P,B,bytes){
       prevSelect=sel;
       next=at+(g.big?48:100);info();overview();lastSeen=seen;prevBig=g.big;prevLab=g.lab
     }
- },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;bitmap?.close();visibility.dispose()}}
+ },get pins(){return pins},get mapPins(){return mapPins},lens,resetRadar,fogStats:visibility.stats,dispose(){closed=true;resize?.disconnect();sizes.clear();bitmap?.close?.();visibility.dispose()}}
 }

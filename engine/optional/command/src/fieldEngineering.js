@@ -1,9 +1,17 @@
 import {terrainView} from './matchTerrain.js';
 import {openObjective} from './openField.js';
 import {distance,claiming} from './sectorCommand.js';
-import {hasRole} from './specialty.js';
+import {hasRole,specialists} from './specialty.js';
 import {postRoom} from './footTraffic.js';
 import {frontIds} from './breakthrough.js';
+
+// Automatic projects are optional. Verify access from an actual crew,
+// including stragglers, before pulling a squad off its current task.
+// A player can still explicitly send a squad around a blocked corner.
+export function nearbyCrew(P,u,r,x,z){
+ if(!u.men||!P.segment)return true;
+ return specialists(u,r,2,3).some(m=>P.segment(m.x,m.z,x,z,.32))
+}
 
 // Only an AI-owned, unfinished project may be withdrawn on a sector change.
 export function reviewProjects(s,t,order){
@@ -52,6 +60,7 @@ export function prepareField(P,s,t,spares,lanes,order){
     ((v.x-x)**2+(v.z-y)**2<8**2||v.k!==2&&v.path?.slice(0,3).some(p=>(p[0]-x)**2+(p[1]-y)**2<10**2))))continue;
    if(!open&&Math.hypot(x-u.x,y-u.z)>73)continue;
    if(P.connected&&!P.connected(u.x,u.z,x,y,.4))continue;
+   if(!nearbyCrew(P,u,s.rules,x,y))continue;
    const kind=n>0&&z.team===t&&s.engineers[t].supply>=75&&!owned.some(b=>b.kind==='aid'&&(b.automaticZone===z.i||distance(b,z)<115))?'aid':'sand';
    if(++queries>6)return false;
    const next=s.siteSequence;

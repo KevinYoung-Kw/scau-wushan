@@ -1,3 +1,4 @@
+import {reviseRoute} from './routeTransaction.js';
 // The squad marker is a route cursor, never a physical body. If death or
 // an interruption leaves every surviving person far behind it, restore it
 // to the real formation instead of scouting, shooting or claiming from an
@@ -35,7 +36,7 @@ export function restoreLink(P,s,ctx){
     }
     link=r
    }
-   u.path.unshift(...link)
+   if(!reviseRoute(u,s.time,0,link,'formation-link'))return searched
   }
  }
  u.x=x;u.z=z;u.v=0;u.spreadBound=0;u.trail=[];u.waitLine=u.lineAt=u.wait=u.lostLinkAt=0;

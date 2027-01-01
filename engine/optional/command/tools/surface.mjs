@@ -86,7 +86,7 @@ function clearance(cost,track,foot,w,h,H){
 
 // A very thin wall may cross a cell without covering its centre. Resolve
 // those cells in the actual byte stream before generating either route graph.
-export function closeWallCells(P,{w,h,x0,z0,H,foot}){
+export function closeWallCells(P,{w,h,x0,z0,H,foot,track},treeFree){
  const blocked=[]
  for(let i=0;i<foot.length;i++){
   if(foot[i]<32)continue
@@ -100,6 +100,10 @@ export function closeWallCells(P,{w,h,x0,z0,H,foot}){
    if(x+a<0||x+a>=w||z+b<0||z+b>=h)continue
    const k=i+a+b*w
    foot[k]=Math.min(r,foot[k])
+   // Apply the same solid wall to both vehicle grids. Otherwise the
+   // tree-removal overlay can restore a route through this wall.
+   if(track)track[k]=Math.min(r,track[k])
+   if(treeFree)treeFree[k]=Math.min(r,treeFree[k])
   }
  }
  return blocked.length
@@ -220,7 +224,7 @@ export function survey(s,plots,entities){
  const original=track.slice()
  const P=physics(bytes,null,{original:true})
  const refined=refine(P,D,g.meta.roads,(x,z)=>s.isWet(x,z))
- const walls=closeWallCells(P,D)
+ const walls=closeWallCells(P,D,treeFree)
  const forest=treeTable(s.trees,track,treeFree,original)
  return {bytes,D,P,forest,refined,walls}
 }

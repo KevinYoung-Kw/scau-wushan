@@ -1,32 +1,26 @@
-import {torso} from './squadMotion.js';
-import {gameReach,waitForSpace} from './contact.js';
-import {service} from './sentries.js';
-import {individuals,enlist,wound} from './members.js';
-import {initTerrain,observeTerrain} from './matchTerrain.js';
-import {layered,buildOrder,buildTick,dent} from './earthworks.js';
+// SPDX-License-Identifier: MIT
+import {opponentSeat16} from './seatDifficulty16.js';
+import {enlist,wound} from './members.js';
+import {initTerrain} from './matchTerrain.js';
+import {layered} from './earthworks.js';
 import {hasRole} from './specialty.js';
-import {frontIds,gateHeading} from './breakthrough.js';
-import {strikeTrees,revealTrees} from './timber.js';
-import {canEnter,relieve} from './sectorSpace.js';
+import {gateHeading} from './breakthrough.js';
+import {canEnter} from './sectorSpace.js';
 import {applyCampaign} from './campaign13State.js';
-import {initSiege,arrive,battleAI,infiltrate,sectorOrders,tickRelay} from './siege.js';
-import {react} from './dispersion.js';
-import {expanded,complement,typeAt,attrition,recoverCap} from './organization.js';
-import {workEnabled,construct,tickWorks,protect} from './fieldworks.js';
-import {expedite,staff} from './resupply.js';
-import {airBattle,setDefense} from './airCombat.js';
-import {airEffects} from './airSupport.js';
-import {initAir,airOrder,fly} from './aviation.js';
-import {isCampus,pointsFor,lakePoints,nearPoint,campusSpawns,boundsFor,mapPoint} from './battlefield.js';
-import {rules,startMatch,loseUnit,settleMatch,record} from './rules.js';
-import {callArtillery,tickWargame,hqIntact,isJammed} from './wargame.js';
+import {initSiege,arrive} from './siege.js';
+import {expanded,complement,typeAt,attrition} from './organization.js';
+import {workEnabled,protect} from './fieldworks.js';
+import {initAir} from './aviation.js';
+import {isCampus,pointsFor,lakePoints,nearPoint,campusSpawns,boundsFor} from './battlefield.js';
+import {rules,startMatch,loseUnit} from './rules.js';
 import {deployment} from './deployment.js';
-import {commandAI} from './ai.js';
-import {dispatch,directives} from './directives.js';
-export {rules};
+import {commandGateway16} from './commandGateway16.js';
 import {tactical,perspective,seenBy,sightStats} from './logic.js';
 import {localDecisions,stance} from './operations.js';
-import {combatDamage,suppressAmount,applySuppression,decaySuppression,speedScale,deploySmoke,tickSmokes,validDoctrine,doctrineOf,unitMaxHp,unitSpeed,unitVision,awardKill} from './tactics.js';
+import {validDoctrine,doctrineOf,unitMaxHp,unitVision,awardKill} from './tactics.js';
+import {simulation16} from './simulation16.js';
+import {groundTick16} from './groundTick16.js';
+export {rules};
 export {perspective};
 // Simplified, fictional game rules. All coordinates are in the Wushan world.
 export const equipment=[
@@ -43,14 +37,14 @@ export const call=u=>(u.t?'红':'蓝')+String((u.slot??u.k)+1).padStart(2,'0');
 const rotate=(a,b,by)=>a+clamp(diff(b,a),-by,by);
 export function exercise(terrain){
  const P=layered(terrain);
- const {sight,trace,visible,fire,breachPath,breachTick,strike}=tactical(P,equipment,log,call);
+ const {sight,trace,visible,acquire,preview,fire,breachPath,breachTick,strike}=tactical(P,equipment,log,call);
  const {spawns,move,enqueue,cancel,pump,stats,pass,divert,clearLane,routeState,restoreRoutes}=deployment(P,equipment);
  const pendingCount=(s,t)=>stats(s,t).queued;
  const decide=localDecisions(P,equipment,seenBy,visible,hull,log,call,baseOrder);
  function company(i,r,[x,z],doctrines=['balanced','balanced']){
   const size=r.size;
   const t=+(i>=size),slot=i%size,k=typeAt(slot,r);
-  const doc=doctrineOf({doctrines},t);
+  const doc=doctrineOf({doctrines,rules:r},t);
   let yaw=gateHeading(t);
   if(isCampus(r)&&!r.operation){
    const [tx,tz]=pointsFor(r)[nearPoint(r,Math.floor(slot/(4*r.brigades)),t)];
@@ -69,7 +63,7 @@ export function exercise(terrain){
   const doctrines=Array.isArray(config?.doctrines)?[validDoctrine(config.doctrines[0]),validDoctrine(config.doctrines[1])]:
    team===1?[validDoctrine(config?.enemyDoctrine),validDoctrine(config?.doctrine)]:[validDoctrine(config?.doctrine),validDoctrine(config?.enemyDoctrine)];
   const u=(isCampus(r)?campusSpawns(r):spawns(r.size)).map((pos,i)=>company(i,r,pos,doctrines));
-  const s={...startMatch(r,pointsFor(r)),doctrines,setup:config!==undefined,u,air:initAir(r,P),sight:[null,null],damage:[],smokes:[],events:[],fx:[],serial:0,
+  const s={...startMatch(r,pointsFor(r)),doctrines,opponent16:opponentSeat16(config),setup:config!==undefined,u,air:initAir(r,P),sight:[null,null],damage:[],smokes:[],events:[],fx:[],serial:0,
     brain:[0,0],tasks:Array(2*r.size).fill(null)};
   if(workEnabled(r))s.engineers=[0,1].map(()=>({supply:75,next:60,review:12}));
   if(s.engineers)Object.assign(s,{sites:[],terrainEpoch:0,siteSequence:0});
@@ -78,45 +72,9 @@ export function exercise(terrain){
  function log(s,text,t=-1){
   s.events.unshift({at:s.time,text,t});s.events.length=Math.min(s.events.length,18);
  }
- // All seats share this gate. Standing orders call baseOrder themselves so their
- // periodic progress does not cancel the assignment or count as another click.
- function order(s,t,o){
-  P.use(s);
-  if(!o||s.win>=0||(t!==0&&t!==1)||!Array.isArray(o.ids)||!o.ids.length||
-     o.ids.length>s.rules.size||!['move','push','hold','return','target','safe','breach','assign','cancel','deploy','plan','advance','unplan','stance','air','front','defense','op','line','rush','smoke','artillery','work','build','infil'].includes(o.mode))return 0;
-  const ids=[...new Set(o.ids.filter(i=>Number.isInteger(i)&&s.u[i]?.t===t))];
-  if(!ids.length||o.mode==='deploy'&&s.time!==0||o.mode==='target'&&s.setup&&s.time===0)return 0;
-  if(s.battle){
-   if(['plan','op','work'].includes(o.mode))return 0;
-   if(o.mode==='line'&&(!mapPoint(s.rules,o.x,o.z)||!mapPoint(s.rules,o.x2,o.z2)))return 0;
-   if(['assign','infil'].includes(o.mode)&&!(o.mode==='infil'&&o.action==='cancel')&&!(o.mode==='assign'&&o.kind==='reserve')&&(!frontIds(s.battle.phase).includes(o.zone)||s.zones[o.zone]?.secured))return 0;
-   if(['move','push','build','air','artillery','breach'].includes(o.mode)&&o.x!=null&&!mapPoint(s.rules,o.x,o.z))return 0
-  }
-  if(o.mode==='build'||o.mode==='infil'){
-   const ok=o.mode==='build'?buildOrder(P,s,t,{...o,ids},baseOrder,cancel,log):infiltrate(s,t,{...o,ids},baseOrder,log);
-   s.stats[t].orders+=ok;return ok
-  }
-  if(s.battle&&o.mode==='assign'&&o.kind==='zone'){
-   o={...o,mode:'front',front:frontIds(s.battle.phase).indexOf(o.zone)}
-  }
-  if(s.battle&&o.mode==='front'){
-   const n=sectorOrders(s,t,{...o,ids},job=>dispatch(s,t,job,baseOrder,P,hull,equipment,cancel,log),log);
-   if(n)s.stats[t].orders++;return n
-  }
-  if(o.mode==='work'){const ok=construct(s,t,o,log);s.stats[t].orders+=ok;return ok}
-  if(o.mode==='rush')return expedite(s,t,o,log);
-  if(o.mode==='air')return airOrder(s,t,o,log);
-  if(o.mode==='artillery'){const n=callArtillery(s,t,o,P,log,record);if(n>0)s.stats[t].orders++;return n}
-  if(o.mode==='smoke'){const n=deploySmoke(s,t,ids,P,log,call);if(n>0){s.stats[t].orders++;sight(s,true)}return n}
-  if(o.mode==='defense')return setDefense(s,t,ids,o.action==='guard'?true:o.action==='auto'?false:null,log);
-  const n=dispatch(s,t,{...o,ids},baseOrder,P,hull,equipment,cancel,log);
-  if(n>0&&['move','push','return','assign','cancel','hold','stance','target','plan','line'].includes(o.mode)){
-   for(const i of ids){const u=s.u[i];delete u.retryOrder;u.recoveries=0;if(u.infil)u.safe=false;delete u.infil;delete u.jobSite;delete u.seeking;delete u.shelter}
-  }
-  if(n>0&&o.mode==='deploy'&&s.sight){for(const i of ids)enlist(P,s.u[i],s);sight(s)}
-  if(n>0)s.stats[t].orders++;
-  return n;
- }
+ const {order,automate,deliver}=commandGateway16({P,equipment,hull,baseOrder,cancel,log,sight,call,
+  enlistAt:(s,u)=>enlist(P,u,s)
+ });
  function baseOrder(s,t,o,accepted=[]){
   const mode=o.mode,queue=o.queue===true;
   const units=s.u.filter(a=>a.t===t&&!a.dead&&o.ids.includes(a.i));
@@ -127,7 +85,7 @@ export function exercise(terrain){
    const limits=boundsFor(s.rules);
    if(isTravel&&(!Number.isFinite(o.x)||!Number.isFinite(o.z)||o.x<limits[0]||o.z<limits[1]||
       o.x>limits[2]||o.z>limits[3]))return 0;
-   const ids=enqueue(s,units,o.x,o.z,o.formation,queue,mode);
+   const ids=enqueue(s,units,o.x,o.z,o.formation,queue,mode,o.record15===true);
    accepted.push(...ids);return ids.length
   }
   let count=0;
@@ -150,22 +108,31 @@ export function exercise(terrain){
     log(s,call(u)+' 已指定破障点',t);
    }else if(mode==='hold'||mode==='target'){
     cancel(s,u);Object.assign(u,{path:[],breach:null,mode,lock:mode==='target'?foe.i:-1,engage:-1,v:0,wait:0});
-    if(u.lock>=0)log(s,call(u)+' 锁定 '+call(foe)+(trace(u,foe,s).hit?' · 遮挡，暂缓射击':''),t);
+    if(u.lock>=0){
+     const status=s.battle&&!u.men&&foe.men?
+      (acquire(u,foe,s,equipment[u.k].range)?'':' · 暂无射界或超出范围'):
+      (trace(u,foe,s).hit?' · 遮挡，暂缓射击':'');
+     log(s,call(u)+' 锁定 '+call(foe)+status,t)
+    }
    }else continue;
    accepted.push(u.i);count++;
   }
   if(!count&&units.length&&mode!=='breach')log(s,call(units[0])+' 无法通行，保留原令',t);
   return count;
  }
- // Check the chassis at bumper and shoulder height against the original
- // solid triangle surfaces as well as the route clearance mask.
  function hull(x,z,yaw,m,damage){
   if(m.r<.6)return true;
   const sn=Math.sin(yaw),cs=Math.cos(yaw),len=m.length*.46;
-  const y=P.height(x,z)+.9;
-  for(let off of [-m.r*.82,0,m.r*.82]){
-   const a=x+off*cs,b=z-off*sn;
-   if(P.hit(a-len*sn,y,b-len*cs,a+len*sn,y,b+len*cs,damage))return false;
+  const dx=len*sn,dz=len*cs;
+  // Follow the road grade between the front and rear of the chassis.
+  // A horizontal sweep on an incline hits the ground under the rear corner.
+  // Limit the tilt to a drivable slope and sweep the full length, so a step
+  // or a solid between the two probes still blocks the move.
+  const y=P.height(x,z)+.9,front=P.height(x+dx,z+dz),back=P.height(x-dx,z-dz);
+  const pitch=clamp((front-back)*.5,-.34*len,.34*len);
+  for(let i=-1;i<=1;i++){
+   const off=i*m.r*.82,a=x+off*cs,b=z-off*sn;
+   if(P.hit(a-dx,y-pitch,b-dz,a+dx,y+pitch,b+dz,damage))return false;
   }
   return true
  }
@@ -183,6 +150,7 @@ export function exercise(terrain){
   if(!s.battle&&s.u.some(v=>v!==u&&!v.dead&&dist(v,fresh)<7)){u.dead=1;return}
   const style=u.stance,defense=u.aa;
   cancel(s,u);Object.assign(u,fresh,{aa:defense,flak:undefined,rushed:false});stance(u,style);enlist(P,u,s);
+  if(u.later15)deliver(s,u);
   if(s.tasks[u.i])s.tasks[u.i].next=s.time;
   if(!s.battle||u.second)s.stats[u.t].reinforced++;
   if(!s.battle||u.slot%4===0)log(s,call(u)+(s.battle?' 所在梯队进场':' 已重新编入'),u.t);
@@ -206,126 +174,11 @@ export function exercise(terrain){
      return true
     }
  }
- function step(s,dt,bot){
-  P.use(s);
-  if(s.win!==-1||!Number.isFinite(dt)||dt<=0)return;
-  dt=Math.min(s.rules.limit-s.time,dt);
-  s.time=Math.min(s.rules.limit,Math.round((s.time+dt)*1e6)/1e6);
-  if(s.battle)for(const u of s.u)if(u.changeLine){cancel(s,u);delete u.changeLine}
-  if(s.battle){relieve(s,0,cancel,P);relieve(s,1,cancel,P)}
-  directives(s,0,baseOrder,log,P);directives(s,1,baseOrder,log,P);
-  if(bot===true||bot===1||bot===2)(s.battle?battleAI:commandAI)(s,1,order,P,dt);
-  if(bot===3||bot===2)(s.battle?battleAI:commandAI)(s,0,order,P,dt);
-  if(!s.battle&&s.rules.difficulty!=='easy'){
-   if(bot===true||bot===1||bot===2)staff(s,1,log);
-   if(bot===3||bot===2)staff(s,0,log)
-  }
-  pump(s);
-  tickSmokes(s);
-  // Keep roster order for equal distances and right of way. Include anyone
-  // due to arrive mid-tick. Collision tests still read the live positions.
-  const present=[],observed=[[],[]];
-  for(const v of s.u){
-   if(v.dead&&(v.out||v.dead-dt>1e-7))continue;
-   present.push(v);
-   if(!s.sight||s.sight[1-v.t]?.[v.i]===1)observed[1-v.t].push(v)
-  }
-  for(const u of s.u){
-   if(u.dead){recover(s,u,dt);continue}
-   if(u.retryOrder&&s.time>=u.retryOrder.at){
-    const {goal:[x,z],command}=u.retryOrder;delete u.retryOrder;
-    u.recoveries=(u.recoveries||0)+1;
-    if(!u.pending&&!u.path.length&&!s.tasks[u.i])baseOrder(s,u.t,{mode:command,x,z,ids:[u.i]})
-   }
-   let m=equipment[u.k],rangeLimit=gameReach(s,u,equipment),doc=doctrineOf(s,u.t),maxHp=u.maxHp||m.hp;u.cd=Math.max(0,u.cd-dt);u.flash=Math.max(0,u.flash-dt);
-   const c2=hqIntact(s,u.t,u.army)&&!isJammed(s,u.t,u.army)?1.3:0.85;
-   decaySuppression(u,dt*c2*(hasRole(u,s.rules,4)?1.5:1));
-   if(Math.hypot(u.x-u.home[0],u.z-u.home[1])<4)u.hp=Math.min(recoverCap(u)??maxHp,u.hp+dt*maxHp*.035);
-   if(u.mode==='breach'&&u.breach){breachTick(s,u,dt,rotate,diff);continue}
-   const observing=decide(s,u);
-   let e=s.u[u.lock];
-   if(e&&(e.dead||!seenBy(s,u.t,e.i))){u.lock=-1;u.mode='hold';e=null}
-   let active=false;
-   if(!u.safe&&!u.aa&&u.stance!=='scout'){
-    if(e)active=dist(u,e)<=rangeLimit&&visible(u,e,s)&&!trace(u,e,s).hit;
-    else if(u.mode!=='move'&&u.mode!=='return'){
-     const recent=s.u[u.engage];
-     if(u.men&&s.time<(u.checkAt||0)&&(!recent||recent.dead||!seenBy(s,u.t,recent.i))){
-      e=null;
-     }else{
-      u.checkAt=s.time+.15+(u.i%4)*.05;
-      let range=rangeLimit*rangeLimit;
-      for(const v of observed[u.t]){
-       if(v.t===u.t||v.dead)continue;
-       const d=(v.x-u.x)**2+(v.z-u.z)**2;
-       if(d>range||!seenBy(s,u.t,v.i)||!visible(u,v,s)||(!u.men&&trace(u,v,s).hit))continue;
-       e=v;range=d
-      }
-      active=!!e
-     }
-    }
-   }
-   if(u.engage<0&&active)log(s,call(u)+' 接触 '+call(e),u.t);
-   u.engage=active?e.i:-1;
-   if(!u.men&&react(s,u,active?e:null,P,dt))continue;
-   const pressing=!!(s.battle&&u.men&&active&&u.mode==='push'&&u.path.length&&u.stance==='assault'&&u.sup<46&&s.tasks[u.i]?.duty==='入点'&&u.bound?.go&&dist(u,e)>22);
-   const brake=!pressing&&s.battle&&u.men&&u.mode==='push'&&u.brakeUntil>s.time;
-   const closing=active&&u.men&&s.battle&&u.mode==='push'&&e&&(dist(u,e)>46||u.contactAt<s.time&&dist(u,e)>22)&&u.stance==='assault'&&u.sup<55;
-   if(s.battle&&u.men&&!active&&!observing)divert(s,u);
-   const rolling=active&&!u.men&&clearLane(s,u,e);
-   if((!active||closing||pressing||rolling)&&!brake&&!observing&&!u.lostLinkAt&&u.path.length&&!waitForSpace(s,u,pass)){
-    const oldX=u.x,oldZ=u.z,goal=u.path.at(-1),command=u.mode;
-    if(move(u,s.u,dt,unitSpeed(u.k,equipment,doc,s)*speedScale(u)*(rolling?.38:pressing?.30:closing?.67:1)*(u.delayed?.24:1),s.damage,hull,present)===false){
-     const a=s.tasks[u.i];
-     if(a){delete a.post;a.next=s.time+.2;a.retries=(a.retries||0)+1}
-     else if(goal&&['move','push'].includes(command)&&!u.infil&&!u.jobSite&&(u.recoveries||0)<3){
-      u.retryOrder={goal,command,at:s.time+.45+u.i%5*.15}
-     }
-     if(!u.reportAt||u.reportAt<s.time){
-      log(s,call(u)+(a||u.retryOrder?' 前路不通，正在另选路线':' 无可用路径，请改派'),u.t);u.reportAt=s.time+12
-     }
-    }
-    if(!u.men)strikeTrees(P,s,u,m,oldX,oldZ);
-   }else u.v=0;
-   const face=e||s.u[u.contact];
-   let a=face?Math.atan2(face.x-u.x,face.z-u.z):u.yaw;
-   u.gun=rotate(u.gun,a,dt*2.2);
-   if(!u.men&&active&&Math.abs(diff(u.gun,a))<.04&&!u.cd)fire(s,u,e)
-  }
-  individuals(P,s,dt);service(P,s);
-  for(let h of s.fx)if(!h.done&&s.time-h.t>=h.duration){
-    h.done=true;let u=s.u[h.from],v=s.u[h.to];
-    if(h.blocked){strike(s,h,u);continue}
-    if(!v||v.dead||h.nLife!=null&&h.nLife!==(v.cycles||0))continue;
-    const person=h.toMan!=null?v.men?.[h.toMan]:v.men?.filter(m=>m.hp).sort((a,b)=>(a.x-h.b[0])**2+(a.z-h.b[2])**2-(b.x-h.b[0])**2-(b.z-h.b[2])**2)[0];
-    if(h.toMan!=null&&!person?.hp)continue;
-    const goal=person||v;
-    const ground=P.height(goal.x,goal.z);
-    if(h.toMan!=null&&person?.pose&&h.b[1]-ground>(person.pose===2?.61:1.28))continue;
-    const obstruction=P.hit(...h.a,goal.x,ground+(person?torso(person):equipment[v.k].aim),goal.z,s.damage,h.station);
-    if(obstruction){
-     if(obstruction.fort){dent(s,obstruction.fort,equipment[u.k].damage,log);P.use(s)}
-     continue
-    }
-    if(Math.hypot(h.b[0]-goal.x,h.b[2]-goal.z)>equipment[v.k].r+1.55)continue;
-    const hit=combatDamage(u,person?{...v,x:person.x,z:person.z,shelter:s.battle?!!person.cover?.arrived:!!person.cover}:v,equipment[u.k].damage,P,s);
-    if(h.station!=null)hit.amount=3;
-    else if(h.man!=null)hit.amount=Math.max(1,Math.round(hit.amount*(s.rules.pace==='realism'?.35:.55)));
-    const suppressed=applySuppression(v,suppressAmount(u.k,v.k,hit.amount));
-    h.dmg=hit.amount;
-    if(hit.tag)h.tag=hit.tag;
-    else if(suppressed)h.tag='suppress';
-    if(applyDamage(s,v,u.t,hit.amount,u,person?.j))h.blast=true;
-  }
-  s.fx=s.fx.filter(h=>s.time-h.t<h.duration+(h.blast?1.45:.56));
-  fly(s,dt,bot,log,P);
-  airBattle(P,s,log,(v,t,n,j)=>applyDamage(s,v,t,n,null,j));
-  airEffects(P,s,log,(v,t,n,b)=>applyDamage(s,v,t,n,null,undefined,b));
-  tickWargame(s,dt,P,log,record,(v,t,n,u,b)=>applyDamage(s,v,t,n,u,undefined,b),bot);
-  tickWorks(s,dt,bot,log);buildTick(P,s,dt,baseOrder,log);tickRelay(s,dt,seenBy,log);
-  settleMatch(s,dt,P,log);
-  sight(s,false);revealTrees(s);observeTerrain(s,P,log);
- }
+ const {step,profileStep}=simulation16({
+  P,equipment,log,call,baseOrder,automate,cancel,pump,sight,applyDamage,strike,
+  ground:groundTick16({P,equipment,log,call,baseOrder,move,hull,pass,divert,clearLane,
+   recover,acquire,fire,decide,breachTick,rotate,diff,dist})
+ });
  const metrics=s=>({navigation:stats(s),vision:sightStats(s),infantry:P.infantryStats});
- return {init,step,order,routeState,restoreRoutes,fire:(s,...a)=>{P.use(s);return fire(s,...a)},trace:(u,v,s)=>{P.use(s);return trace(u,v,s)},log,hull,perspective,sight:(s,...a)=>{P.use(s);return sight(s,...a)},rules,pump:(s,...a)=>{P.use(s);return pump(s,...a)},pendingCount,metrics,seenBy};
+ return {init,step,profileStep,order,routeState,restoreRoutes,fire:(s,...a)=>{P.use(s);return fire(s,...a)},trace:(u,v,s)=>{P.use(s);return preview(u,v,s)},log,hull,perspective,sight:(s,...a)=>{P.use(s);return sight(s,...a)},rules,pump:(s,...a)=>{P.use(s);return pump(s,...a)},pendingCount,metrics,seenBy};
 }

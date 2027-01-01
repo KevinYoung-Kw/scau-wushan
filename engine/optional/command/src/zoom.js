@@ -38,20 +38,28 @@ export function createCameraMove(r){
   if(r.follow===move.follow){r.follow=-1;r.tracking=false}
   move=null
  }
- function start(x,z,d,angle,tilt,follow){
+ function start(x,z,d,angle,tilt,follow,seconds=0,path){
   const from={x:r.x,z:r.z,d:r.d,angle:r.angle,tilt:r.tilt};
   const turn=Math.atan2(Math.sin(angle-r.angle),Math.cos(angle-r.angle));
   const span=Math.hypot(x-r.x,z-r.z);
   const length=Math.acosh(1+(span*span+(d-r.d)**2)/(2*d*r.d));
-  const duration=clamp(.21+length*.172+Math.abs(turn)*.071,.24,1.95);
-  move={from,x,z,d,tilt,turn,length,duration,elapsed:0,follow};
+  const duration=seconds>0?clamp(seconds,.24,15):clamp(.24+length*.196+Math.abs(turn)*.072,.27,2.4);
+  move={from,x,z,d,tilt,turn,length,duration,elapsed:0,follow,film:seconds>0,path};
   r.follow=follow;r.tracking=follow>=0;r.desired=r.d
  }
- function tick(dt,subject){
+ function tick(dt,subject,damage){
   if(!move)return false;
   const m=move,a=m.from;
   if(r.follow!==m.follow||r.flight>=0||m.follow>=0&&!subject){cancel();return false}
-  const t=smooth(0,1,(m.elapsed+=clamp(dt,0,.04))/m.duration);
+  const f=Math.min(1,(m.elapsed+=clamp(dt,0,.04))/m.duration);
+  const t=m.film?f*f*f*(10+f*(6*f-15)):smooth(0,1,f);
+  if(typeof m.path==='function'){
+   const point=m.path(t,subject,damage);
+   if(!point){move=null;return false}
+   r.x=point.x;r.z=point.z;
+   if(t===1)move=null;
+   return true
+  }
   let distance=m.d,k=t;
   if(t<1&&m.length>1e-6){
    const left=Math.sinh((1-t)*m.length)/a.d,right=Math.sinh(t*m.length)/m.d;
@@ -59,13 +67,16 @@ export function createCameraMove(r){
    k=right/(left+right)
   }
   const x=subject?.x??m.x,z=subject?.z??m.z;
+  // Hold the initial orientation through the wide establishing portion.
+  // Finish any long rotation before the eye reaches the tree canopy.
+  const turn=m.film?smooth(.06,.83,t):t;
   r.x=t===1?x:a.x+(x-a.x)*k;r.z=t===1?z:a.z+(z-a.z)*k;
-  r.d=r.desired=distance;r.angle=a.angle+m.turn*t;
+  r.d=r.desired=distance;r.angle=a.angle+m.turn*turn;
   r.tilt=t===1?m.tilt:a.tilt+(m.tilt-a.tilt)*t;
   if(t===1)move=null;
   return true
  }
- return {start,tick,cancel,get active(){return !!move}}
+ return {start,tick,cancel,get active(){return !!move},get corner(){return typeof move?.path==="function"}}
 }
 
 // Keep the subject centred without copying each change of weapon bearing.

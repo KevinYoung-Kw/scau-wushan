@@ -1,6 +1,6 @@
 import {spec,specialties,benefits,jobs,duty,unitRole} from './specialty.js';
 import {movable} from './floating.js';
-import {$} from './dom.js';
+import {$,touchHints} from './dom.js';
 import {expanded,measure,headcount,role,post,complement} from './organization.js';
 import {safePoint,workCrew,PROJECTS,buildTime,maxWorks} from './fieldworks.js';
 import {frontIds} from './breakthrough.js';
@@ -406,15 +406,15 @@ export function commandDesk(g,api){
    const stock=e.supply>=120?'库存已满':Math.max(0,Math.ceil(e.next-s.time))+' 秒后 +20';
    summary=`<b>物资 <strong>${e.supply}</strong> / 120</b><span>${stock}</span><b>工事 ${sites.length} / ${maxWorks(r)}</b>`;
    html=page==='manage'?sitePage(s,t):page==='beacon'?beaconPage(s,t,selected):buildPage(s,t,g);
-   help=page==='manage'?'选择定位查看现场。需接替时可重新派班。':page==='beacon'?'争夺或封锁会暂停施工。':'左键放置　·　R 转向　·　右键或 Esc 取消'
+   help=page==='manage'?'选择定位查看现场。需接替时可重新派班。':page==='beacon'?'争夺或封锁会暂停施工。':touchHints()?'点「转向」调整朝向，点空地放置，点「取消」退出':'左键放置　·　R 转向　·　右键或 Esc 取消'
   }else if(staff){
    summary=`<b>在场 <strong>${sum.men}</strong> / ${headcount(r)} 人</b><span>步兵 ${sum.foot}　车组 ${sum.crew}　车辆 ${sum.vehicles}</span>`;
    html=page==='people'?membersPage(s,unit):staffPage(s,us,g,company,sub,page);
-   help=page==='people'?unitRole(unit,r)+'班 · 数字为队员当前体力':'点排或班选中　·　Shift 加选　·　F 跟随'
+   help=page==='people'?unitRole(unit,r)+'班 · 数字为队员当前体力':touchHints()?'点排或班选中，再点「跟随」':'点排或班选中　·　Shift 加选　·　F 跟随'
   }else{
    summary=`<b>${op?'任务进行中':'选择目标'}</b><span>隐蔽接入 8 秒　·　物资 +20</span>`;
    html=infilPage(s,t,g,usable());
-   help=op?'任务进行期间，执行班将保持静默。':'可直接点地图信标　·　右键取消选点'
+   help=op?'任务进行期间，执行班将保持静默。':touchHints()?'点「在地图上选信标」后选点，可点「取消」退出':'可直接点地图信标　·　右键取消选点'
   }
   drawBody(meta,summary,false);drawBody(body,html,!!reset);
   ink(note,until>now?feedback:help);note.classList.toggle('pending',until>now)

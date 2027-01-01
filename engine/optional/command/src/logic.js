@@ -1,5 +1,8 @@
 import {terrainView} from './matchTerrain.js';
 import {packFoot} from './members.js';
+import {orderView16} from './orderAuthority16.js';
+import {routeStatus} from './routeTransaction.js';
+import {packIntent16} from './actorIntent16.js';
 import {siegeView} from './siege.js';
 import {dent,visibleSites} from './earthworks.js';
 import {commandView} from './fieldworks.js';
@@ -23,29 +26,68 @@ export function perspective(s,team){
  if(team!==0&&team!==1)throw Error('Unknown seat');
  const seen=i=>seenBy(s,team,i);
  const target=i=>seen(i)?i:-1;
+ // Only build rows from public fields. Keep the common fields in a single
+ // literal per role: spreading each optional flag created dozens of temporary
+ // objects for every squad on every simulation tick (including reserves).
  const u=s.u.map(a=>{
-  if(a.t===team){
-   // Never send detour/scheduler state, queued jobs or pathfinding internals.
-   const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance}=a;
-   return {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,...(a.people!=null?{people:a.people,cap:a.cap,...(a.men&&!a.dead?{foot:packFoot(a,s.time)}:{})}:{}),vision,wait,safe,cd,dead,out,mode,shots,stance,
-    ...(a.occupying?{occupying:a.occupying,claimZone:a.claimZone}:{}),...(a.manualOrder?{manualOrder:true}:{}),
-    ...(a.heldBack?{heldBack:true}:{}),...(a.entry?{entry:a.entry}:{}),...(a.jobSite?{jobSite:a.jobSite}:{}),...(a.infil?{infil:true}:{}),...(a.shelter?{shelter:true}:{}),sup:Math.round(a.sup||0),smokeCd:Math.ceil(a.smokeCd||0),covered:!!a.covered,vet:a.vet||0,kills:a.kills||0,maxHp:a.maxHp,
-    aa:!!a.aa,flak:a.flak??-10,home:a.home?[...a.home]:undefined,path:a.path.map(([x,z])=>[x,z]),
-    breach:a.breach?{x:a.breach.x,y:a.breach.y,z:a.breach.z}:null,
-    ...(a.men&&!a.dead&&a.mode==='push'&&a.path.length?{paceHold:a.brakeUntil>s.time?'contact':a.waitLine>s.time?'queue':a.reroutedAt+6>s.time?'bypass':''}:{}),
-    pending:!!a.pending,...(a.routeFailed&&(a.retryOrder||s.tasks[i]?.kind==='zone'&&(s.tasks[i].retries||0)<3)?{replanning:true}:{}),routeFailed:!!a.routeFailed,regroup:!!a.regroup,lock:target(a.lock),engage:target(a.engage),contact:target(a.contact)};
+  const own=a.t===team;
+  if(!own&&!seen(a.i))return {i:a.i,t:a.t,k:a.k,slot:a.slot,group:a.group,hidden:true,dead:1};
+  const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance,maxHp}=a;
+  const sup=Math.round(a.sup||0),vet=a.vet||0;
+  const row=own?{i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,vision,wait,safe,cd,dead,out,mode,shots,stance,
+   sup,smokeCd:Math.ceil(a.smokeCd||0),covered:!!a.covered,vet,kills:a.kills||0,maxHp,
+   aa:!!a.aa,flak:a.flak??-10,home:a.home?[...a.home]:undefined,path:a.path.map(([x,z])=>[x,z]),
+   breach:a.breach?{x:a.breach.x,y:a.breach.y,z:a.breach.z}:null,
+   pending:!!a.pending,routeFailed:!!a.routeFailed,regroup:!!a.regroup,
+   lock:target(a.lock),engage:target(a.engage),contact:target(a.contact)}
+   :{i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,sup,vet,maxHp,dead:0};
+  if(a.people!=null){
+   row.people=a.people;row.cap=a.cap;
+   if(a.men&&!dead)row.foot=packFoot(a,s.time,own)
   }
-  if(!seen(a.i))return {i:a.i,t:a.t,k:a.k,slot:a.slot,group:a.group,hidden:true,dead:1};
-  const {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash}=a;
-  return {i,t,k,slot,group,army,x,z,hp,yaw,gun,v,flash,...(a.people!=null?{people:a.people,cap:a.cap,...(a.men&&!a.dead?{foot:packFoot(a,s.time,false)}:{})}:{}),sup:Math.round(a.sup||0),vet:a.vet||0,maxHp:a.maxHp,dead:0};
+  if(!own)return row;
+  if(!dead&&!out){
+   const route=routeStatus(a,s.time);
+   if(route)row.route16=route;
+   if(a.men)row.intent16=packIntent16(a,s.time)
+  }
+  if(a.occupying){row.occupying=a.occupying;row.claimZone=a.claimZone}
+  if(a.manualOrder)row.manualOrder=true;
+  if(!dead&&(a.march15||a.paused15)){
+   row.orders15=(a.march15||a.paused15).map(p=>({...p}));
+   if(a.paused15)row.paused15=true;
+   if(a.serial15)row.serial15=a.serial15;
+   if(a.blocked15)row.blocked15=true
+  }
+  if(dead&&!out&&a.later15){
+   row.orders15=a.later15.steps.map(p=>({...p}));row.later15=true;
+   row.serial15=a.later15.serial;
+   if(a.later15.paused)row.paused15=true
+  }
+  if(a.heldBack)row.heldBack=true;
+  if(a.entry)row.entry=a.entry;
+  if(a.jobSite)row.jobSite=a.jobSite;
+  if(a.infil)row.infil=true;
+  if(a.shelter)row.shelter=true;
+  // A vehicle can yield on a valid route. Show this only to its owner.
+  if(!dead&&a.path.length&&(a.men&&mode==='push'||k!==2&&a.waitLine>s.time))
+   row.paceHold=a.brakeUntil>s.time?'contact':a.waitLine>s.time?'queue':a.reroutedAt+6>s.time?'bypass':'';
+  if(a.routeFailed&&(a.retryOrder||s.tasks[i]?.kind==='zone'&&(s.tasks[i].retries||0)<3))row.replanning=true;
+  const command=orderView16(s,a,row);
+  if(command)row.command16=command;
+  return row
  });
  const mine=i=>s.u[i]?.t===team;
  // A shot first seen after launch must not expose an earlier, hidden origin.
  // Friendly projectiles retain the original impact point for their effects.
  const fx=s.fx.filter(h=>h.from<0||mine(h.from)||(u[h.from]&&!u[h.from].hidden&&
    (h.audience==null||h.audience&seat(team))&&(h.to===-1||!u[h.to]?.hidden)))
-   .map(({audience,...h})=>h);
- const events=s.events.filter(m=>m.t===team||m.t===-1);
+   .map(({audience,...h})=>{
+    if(h.a)h.a=h.a.slice();
+    if(h.b)h.b=h.b.slice();
+    return h
+   });
+ const events=s.events.filter(m=>m.t===team||m.t===-1).map(m=>({...m}));
  const damage=s.damage.filter(d=>d.seen&seat(team)).map(({seen,...d})=>d);
  const wrecks=(s.wrecks||[]).filter(d=>d.t===team||d.seen&seat(team))
    .map(({id,t,x,y,z,k,yaw,at})=>({id,t,x,y,z,k,yaw,at}));
@@ -54,26 +96,46 @@ export function perspective(s,team){
   const task=mine(i)&&s.tasks?.[i];
   if(!task)return null;
   const {kind,zone,formation,guard,front}=task;
-  return {kind,zone:task.held??zone,formation,...(s.battle&&task.autoSector===false?{assigned:true}:{}),...(task.reason?{reason:task.reason}:{}),...(task.duty?{duty:task.duty}:{}),...(task.until?{until:task.until}:{}),...(front!=null?{front}:{}),...(guard?{guard:true}:{})}
+  const row={kind,zone:task.held??zone,formation};
+  if(s.battle&&task.autoSector===false)row.assigned=true;
+  if(task.reason)row.reason=task.reason;
+  if(task.duty)row.duty=task.duty;
+  if(task.until)row.until=task.until;
+  if(front!=null)row.front=front;
+  if(guard)row.guard=true;
+  return row
  });
+ // Worker messages and local play must observe the same point in time.
+ // Project large lists once. Only small nested records (e.g. construction
+ // progress, planned orders or an alert) require a structured copy.
  const plans=s.u.map((a,i)=>mine(i)?s.plans?.[i]??null:null);
- const commandLog=s.commandLog?.[team]||[];
+ const zones=s.battle?s.zones.map(({present,...zone})=>zone):s.zones;
+ const meta=structuredClone({rules:s.rules,zones,wg:wargameView(s,team),
+  ...(plans.some(Boolean)?{plans}:{})});
+ const commandLog=(s.commandLog?.[team]||[]).map(c=>({...c,ids:c.ids.slice()}));
  const smokes=(s.smokes||[]).filter(m=>m.until>s.time).map(({id,t,x,y,z,r,at,until})=>({id,t,x,y,z,r,at,until}));
- const history=s.win!==-1?(s.history||[]):[];
- const mvp=s.win!==-1?(s.mvp||[]):[];
+ const history=s.win!==-1?(s.history||[]).map(p=>({...p})):[];
+ const mvp=s.win!==-1?(s.mvp||[]).map(p=>({...p})):[];
  // Give a client a cache key derived exclusively from its visible geometry.
  const obstacles=terrainView(s,team),sites=s.sites&&visibleSites(s,team);
  let terrainEpoch=0;
  for(const b of obstacles||[])terrainEpoch=(Math.imul(terrainEpoch,33)+b.id-(b.damaged?256:0))|0;
  for(const b of sites||[])if(b.built)terrainEpoch=(Math.imul(terrainEpoch,33)+b.id)|0;
- return {u,...(s.obstacles?{obstacles,terrainEpoch}:{}),...(s.felled?.length?{felled:s.felled.filter(p=>p.seen&(1<<team)).map(({x,z,angle,at})=>({x,z,angle,at}))}:{}),...(s.battle?{battle:siegeView(s,team)}:{}),...(s.sites?{sites,terrainEpoch}:{}),...(s.engineers?{engineers:commandView(s,team)}:{}),logistics:allowance(s,team),...airIntel(s,team),air:airView(s,team),raids:publicRaids(s,team),wg:wargameView(s,team),fx,damage,wrecks,smokes,history,mvp,doctrines:s.doctrines,events,stats,tasks,plans,commandLog,rules:s.rules,stock:s.stock,reason:s.reason,
-  activeZone:s.activeZone,timeline:s.timeline,score:s.score,kills:s.kills,win:s.win,time:s.time,zones:s.battle?s.zones.map(({present,...zone})=>zone):s.zones};
+ return {u,...(s.obstacles?{obstacles,terrainEpoch}:{}),
+  ...(s.felled?.length?{felled:s.felled.filter(p=>p.seen&(1<<team)).map(({x,z,angle,at})=>({x,z,angle,at}))}:{}),
+  ...(s.battle?{battle:siegeView(s,team)}:{}),...(s.sites?{sites,terrainEpoch}:{}),
+  ...(s.engineers?{engineers:commandView(s,team)}:{}),logistics:allowance(s,team),
+  ...airIntel(s,team),air:airView(s,team),raids:publicRaids(s,team),wg:meta.wg,
+  fx,damage,wrecks,smokes,history,mvp,doctrines:s.doctrines?.slice(),events,stats,tasks,
+  plans:meta.plans??plans,commandLog,rules:meta.rules,stock:s.stock?.slice(),reason:s.reason,
+  activeZone:s.activeZone,timeline:s.timeline?.map(p=>({...p})),score:s.score?.slice(),
+  kills:s.kills?.slice(),win:s.win,time:s.time,zones:meta.zones};
 }
 
 export function tactical(P,eq,log,call){
  const eye=a=>[a.x,P.height(a.x,a.z)+eq[a.k].barrel,a.z];
  const aim=b=>[b.x,P.height(b.x,b.z)+eq[b.k].aim,b.z];
- const {sight,trace,visible}=observation(P,eye,aim,path,log);
+ const {sight,trace,visible,acquire}=observation(P,eye,aim,path,log);
  // Curve progress q in [0,1]: mix(a,b,q) + Y * 4*arc*q*(1-q).
  // We sweep each chord against both the ground and static surfaces. If a
  // chord is clipped, rescale time and curvature to the surviving interval.
@@ -96,18 +158,41 @@ export function tactical(P,eq,log,call){
   }
   return {start,end,hit:null,arc,duration};
  }
+ // A seat receives only a packed set of living members. Preview a lock
+ // through the same sight and arc test, using just these public positions.
+ function preview(a,b,s){
+  if(!s?.battle||a.k===2||b.k!==2||!b.foot)return trace(a,b,s);
+  const men=[],range=eq[a.k].range,f=b.foot;
+  for(let i=0;i+6<f.length;i+=7){
+   if(!f[i+5])continue;
+   const x=f[i+1]/100,z=f[i+2]/100;
+   if((a.x-x)**2+(a.z-z)**2>range*range)continue;
+   men.push({j:f[i],x,z,hp:f[i+5],pose:f[i+6]&1024?2:f[i+6]&512?1:0})
+  }
+  const point=acquire(a,{...b,men},s,range);
+  if(point)return {...point.curve,member:point.j};
+  return {unavailable:men.length?'暂无射界':'超出范围'}
+ }
  function destructible(h){return !!h?.fort||h?.solid&&Math.abs(h.ny)<.78&&h.y>P.height(h.x,h.z)+.14}
  function patchFor(s,hit){return s.damage.find(d=>d.hp>0&&near(d,hit)<2.15**2)}
- function shoot(s,u,p,to){
+ function shoot(s,u,p,to,recipient){
   const h=p.hit;
   u.gun=Math.atan2(p.end[0]-u.x,p.end[2]-u.z);
   u.cd=eq[u.k].reload*reloadScale(u)*vetReloadScale(u.vet||0,s)*(u.k===2?1+.65*(1-ratio(u)):1);u.flash=.16;u.shots++;s.stats[u.t].shots++;
   const audience=seenBy(s,1-u.t,u.i)?3:seat(u.t);
   s.fx.push({audience,n:++s.serial,t:s.time,duration:p.duration,arc:p.arc,a:p.start,b:p.end,from:u.i,to,
-   fort:h?.fort,blocked:!!h,done:false,normal:h?[h.nx,h.ny,h.nz]:null,wall:!!destructible(h)});
+   ...recipient,fort:h?.fort,blocked:!!h,done:false,normal:h?[h.nx,h.ny,h.nz]:null,wall:!!destructible(h)});
  }
  function fire(s,u,e,check=false){
-  if(u.dead||e.dead||u.t===e.t||(!check&&u.cd>0)||Math.hypot(e.x-u.x,e.z-u.z)>eq[u.k].range)return false;
+  if(u.dead||e.dead||u.t===e.t||(!check&&u.cd>0))return false;
+  if(!check&&s.battle&&!u.men&&e.men){
+   // A driver can move between acquiring a target and firing.
+   const hit=acquire(u,e,s,eq[u.k].range);
+   if(!hit)return false;
+   shoot(s,u,hit.curve,e.i,{toMan:hit.j,nLife:e.cycles||0});
+   return true
+  }
+  if(Math.hypot(e.x-u.x,e.z-u.z)>eq[u.k].range)return false;
   if(!check&&!visible(u,e,s))return false;
   const p=trace(u,e,s);
   if(p.hit&&!check)return false;
@@ -173,5 +258,5 @@ export function tactical(P,eq,log,call){
   if(p){shoot(s,u,p,-1);return}
   u.mode='hold';u.breach=null;log(s,call(u)+' 破障结束',u.t);
  }
- return {sight,trace,visible,fire,breachPath,breachTick,strike,sightStats,seenBy};
+ return {sight,trace,visible,acquire,preview,fire,breachPath,breachTick,strike,sightStats,seenBy};
 }

@@ -44,6 +44,9 @@
 #hud #resupply button:not(:disabled){border-color:#7ce9be88;color:#adffdf;background:#16403e}
 #hud #raidNotice:not(:disabled){pointer-events:auto;cursor:pointer}
 #hud #raidNotice:not(:disabled):hover{border-color:white}
+#hud #raidNotice.danger:not(:disabled):hover{background:#803528!important;color:#fff1ce!important;border-color:white!important}
+#hud #alerts11 button:hover{background:#874632!important;color:white!important}
+#hud #alertLocate:not(.relative16){text-wrap:balance}
 #hud #raidNotice:disabled{opacity:1}
 #hud:has(#raidNotice:not([hidden])) #toast{top:157px}
 @media(max-width:700px){
@@ -63,3 +66,43 @@
  #hud #resupply b{font-size:10px}
  #hud #resupply button{font-size:10px}
 }
+/* The two existing notices share the warning lane. Leave the situational
+   map, aircraft controls and distant views in their original positions. */
+#hud:has(#alertLocate.sameWarning16) #directorBanner{display:none}
+#hud #raidNotice.relative16,body.hoi-mode #hud #alertLocate.relative16{
+ box-sizing:border-box;white-space:normal;line-height:1.35;font-variant-numeric:tabular-nums
+}
+#hud #raidNotice.relative16{z-index:64;width:max-content;max-width:calc(100% - 16px)}
+body.hoi-mode #hud:has(#raidNotice.relative16){
+ --raid-offset:8px;
+ &:has(#alerts11:not([hidden])){--raid-offset:52px}
+ & #raidNotice{top:calc(var(--bar) + var(--raid-offset))}
+ & #toast{top:calc(var(--bar) + var(--raid-offset) + 45px)!important}
+}
+@media(min-width:650px){
+ body.hoi-mode #hud:has(#director:not([hidden])) #raidNotice.relative16{
+  left:auto;right:var(--edge);transform:none;max-width:calc(100% - 400px)
+ }
+}
+@media(max-width:760px){
+ #hud #raidNotice.relative16,body.hoi-mode #hud #alertLocate.relative16{
+  font-size:11px;padding:5px 4px
+ }
+}
+@media(max-width:355px){
+ #hud #alerts11:has(#alertLocate.relative16){padding-inline:0}
+ body.hoi-mode #hud #alertLocate.relative16{padding-inline:1px}
+}
+@media(max-width:649px){
+ body.hoi-mode #hud:has(#director:not([hidden])):has(#raidNotice.relative16) #dirSafe{
+  top:calc(var(--bar) + var(--raid-offset) + 43px)
+ }
+}
+@media(max-height:510px) and (min-width:470px) and (max-width:649px){
+ body.hoi-mode #hud:has(#director:not([hidden])):has(#raidNotice.relative16){
+  & #dirSafe{right:40%!important}
+  & #raidNotice{left:auto;right:6px;transform:none;max-width:39%;padding-block:3px}
+ }
+}
+body:not(.hoi-mode) #hud:has(#alerts11:not([hidden])) #raidNotice.relative16{top:192px}
+body:not(.hoi-mode) #hud:has(#alerts11:not([hidden])):has(#raidNotice.relative16) #toast{top:235px}

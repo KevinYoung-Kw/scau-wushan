@@ -1,5 +1,7 @@
+import {difficultyFor16} from './seatDifficulty16.js';
 // Bot commands share the player's legal order path. Decisions use only the
 // public objective state, living friendlies and currently visible contacts.
+import {staffMayOrder} from './orderAuthority16.js';
 import {assessment} from './assessment.js';
 import {objective} from './initiative.js';
 import {frontFor} from './battlefield.js';
@@ -50,17 +52,17 @@ function controlPoint(u,zones,load,memo,level,t,time){
 
 export function commandAI(s,t,order,P,dt){
  if(s.brain[t]>s.time||s.win!==-1)return;
- const {mode,difficulty:level}=s.rules;
+ const {mode}=s.rules,level=difficultyFor16(s,t);
  const hard=level==='hard',easy=level==='easy';
  const gap=cadence[level]||cadence.normal;
  s.brain[t]=s.time+gap;
  const team=s.u.filter(u=>{
   const plan=s.plans?.[u.i];
-  return u.t===t&&!u.jobSite&&!u.infil&&!u.dead&&!u.out&&!u.pending&&!u.safe&&!s.tasks?.[u.i]&&
+  return u.t===t&&staffMayOrder(s,u)&&!u.jobSite&&!u.infil&&!u.dead&&!u.out&&!u.pending&&!u.safe&&!s.tasks?.[u.i]&&
    !(Array.isArray(plan)?plan.length:plan)&&(!u.stance||u.stance==='assault');
  });
  if(!team.length)return;
- if(s.rules.field==='campus')return campaign(s,t,order,P,team);
+ if(s.rules.field==='campus')return campaign(s,t,order,P,team,level);
  const contacts=mode!=='eliminate'||easy?[]:s.u.filter(v=>seenBy(s,t,v.i))
    .map(({x,z,i,hp})=>({x,z,i,hp}));
  const knownDamage=s.damage?.filter(p=>p.seen&(2**t));
@@ -128,8 +130,8 @@ export function commandAI(s,t,order,P,dt){
 // The long map needs persistent destinations. Reviews never replace an active
 // route just because a different post has become slightly more attractive.
 const cruise=[7,5,2.7,4.5];
-function campaign(s,t,order,P,team){
- const {rules:r,zones,time}=s,mode=r.mode,hard=r.difficulty==='hard',easy=r.difficulty==='easy';
+function campaign(s,t,order,P,team,level){
+ const {rules:r,zones,time}=s,mode=r.mode,hard=level==='hard',easy=level==='easy';
  const bonus=easy||r.exercise==='real'?null:objective(r,time);
  const plans=(s.aiPlans??=[[],[]])[t],taken=[],load=zones.map(()=>0);
  const known=s.damage?.filter(p=>p.seen&(2**t));

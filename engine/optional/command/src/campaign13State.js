@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import {chapters,complement,attached,count} from './organization.js';
 import {doctrineOf,unitVision} from './tactics.js';
 
@@ -14,7 +15,40 @@ export const honours=[
  {name:'齐队',goal:'至少 118 人在场',earned:r=>strength(r)>=118},
  {name:'三方通话',goal:'收官时稳控至少三点',earned:r=>r.zones>=3},
  {name:'全员应答',goal:'三个连各保留至少 69 人',earned:r=>[0,1,2].every(i=>strength({groups:r.groups.slice(i*16,i*16+16)})>=69)}
-];
+].map((award,i)=>({...award,earned:r=>award.earned(r)&&
+ (!r.duty15||r.duty15.why==='done'&&r.duty15.replies.length===(i===2?2:1))}));
+
+// Existing books retain their signed awards. A new receipt is a local
+// scalar summary only. No world references or replay orders enter the book.
+export function chapterStars(row,i){
+ return 1+Number(strength(row)>=chapterCapacity(i)*.6)+Number(row.duty15?
+  honours[i].earned(row):strength(row)>=chapterCapacity(i)*.85)
+}
+function validDuty(row,i){
+ const d=row.duty15,c=chapters[i];
+ if(d===undefined)return true;
+ if(!d||!whole(d.end,c.limit*20)||Math.round(d.end/20)!==row.seconds||
+    !whole(d.best,c.seconds*20)||!whole(d.bestAt,d.end)||!whole(d.peak,9)||d.peak<row.zones||
+    !whole(d.signed,Number.MAX_SAFE_INTEGER)||d.signed&&(!whole(d.last,d.end)||!whole(d.point,8)&&d.point!==-1)||
+    typeof d.partial!=='boolean'||
+    !['none','group','late','replaced','lost','unsafe','outside','split','missing','unstaffed','done'].includes(d.why)||
+    !Array.isArray(d.replies)||d.replies.length>(i===2?2:1)||
+    (d.why==='done')!==(d.replies.length===(i===2?2:1))||d.replies.length&&!d.signed)return false;
+ for(const reply of d.replies){
+  if(!Array.isArray(reply)||reply.length!==5)return false;
+  const [slot,zone,at,n,kind]=reply;
+  if(!whole(slot,c.size-1)||!whole(at,d.end)||!whole(n,row.groups[slot][0])||!n||
+     !whole(zone,8)&&!(i===1&&zone===-1)||i===0&&zone!==0)return false;
+  if(i===1){
+   if(attached(slot)||!['aid','cover','sand','stop','nest','tower'].includes(kind))return false
+  }else if(kind!==''||at>d.end-c.seconds*20)return false
+ }
+ if(d.replies.length===2){
+  const [a,b]=d.replies;
+  if(a[1]===b[1]||Math.floor(a[0]/16)===Math.floor(b[0]/16))return false
+ }
+ return true
+}
 
 // Derive the new roster from the previous *actual* slot results. Rebuilt crews
 // return at full strength. Withdrawn elements lose all previous experience.
@@ -57,7 +91,7 @@ export function validBook(book){
    if(!Array.isArray(pair)||pair.length!==2||!whole(pair[0],start.groups[j][0])||
       !whole(pair[1],2)||!pair[0]&&pair[1]||attached(j)&&pair[0]&&pair[0]!==complement(j))return false
   }
-  if(!strength(r)||r.seconds>15&&strength(r)<Math.ceil(chapterCapacity(i)*.35))return false
+  if(!validDuty(r,i)||!strength(r)||r.seconds>15&&strength(r)<Math.ceil(chapterCapacity(i)*.35))return false
  }
  return true
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+import {evaluateDuty} from './campaign13Duty.js';
 import {chapterRules} from './organization.js';
 import {rules} from './rules.js';
 import {phase,newBook,choose,validBook,linked,chapterResult} from './campaign13State.js';
@@ -44,13 +46,18 @@ export function campaignJournal(storage=()=>globalThis.localStorage){
   const next=choose(book,choice);
   return next?configFor(save(book,next)):null
  }
- function settle(config,s,replay=false){
+ function settle(config,s,replay=false,{orders,track}={}){
   if(!linked(config,s.rules)||![0,1,2].includes(s.win))return null;
   const previous=config.campaign13,row=chapterResult(s);
+  const duty=evaluateDuty(s,orders,track);
+  if(duty)row.duty15=duty;
   const won=s.win===0;
   const after=won?{...previous,rows:[...previous.rows,row]}:previous;
-  const {book}=read();
   const valid=validBook(after);
+  // A practice run may outlive the original book or its tab. Never even
+  // read the live slot when computing a detached chapter result.
+  if(config.campaignPractice15===true)return {row,book:after,won,replay,active:false,practice:true,valid,volatile};
+  const {book}=read();
   const active=valid&&!replay&&(same(book,after)||won&&!!save(previous,after));
   return {row,book:after,won,replay,active,valid,volatile}
  }

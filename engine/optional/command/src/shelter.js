@@ -1,8 +1,7 @@
-import {fits} from './squadMotion.js';
+import {fits,torso} from './squadMotion.js';
 // Each match rebuilds a local list of claimed places from its surviving members.
 // Neither claims nor unobserved members are sent over the wire.
-const key=(x,z)=>Math.floor(x/4.65)*4096+Math.floor(z/4.65);
-const neighbours=[0,1,-1,4096,4095,4097,-4096,-4095,-4097];
+import {cell as key,neighbours} from './memberGrid16.js';
 export {key as cell,neighbours};
 export function claim(book,m,p){
  const k=key(p.x,p.z);
@@ -58,12 +57,17 @@ export function notice(P,s,u,m,e,now){
  const q=e.men?.[m.victim];
  if(!q?.hp||m.foe!==e.i||!m.aiming||m.relocating)return;
  const p=m.sighting??={};
- p.i=e.i;p.life=e.cycles||0;p.x=q.x;p.z=q.z;p.until=now+7.3;
+ p.i=e.i;p.life=e.cycles||0;p.x=q.x;p.z=q.z;p.seenHeight=torso(q);p.until=now+7.3;
  if(m.cover?.arrived){
   const pose=screen(P,s,m.x,m.z,p,u.t,true);
   if(!pose){m.cover=null;m.rest=now;return}
   m.cover.enemy=e.i;m.cover.hidePose=pose
  }
+}
+// Use the same destination height as soldierLine. A parapet can leave a
+// head-to-head ray clear while blocking every useful opening from here.
+function opening(P,s,x,z,e){
+ return !P.hit(x,P.height(x,z)+1.33,z,e.x,P.height(e.x,e.z)+(e.seenHeight??torso(e)),e.z,s.damage)
 }
 function protectedAt(P,s,x,z,e,t,height){
  // Check the first obstruction from the candidate's side. A distant wall
@@ -98,7 +102,12 @@ export function findPlace(P,s,u,m,e,now,ctx){
     !P.segment(m.x,m.z,x,z,.32)||!free(book,bins,m,x,z))return;
   const hidePose=screen(P,s,x,z,e,u.t,object||d<.1);
   if(!hidePose)return;
-  const upper=!P.hit(e.x,P.height(e.x,e.z)+1.3,e.z,x,P.height(x,z)+1.33,z,s.damage);
+  const upper=opening(P,s,x,z,e);
+  // A sealed face must not be reclaimed on every visit while advancing.
+  // Suppression, a new contact or changed terrain can make it useful again.
+  const old=m.blindPost;
+  if(!upper&&old&&old.until>now&&old.epoch===s.terrainEpoch&&old.enemy===e.i&&
+     u.sup<40&&u.path?.length&&(x-old.x)**2+(z-old.z)**2<4.4**2)return;
   const score=d+(upper?0:5);
   if(score>=cost)return;
   cost=score;
@@ -139,6 +148,8 @@ export function maintain(P,s,u,m,e,now){
  const hold=c.arrived&&c.upper&&(!u.path?.length||Math.abs(u.v)<.1);
  if(!e||now>c.until&&!hold||(c.x-u.x)**2+(c.z-u.z)**2>((c.limit||18)+1)**2||
     !P.segment(m.x,m.z,c.x,c.z,.32)||!screen(P,s,c.x,c.z,e,u.t,true)){
+  if(e&&c.arrived&&!c.upper&&c.noEdge&&now>c.until&&u.path?.length&&u.sup<40)
+   m.blindPost={x:c.x,z:c.z,enemy:e.i,epoch:c.epoch,until:now+10};
   m.cover=null;m.rest=now+1.25+(m.id%5)*.29;return
  }
  c.epoch=s.terrainEpoch;
@@ -149,7 +160,7 @@ export function maintain(P,s,u,m,e,now){
    c.peek.ready=at;
    return
   }
-  c.peek=null;c.nextCheck=now+3;c.arrived=false;c.until=now+5
+  c.peek=null;c.nextCheck=now+3;c.arrived=false;c.until=now+Math.max(5,Math.sqrt(d)/1.4+2)
  }
  const pose=d<=1.25**2&&screen(P,s,m.x,m.z,e,u.t,true);
  if(d<.85**2&&!c.arrived&&pose){
@@ -159,7 +170,7 @@ export function maintain(P,s,u,m,e,now){
  if(c.arrived&&!pose){m.cover=null;m.rest=now+.95;return}
  if(c.arrived){
   c.hidePose=pose;
-  c.upper=!P.hit(m.x,P.height(m.x,m.z)+1.33,m.z,e.x,P.height(e.x,e.z)+1.3,e.z,s.damage)
+  c.upper=opening(P,s,m.x,m.z,e)
  }
  m.look=Math.atan2(e.x-m.x,e.z-m.z);m.lookUntil=now+.7;
 }
@@ -169,14 +180,21 @@ export function checkEdge(P,s,u,m,e,now,ctx){
  e=threat(m,e,now);
  c.nextCheck=now+2.5;ctx.edges--;
  const a=Math.atan2(e.x-c.x,e.z-c.z),sn=Math.sin(a),cs=Math.cos(a),zone=heldZone(s,u,m);
- for(const dir of [1,-1]){
-  for(const step of [1.05,2.05,3.1]){
+ // Search the nearest clear shoulder on either side first. If the actor
+ // is behind a long facade, use the next review for the wider opening.
+ // Keep at most six candidates per review, within the shared edge budget.
+ const side=m.id%2?1:-1;
+ for(const step of c.noEdge?[4.65,6.95,9.4]:[1.05,2.05,3.1]){
+  for(const dir of [side,-side]){
    const x=c.x+cs*dir*step,z=c.z-sn*dir*step;
-   if(!stays(s,zone,x,z)||!P.segment(m.x,m.z,x,z,.32)||!free(ctx.claims[u.t],ctx.bins,m,x,z))continue;
-   if(P.hit(x,P.height(x,z)+1.33,z,e.x,P.height(e.x,e.z)+1.09,e.z,s.damage))continue;
+   if((x-u.x)**2+(z-u.z)**2>(c.limit||18)**2||!stays(s,zone,x,z)||
+      !P.segment(m.x,m.z,x,z,.32)||!free(ctx.claims[u.t],ctx.bins,m,x,z))continue;
+   if(!opening(P,s,x,z,e))continue;
+   c.noEdge=false;
    c.peek={x,z,shots:m.shots,until:now+step/1.35+2.7,ready:false};
    c.arrived=false;c.until=c.peek.until+4;claim(ctx.claims[u.t],m,c.peek);
    return
   }
  }
+ c.noEdge=true
 }

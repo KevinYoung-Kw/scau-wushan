@@ -1,8 +1,8 @@
 import {towerSees} from './sentries.js';
 import {airSight} from './aviation.js';
+import {torso} from './squadMotion.js';
 import {smokeBlocks} from './tactics.js';
-// Each match owns its observations. Nothing in the caches is serialized into
-// a network snapshot, cloned into a new room or retained after the match dies.
+// These local scheduler records are not part of any network view.
 const records=new WeakMap();
 const blank=()=>({scans:0,checks:0,los:0,arcs:0,hits:0,cached:0,ms:0,lastMs:0});
 const live=a=>a&&!a.dead&&!a.out&&!a.hidden;
@@ -19,7 +19,21 @@ export function seenBy(s,t,i){
 
 function make(P,n){
  return {P,n,stats:blank(),pairs:new Map(),next:-1,last:-1,revision:0,scanned:-1,
-  alive:new Uint8Array(n),observer:new Int32Array(n).fill(-1),cuts:[],smokeSig:'',wreckCount:0};
+  alive:new Uint8Array(n),observer:new Int32Array(n).fill(-1),active:[],byTeam:[[],[]],cuts:[],smokeSig:'',wreckCount:0};
+}
+
+// Save the cadence and last observers, without mutable physics, geometry
+// caches or timing counters. A forced scan here can discover a contact early.
+export function sightState(s){
+ const c=records.get(s);if(!c)return;
+ const {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}=c;
+ return {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}
+}
+export function restoreSight(P,s,saved){
+ records.delete(s);
+ if(!saved)return;
+ const {next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount}=saved;
+ records.set(s,{...make(P,s.u.length),next,last,revision,scanned,alive,observer,cuts,epoch,smokeSig,wreckCount})
 }
 
 // Wall damage can change between two queries inside the same simulation tick.
@@ -55,7 +69,7 @@ export function observation(P,eye,aim,path,log){
   }
   if(p.ax!==a.x||p.az!==a.z||p.bx!==b.x||p.bz!==b.z||p.ak!==a.k||p.bk!==b.k){
    p.ax=a.x;p.az=a.z;p.ak=a.k;p.bx=b.x;p.bz=b.z;p.bk=b.k;
-   p.clear=undefined;p.curve=null;
+   p.clear=undefined;p.curve=null;p.members=null;
   }
   return p;
  }
@@ -78,6 +92,44 @@ export function observation(P,eye,aim,path,log){
   c.stats.arcs++;
   return p.curve=path(a,aim(b),s,c.stats);
  }
+ // Vehicle fire in an assault requires a reachable individual. The squad
+ // marker remains a command/observation anchor and may be completely empty.
+ // Cache geometry only, never the choice of a victim or a live reference.
+ function memberShot(a,b,s,range){
+  const c=context(P,s),p=pair(c,a,b),memo=p.members??=[];
+  let selected,best=Infinity,from;
+  for(const m of b.men){
+   if(!m.hp)continue;
+   const merit=(m.x-a.x)**2+(m.z-a.z)**2;
+   if(merit>range*range)continue;
+   if(merit>=best)continue;
+   const h=torso(m);
+   let rec=memo[m.j];
+   if(!rec||rec.x!==m.x||rec.z!==m.z||rec.h!==h){
+    rec=memo[m.j]={x:m.x,z:m.z,h};
+    const target=[m.x,P.height(m.x,m.z)+h,m.z];
+    from??=eye(a);
+    if(smokeBlocks(s,...from,...target))continue;
+    c.stats.los++;c.stats.hits++;
+    if(P.hit(...from,...target,s.damage))continue;
+    c.stats.arcs++;
+    const curve=path(a,target,s,c.stats);
+    if(!curve.hit){rec.curve=curve;rec.j=m.j}
+   }else c.stats.cached++;
+   if(!rec.curve)continue;
+   best=merit;selected=rec
+  }
+  return selected
+ }
+ // Only consider identified hostile units. For individual targets the
+ // sighting, weapon range, turret bearing and curve all use the same point.
+ function acquire(a,b,s,range,lock=false){
+  if(!seenBy(s,a.t,b.i))return;
+  if(s.battle&&!a.men&&b.men)return memberShot(a,b,s,range);
+  if((a.x-b.x)**2+(a.z-b.z)**2>range*range||!visible(a,b,s))return;
+  if((lock||!a.men)&&trace(a,b,s).hit)return;
+  return b
+ }
  function canSpot(c,s,a,b){
   if(!live(a)||a.t===b.t)return false;
   if((a.x-b.x)**2+(a.z-b.z)**2>a.vision*a.vision)return false;
@@ -89,8 +141,8 @@ export function observation(P,eye,aim,path,log){
    if(wreck&&(d.t===0||d.t===1))d.seen=(d.seen||0)|bit(d.t);
    if(d.seen===3)continue;
    const y=wreck?(Number.isFinite(d.y)?d.y:P.height(d.x,d.z))+.55:d.y;
-   for(const a of s.u){
-    if(!live(a)||d.seen&bit(a.t)||(d.x-a.x)**2+(d.z-a.z)**2>a.vision*a.vision)continue;
+   for(const a of c.active){
+    if(d.seen&bit(a.t)||(d.x-a.x)**2+(d.z-a.z)**2>a.vision*a.vision)continue;
     const from=eye(a);
     c.stats.hits++;c.stats.los++;
     if(!P.hit(...from,d.x+(a.x-d.x)*.008,y+(from[1]-y)*.008,d.z+(a.z-d.z)*.008,s.damage)){
@@ -110,19 +162,24 @@ export function observation(P,eye,aim,path,log){
     s.sight[t]=new Uint8Array(n);full=true;
    }else s.sight[t].fill(0);
   }
+  // Scan only the active opposing roster, preserving the original order
+  // for equal-range observations. Most units can still be in reserve.
+  const {active,byTeam}=c;
+  active.length=byTeam[0].length=byTeam[1].length=0;
   for(const a of s.u){
    const alive=live(a)?1:0;
    if(c.alive[a.i]!==alive){c.alive[a.i]=alive;full=true}
+   if(alive){active.push(a);byTeam[a.t].push(a)}
+   else c.observer[a.i]=-1;
   }
   // Discover new contacts at 5 Hz. Recheck the previous observer of every
   // known contact every tick; never publish an out-of-sight movement sample.
-  for(const b of s.u){
+  for(const b of active){
    const old=c.observer[b.i];
-   if(!live(b)){c.observer[b.i]=-1;continue}
    if(old<0&&!full)continue;
    let observer=-1;
    if(old>=0&&canSpot(c,s,s.u[old],b))observer=old;
-   else for(const a of s.u)if(a.i!==old&&canSpot(c,s,a,b)){observer=a.i;break}
+   else for(const a of byTeam[1-b.t])if(a.i!==old&&canSpot(c,s,a,b)){observer=a.i;break}
    c.observer[b.i]=observer;
    if(observer>=0)s.sight[1-b.t][b.i]=1;
   }
@@ -130,13 +187,13 @@ export function observation(P,eye,aim,path,log){
    reveal(c,s,s.damage||[],false);reveal(c,s,wrecks,true);
    c.wreckCount=wrecks.length;c.scanned=c.revision;c.stats.scans++;c.next=s.time+.2;
   }else c.stats.checks++;
-  if(s.sites?.some(b=>b.kind==='tower'&&b.guard!=null))for(const b of s.u){
-   if(live(b)&&!s.sight[1-b.t][b.i]&&towerSees(P,s,b))s.sight[1-b.t][b.i]=1
+  if(s.sites?.some(b=>b.kind==='tower'&&b.guard!=null))for(const b of active){
+   if(!s.sight[1-b.t][b.i]&&towerSees(P,s,b))s.sight[1-b.t][b.i]=1
   }
   airSight(P,s,full,log,c.stats);
   c.last=s.time;
   c.stats.lastMs=performance.now()-started;
   c.stats.ms+=c.stats.lastMs;
  }
- return {visible,trace,sight};
+ return {visible,trace,sight,acquire};
 }

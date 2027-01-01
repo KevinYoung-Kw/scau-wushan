@@ -1,3 +1,4 @@
+import {walkSegment} from './infantry.js';
 import {splashScale} from './terrainStock.js';
 import {sceneryDamage} from './matchTerrain.js';
 import {hasRole} from './specialty.js';
@@ -5,7 +6,8 @@ import {hasRole} from './specialty.js';
 // budget, surface intersections and meshes all use the same footprint.
 import {PROJECTS,buildTime,maxWorks} from './fieldworks.js';
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
-export const gap=(b,x,z)=>Math.hypot(Math.max(0,Math.abs(b.x-x)-b.dx),Math.max(0,Math.abs(b.z-z)-b.dz));
+import {gap,workReach,workSuspended} from './workAccess16.js';
+export {gap};
 export function shape(kind,x,z,turn=0){
  const [w,d,h]=PROJECTS[kind]?.size||(kind==='aid'?[2,2,2.55]:[3,.75,2.12]);
  return {kind,x:Math.round(x*2)/2,z:Math.round(z*2)/2,turn:turn===1?1:0,
@@ -84,7 +86,16 @@ export function layered(base){
   if(!base.segment(x,z,X,Z,r))return false;
   for(const b of subset(x,z,Math.max(Math.abs(X-x),Math.abs(Z-z))+r)){
    if(Math.abs(x-b.x)>b.dx+r+Math.abs(X-x)||Math.abs(z-b.z)>b.dz+r+Math.abs(Z-z))continue;
-   if(clip(b,x,b.y,z,X,b.y,Z,r))return false
+   const hit=clip(b,x,b.y,z,X,b.y,Z,r);
+   if(!hit)continue;
+   // Construction checks a circular footprint. A finished corner may
+   // contain a clear walker in the square margin of this slab test.
+   // Only that walker may leave. Both signed clearances must stay
+   // nondecreasing for the entire straight step. Check every other slab.
+   if(r!==.32||!b.built||hit.q!==0||x===X&&z===Z)return false;
+   const dx=x-b.x,dz=z-b.z;
+   if(Math.abs(dx)<=b.dx||Math.abs(dz)<=b.dz||
+      (X-x)*dx<0||(Z-z)*dz<0||!P.clear(x,z,r))return false
   }
   return true
  };
@@ -102,10 +113,18 @@ export function layered(base){
    if(!P.clear(a,b,r)||extra?.has(key(a,b)))return null;
    let step=null,best=Infinity;
    const u=Math.round(a),v=Math.round(b);
-   for(let i=u-2;i<=u+2;i++)for(let j=v-2;j<=v+2;j++){
-    const d=(i-a)**2+(j-b)**2;
-    if(d>=best||blocked.has(key(i,j))||!P.segment(a,b,i,j,r))continue;
-    best=d;step=[i,j]
+   // A narrow gap between a long sandbag wall and a building may lose
+   // its whole centre line to the half-cell margin. If no nearby cell
+   // works, try the ends of the wall. Use exact, continuous clearance on
+   // the connector. Never widen a vehicle route or skip a caller's mask.
+   const reach=r<=.55&&!extra?6:2;
+   for(let span=2;span<=reach&&!step;span+=2){
+    for(let i=u-span;i<=u+span;i++)for(let j=v-span;j<=v+span;j++){
+     if(span>2&&Math.max(Math.abs(i-u),Math.abs(j-v))<=span-2)continue;
+     const d=(i-a)**2+(j-b)**2;
+     if(d>=best||blocked.has(key(i,j))||!P.segment(a,b,i,j,r))continue;
+     best=d;step=[i,j]
+    }
    }
    return step
   }
@@ -129,6 +148,22 @@ export function layered(base){
      // Only an individual rejoining a moving formation may take a prefix.
      // A player order must still reach the requested destination in full.
      if(o?.partial&&j&&(x-sx)**2+(z-sz)**2>16**2)return path.slice(0,j);
+     // A barrier across the first leg leaves no usable prefix. A returning
+     // member can try four visible corners instead of another map search.
+     if(o?.partial&&!j&&!o.blocked&&r<=.55){
+      const d=Math.hypot(a-x,c-z);
+      if(d<=16||d>48)return null;
+      const b=subset(x,z,d+r).find(h=>clip(h,x,h.y,z,a,h.y,c,r));
+      if(!b)return null;
+      let turn,best=d+6;
+      for(const dx of [-1,1])for(const dz of [-1,1]){
+       const u=b.x+dx*(b.dx+r+.9),v=b.z+dz*(b.dz+r+.9);
+       const length=Math.hypot(u-x,v-z)+Math.hypot(a-u,c-v);
+       if(length>=best||!walkSegment(P,x,z,u,v,r)||!walkSegment(P,u,v,a,c,r))continue;
+       turn=[u,v];best=length
+      }
+      if(turn)return [turn,path[0]]
+     }
      return null
     }
     x=a;z=c
@@ -185,15 +220,14 @@ const approach=(P,b,u,s)=>{
  const a=[];
  for(let d of [2,3.8,5.5])for(let k=0;k<8;k++){
   const x=b.x+Math.round(Math.cos(k*Math.PI/4)*(b.dx+d)),z=b.z+Math.round(Math.sin(k*Math.PI/4)*(b.dz+d));
-  if(gap(b,x,z)<1||!P.clear(x,z,.4)||P.hit(x,P.height(x,z)+1,z,b.x,b.y+1,b.z,s.damage))continue;
+  if(gap(b,x,z)<1||!P.clear(x,z,.4)||!workReach(P,s,b,x,z))continue;
   if(P.connected&&!P.connected(u.x,u.z,x,z,.4))continue;
   a.push({x,z,cost:Math.hypot(u.x-x,u.z-z)+d})
  }
  return a.sort((a,b)=>a.cost-b.cost)[0]
 };
 function near(P,s,b,u){
- return active(u)&&u.t===b.team&&gap(b,u.x,u.z)<6.6&&gap(b,u.x,u.z)>.64&&
- !P.hit(u.x,P.height(u.x,u.z)+1,u.z,b.x,b.y+1,b.z,s.damage)
+ return active(u)&&u.t===b.team&&workReach(P,s,b,u.x,u.z)
 }
 export function buildOrder(P,s,t,o,base,cancel,log){
  if(!s.sites||!s.engineers)return 0;
@@ -267,7 +301,7 @@ export function buildTick(P,s,dt,base,log){
    if(!active(u)||u.jobSite!==b.id||u.routeFailed){if(u?.jobSite===b.id)delete u.jobSite;b.state='需接替';continue}
    if(!near(P,s,b,u)){b.state=u.path.length||u.pending?'赶赴现场':'需接替';if(b.state==='需接替')delete u.jobSite;continue}
    if(u.pending||u.path.length){base(s,u.t,{mode:'hold',ids:[u.i]});u.jobSite=b.id}
-   if(u.engage>=0){b.state='交战暂停';continue}
+   if(workSuspended(u)){b.state='交战暂停';continue}
    const hands=s.battle?u.builders?.filter(m=>m.hp&&m.work&&gap(b,m.x,m.z)<=3.1&&!P.hit(m.x,P.height(m.x,m.z)+1,m.z,b.x,b.y+1,b.z,s.damage)).length||0:3;
    if(!hands){b.state='施工员就位中';continue}
    b.state='施工';b.paused=false;b.progress=Math.min(seconds,Math.round((b.progress+dt*(hasRole(u,s.rules,2)?1.5:1)*(.4+hands*.2))*1000)/1000)

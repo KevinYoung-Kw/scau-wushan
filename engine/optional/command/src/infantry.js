@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: MIT
 // A ground-polygon graph derived from Recast at build time. No wasm or
 // async setup in the authoritative simulation. Coordinates are world metres.
+import {matchesInfantry} from './terrainRevision.js';
 export const infantryMagic=0x57494e46;
+// Legacy graph header. New terrain also verifies the entire WSPH and graph.
 export function groundStamp(P){
  const [x0,z0,x1,z1]=P.bounds;
  let h=5381;
@@ -33,7 +36,7 @@ export function walkSegment(P,x,z,tx,tz,r=.4){
 // Shared by browser and host. The original grid is the fallback for missing,
 // stale or malformed data. Never install only half of a navigation graph.
 export function installInfantry(P,bytes){
- if(!(bytes instanceof Uint8Array)||bytes.length<64||typeof P.segment!=='function')return P;
+ if(!(bytes instanceof Uint8Array)||bytes.length<64||typeof P.segment!=='function'||!matchesInfantry(P,bytes))return P;
  const b=bytes.byteOffset?bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength):bytes.buffer;
  const [magic,version,x0,z0,x1,z1,n,e,polygons,centers,portals,shared,stamp,hash,covers,tiles]=new Int32Array(b,0,16);
  const Word=version===2?Uint32Array:Uint16Array;
@@ -175,7 +178,7 @@ export function installInfantry(P,bytes){
  }
  function search(x,z,tx,tz,r,opts){
   if(!Number.isFinite(x+z+tx+tz)||!(r>0&&r<=.55)||!P.clear(x,z,r)||!P.clear(tx,tz,r))return null;
-  const heat=opts?.heat;
+  const heat=opts?.heat,vertexHeat=opts?.vertexHeat;
   function cool(a,b,c,d){
    if(!heat)return true;
    const steps=Math.ceil(Math.hypot(c-a,d-b)/1.8);
@@ -206,7 +209,9 @@ export function installInfantry(P,bytes){
    for(let k=index[i];k<index[i+1];k++){
     const j=adj[k];if(closed[j]===epoch)continue;
     if(heat&&busy[j]!==epoch){
-     busy[j]=epoch;charges[j]=Math.min(60,Math.max(0,heat(X[j],Z[j])||0));
+     busy[j]=epoch;
+     const h=vertexHeat?vertexHeat(j,X[j],Z[j]):heat(X[j],Z[j]);
+     charges[j]=Math.min(60,Math.max(0,h||0));
     }
     const g=dist[i]+costs[k]*(1+(heat?charges[j]*.037:0));
     if(seen[j]===epoch&&dist[j]<=g)continue;

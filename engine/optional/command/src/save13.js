@@ -1,5 +1,5 @@
 import {terrain,slotId} from './terrainRevision.js';
-const metaKey=slotId('wushan.save13.meta'),DB='wushan-battles-13',SLOTS='matches';
+const oldKey=slotId('wushan.save13.meta'),metaKey=slotId('wushan.save15.meta'),DB='wushan-battles-13',SLOTS='matches';
 let opening;
 function db(){
  if(!opening)opening=new Promise((resolve,reject)=>{
@@ -23,7 +23,7 @@ async function transaction(action,readonly=false){
  })
 }
 export function gameMeta(){
- try{return JSON.parse(localStorage.getItem(metaKey))||{}}catch{return {}}
+ try{return JSON.parse(localStorage.getItem(metaKey)??localStorage.getItem(oldKey))||{}}catch{return {}}
 }
 function setMeta(meta){
  try{localStorage.setItem(metaKey,JSON.stringify(meta));return true}catch{return false}
@@ -41,25 +41,34 @@ export async function saveGame(game,slot){
  const label=(slot==='auto'?'自动 · ':'')+slotLabel(s,team);
  const note={stamp,label,slot,terrain:terrain.gameplay};
  const stored={world:game.world,rec:game.rec,ui:game.ui,note};
- await transaction(store=>store.put(stored,slotId(slot)));
+ await transaction(store=>store.put(stored,slotId('r15.'+slot)));
  const meta=gameMeta();
  meta[slot]=note;
  const last=['manual','auto'].map(k=>meta[k]).filter(Boolean).sort((a,b)=>b.stamp-a.stamp)[0];
  return setMeta({...meta,...last})
 }
 export async function loadGame(slot=gameMeta().slot||'manual'){
- const game=await transaction(s=>s.get(slotId(slot)),true);
+ if(!['auto','manual'].includes(slot))throw Error('无效存档位');
+ const game=await transaction(s=>s.get(slotId('r15.'+slot)),true)||
+  await transaction(s=>s.get(slotId(slot)),true);
  const w=game?.world,c=game?.rec?.config;
  if(game?.note?.terrain!==terrain.gameplay||!c||!w||w.version!==13||![0,1].includes(w.team)||c.team!==w.team||
-   !w.s||w.s.win!==-1||w.s.u?.length!==2*w.s.rules?.size||!Array.isArray(game.rec.orders))throw Error('未找到兼容的本地进度');
+   !w.s||w.s.win!==-1||!Number.isFinite(w.s.time)||!Array.isArray(w.s.u)||
+   !Number.isInteger(w.s.rules?.size)||w.s.rules.size<2||w.s.u.length!==2*w.s.rules.size||!Array.isArray(game.rec.orders))throw Error('未找到兼容的本地进度');
  return game
+}
+// A recording describes how to open a *new* match. Earlier records may
+// contain only the requested options. Prime the scene and HUD from the
+// saved rules instead, without modifying the journal or replaying a tick.
+export function resumeConfig(game){
+ const {world:{s,team},rec:{config}}=game;
+ return {...s.rules,team,doctrine:config.doctrine,doctrines:config.doctrines,entry:'resume13',resume:game}
 }
 export async function resolveGameMenu(menu){
  let c=await menu();
  while(c?.entry==='resume13'){
   try{
-   const game=await loadGame();
-   return {...game.rec.config,entry:'resume13',resume:game}
+   return resumeConfig(await loadGame())
   }catch(e){
    console.warn('进度不可用',e);
    setMeta({});c=await menu()

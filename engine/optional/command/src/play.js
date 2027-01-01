@@ -1,12 +1,22 @@
+import {marchReceipt} from './receipt15.js';
+import {orderDesk} from './orderDesk15.js';
+import {observerPanel} from './observerPanel15.js';
+import {timeDesk} from './timeDesk15.js';
+import {makeRecord,replayAction,addPump} from './chronicle15.js';
+import {reviewTrack,reviewTick} from './review15.js';
+import {captureTraces,tracesAt} from './fieldMemory.js';
 import {canClear,worksIn,nearbyWork,reach,workLabel} from './obstacleUI.js';
 import {instantReview,moments} from './echo13.js';
-import {sampleView} from './sample13.js';
+import {presentationClock,sampleView} from './sample13.js';
 import {fieldGuide} from './orders13.js';
 import {systemMenu} from './system13.js';
 import {siegeBrief} from './brief13.js';
+import {firstSkirmish15,entryProgress15} from './opening15.js';
 import {saveGame,loadGame,resolveGameMenu} from './save13.js';
 import {simulationChannel} from './simulationChannel.js';
-import {checkpoint,resumeCheckpoint,setAutonomy} from './match13.js';
+import {foregroundTime} from './foreground15.js';
+import {checkpoint,setAutonomy} from './match13.js';
+import {openSession} from './session16.js';
 import {campaignBrief,campaignEnd} from './campaign13.js';
 import {wheelScale,createMapZoom,frameCampus,pinchGesture} from './zoom.js';
 import {frontIds,objectiveOpen,focusSector} from './breakthrough.js';
@@ -15,6 +25,7 @@ import {overview} from './overview.js';
 import './support.css';
 import {layered,inspect,shape} from './earthworks.js';
 import {commandDesk} from './command9.js';
+import {watchFor,byWatch} from './watchTime15.js';
 import {record,storyConfig} from './commanders.js';
 import {chapters,headcount,measure,expanded} from './organization.js';
 import {objective} from './initiative.js';
@@ -25,9 +36,10 @@ import {airNames} from './aviation.js';
 import {isCampus,boundsFor,nearPoint,LETTERS} from './battlefield.js';
 import {showcase} from './showcase.js';
 import {journal} from './journal.js';
-import {roomsEnabled} from './dom.js';
+import {roomsEnabled,touchHints} from './dom.js';
 import {suspendSeat,savedSeat,forgetSeat} from './seat.js';
 import {roomClient} from './protocol.js'
+import {roomSetup16,matchGuide16,clearChapterView16,chapterWeather16} from './roomSetup16.js';
 import {installInfantry} from './infantry.js'
 import {monitor} from './perf.js'
 import {stanceName} from './operations.js'
@@ -40,16 +52,18 @@ import {createAudio} from './audio.js'
 import {createHOI} from './hoi.js'
 
 import {menu,report,headquarters} from './commanders.js'
+import {followTarget16} from './followTarget16.js'
 export function play({view,bytes,nav,paths,config,horizon,session=null}){
  let P=physics(bytes,paths);
  if(nav)try{installInfantry(P,nav)}catch(err){nav=null;console.warn('步兵图不可用，已切换栅格导航',err)}
  const B=exercise(P);P=layered(P);const f=createField(view,P,{session,horizon}),r=f.rig;
  const events=new AbortController(),listen=(target,type,fn,options={})=>target.addEventListener(type,fn,{...options,signal:events.signal});
  let disposed=false,raf=0;
- let live=B.init(config);
- const g={s:B.perspective(live,config.team),quality:'auto',weather:'clear',muted:false,cinema:false,team:config.team,doctrine:config.doctrine||'balanced',selected:[],air:-1,auto:false,paused:true,planning:true,formation:'auto',group:0,rate:1,mode:'',reach:false,lab:false,big:true,mx:-600,mz0:-140,mz:1};
- let replayRec={version:13,config:{...config},orders:[]},replayPlay=null;
- const audio=createAudio();
+ const first=openSession(B,config);
+ let {s:live,track,rec:replayRec}=first;
+ const g={s:first.view,quality:'auto',weather:'clear',muted:false,cinema:false,team:first.team,doctrine:first.rec.config.doctrine||'balanced',selected:[],air:-1,auto:false,paused:true,planning:true,formation:'auto',group:0,rate:1,mode:'',reach:false,lab:false,big:true,mx:-600,mz0:-140,mz:1};
+ let replayPlay=null,lastCut=0;
+ const audio=createAudio(P,f.camera,view.landscape,f.effects?.wind);
  listen(window,'pointerdown',audio.unlock,{capture:true,once:true});
  const hud=ui(g,f,P,B,bytes),url=new URLSearchParams(location.search);
  const drawHQ=headquarters(g,{order:issue,choose,pickGroup,pickArmy,action});
@@ -90,12 +104,14 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  if(!roomsEnabled())$('room').style.display='none';
  const lesson=training(g,action,choose),reports=journal(g,{choose,wide});
  const tour=showcase(g,{issue,action,choose,pickArmy,listen});
+ const poseTime=presentationClock();
  let previous=null,arrival=0;
  function centerLine(s){
   mapZoom.cancel();
   focusSector(g,s);g.frameMap13={}
  }
- function publish(next){
+ function publish(next,seat=g.team,restart=false){
+  next={...next,traces15:captureTraces(P,next,seat,restart?null:g.s?.traces15)};
   echo.push(next);
   if(next.battle&&!g.s?.battle)centerLine(next);
   // Keep the player's map, selection, live gesture and 3D follow target.
@@ -109,18 +125,30 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    }
    g.s=next;
  }
- const channel=simulationChannel({B,bytes,paths,nav,enabled:(!session||session.simWorker===true)&&url.get('simThread')!=='0'&&url.get('worker')!=='0',
+ const threaded=(!session||session.simWorker===true)&&url.get('simThread')!=='0'&&url.get('worker')!=='0';
+ const channel=simulationChannel({B,bytes,paths,nav,enabled:threaded,
   onThread(mode){g.simThread=mode;if(mode==='local')g.simMetrics=null},
   onFrame(m,op){
    if(g.room||disposed)return;
-   const target=g.lab?saved.g:g;target.simMetrics=m.metrics;target.simTransport={workMs:m.workMs,rtt:m.rtt};
+   const target=g.lab?saved.g:g;target.simMetrics=m.metrics;
+   target.simTransport={workMs:m.workMs,rtt:m.rtt,packMs:m.packMs,unpackMs:m.unpackMs,poseBytes:m.poseBytes};
    if(m.view){if(g.lab)target.s=m.view;else publish(m.view)}
+   if(op.kind==='pump'&&!replayPlay)addPump(replayRec,m.at,m.save?.team??target.team);
+   if(m.save?.review15)track=m.save.review15;
+   if(m.finalReview)track=m.finalReview;
+   if(!g.lab&&!replayPlay&&op.kind==='advance'&&(m.gate||m.save)){
+    const cut=m.gate||m.save;
+    const ui=saveUI();
+    if(cut.s.time!==g.s.time)ui.traces15=tracesAt(cut.team,cut.s.time,[ui.traces15]);
+    timeline.remember(cut,ui)
+   }
    if(perf&&!g.lab){
     for(const ms of m.times)perf.step(ms);
     if(op.kind==='pump')perf.plan()
    }
   },
-  onFallback(state,auto){
+  onFallback(state,auto,log){
+   track=log||reviewTrack(state);lastCut=state.time;
    live=state;const target=g.lab?saved.g:g;target.auto=auto;target.simThread='local';target.simMetrics=null;
    if(!g.lab)sync();toast('独立线程不可用 · 当前进度已由主线程接续',4000)
   },
@@ -133,12 +161,11 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  function present(now,dt){
   const state=g.s;P.use(state);
   if(g.air>=0&&state.air?.[g.air]?.mode==='down'&&(r.flight>=0||aiming())){g.big=true;r.flight=-1;g.mode='';toast('飞机已被拦截 · 查看整备倒计时')}
-  if(previous&&!g.lab&&!g.paused&&!dialog&&!g.big&&state.time>previous.time){
-   const t=clamp((now-arrival)*.001*g.rate/(state.time-previous.time),0,1);
-   if(t<1){
-    g.s=sampleView(previous,state,t)
-   }
-  }
+  const blend=previous&&!g.lab&&!g.paused&&!dialog&&!g.big;
+  const t=poseTime(blend?previous.time:state.time,state.time,now,arrival,g.rate);
+  if(t<1)g.s=sampleView(previous,state,t);
+  observer.step(dt);
+  followSubject();
   const mapMoving=mapZoom.tick(dt);g.wholeMap=mapZoom.whole;
   if(!g.big||now>=next3D){f.draw(g,dt);next3D=now+850}
   g.commandView=g.air<0&&!g.big&&innerWidth>1180&&r.d>=105&&r.follow<0;
@@ -149,12 +176,14 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   $('game').classList.toggle('cinematic',yes);
   $('hud').hidden=$('overlay').hidden=yes;
   $('cinemaTip')?.remove();
-  if(yes){lesson.end();let tip=document.createElement('div');tip.id='cinemaTip';tip.textContent='按 Tab 或双击画面恢复界面';$('game').append(tip)}
+  if(yes){lesson.end();let tip=document.createElement('div');tip.id='cinemaTip';tip.textContent=touchHints()?'双击画面恢复界面':'按 Tab 或双击画面恢复界面';$('game').append(tip)}
  };
  let held={},last=0,acc=0,handle,saved,socket,dialog='';
+ const realtime=foregroundTime();
+ const followSubject=followTarget16(g,f,(...args)=>toast(...args));
  const toast=(m,ms=2200)=>{$('toast').hidden=false;$('toast').textContent=m;clearTimeout(handle);handle=setTimeout(()=>$('toast').hidden=true,ms)};
  const echo=instantReview(g,f,{toast,audio,mayOpen:()=>!dialog&&!g.overview&&!g.editing&&!g.showcase&&!g.drag&&!g.tutorial&&g.s.win<0,
-  restore:()=>{audio.reset();last=performance.now();next3D=nextRadar=0;held={};previous=null;acc=0}
+  restore:()=>{audio.reset();last=performance.now();next3D=nextRadar=0;held={};previous=null;acc=0;realtime.reset()}
  });
  const showOverview=overview(g,P);
  let dialogOrigin;
@@ -170,6 +199,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   el.firstElementChild.focus({preventScroll:true})
  }
  function close(){
+  if(dialog==='enter15')$('modal').replaceChildren();
   dialog='';$('modal').hidden=true;
   if(g.keyboardUI&&dialogOrigin?.isConnected)dialogOrigin.focus?.({preventScroll:true});
   dialogOrigin=null
@@ -200,12 +230,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   const a=g.s.air[g.air],jet=g.air===2;
   if(a.mode==='down'||a.evac)return toast('正在返航或整备，请切换其他飞机');
   if(jet&&a.available>g.s.time)return toast('F-16C 正在补给 · '+Math.ceil(a.available-g.s.time)+' 秒');
-  if(jet&&a.mode==='run')return toast('正在飞往投放点 · R 返航取消');
+  if(jet&&a.mode==='run')return toast(touchHints()?'正在飞往投放点 · 点「返航」取消':'正在飞往投放点 · R 返航取消');
   if(aiming()){g.mode='';return}
   // Keep the current map pan and zoom when switching airframes or targeting.
   if(!g.big&&r.flight>=0)g.big=true;
   g.pointer=null;g.mode=jet?'drop':'hunt';
-  if(jet)$('toast').hidden=true;else toast('点击可见对手或指定支援区域 · Esc 取消',1800)
+  if(jet)$('toast').hidden=true;else toast(touchHints()?'点可见对手或支援区域，点「取消」退出':'点击可见对手或指定支援区域 · Esc 取消',1800)
  }
  function launchDrop(id,point,stay=false){
   const a=point||g.s.zones[id];if(!a)return;
@@ -240,7 +270,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  const recentSubjects=[];
  function fieldShot(){
   if(g.lab||g.drag||g.overview||g.editing||g.s.win>=0)return;
-  if(g.mode&&g.mode!=='deploy')return toast('按 Esc 取消当前选点，再按 J 切换镜头');
+  if(g.mode&&g.mode!=='deploy')return toast(touchHints()?'先点「取消」退出选点，再点「前线」':'按 Esc 取消当前选点，再按 J 切换镜头');
   const choices=moments([g.s],g.team);
   const contact=choices.filter(v=>v.label==='交火'||v.label==='接触');
   const pool=contact.length?contact:choices;
@@ -250,7 +280,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   hoi.dismissReport();ground(false);mapZoom.cancel();g.big=false;g.mode='';
   const {i,j,aim,label}=shot;
   g.watchMan=j==null?null:{i,j,quick:true};
-  f.glide(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i);
+  f.glide(aim.x,aim.z,j==null?14:9.35,aim.yaw+.61,j==null?.27:.214,i,0,
+   g.watchMan&&{...g.watchMan,damage:g.s.damage});
   toast('前线镜头 · '+label+'　'+(g.team?'红':'蓝')+String(shot.u.slot+1).padStart(2,'0')+(j==null?'':' / '+(j+1)+' 号')+'　J 换镜头 · M 地图',2650)
  }
  function focus(i=selected().i){
@@ -271,7 +302,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(watch!==a[j])g.watchMan={i,j:a[j],quick:true};
    aim={x:a[j+1]*.01,z:a[j+2]*.01,yaw:a[j+3]*.01}
   }
-  g.big=false;g.mode='';f.glide(aim.x,aim.z,u.k===2?8.6:12.6,aim.yaw+.49,u.k===2?.245:.195,i)
+  g.big=false;g.mode='';f.glide(aim.x,aim.z,u.k===2?8.6:12.6,aim.yaw+.49,u.k===2?.245:.195,i,0,
+   g.watchMan?.i===i?{...g.watchMan,damage:g.s.damage}:null)
  }
  const campus=()=>!g.lab&&isCampus(g.s.rules);
  const homeD=()=>Math.max(1930,Math.min(3600,3120*innerHeight/innerWidth));
@@ -374,8 +406,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(!g.lab)note(live.time)
  }
  function replayEvent(e){
-  if(typeof e.auto==='boolean')automation(e.auto);
-  else B.order(live,e.t,e.o)
+  replayAction(B,live,e,g.team,automation)
  }
  function take(){if(g.auto){automation(false);toast((g.team?'红':'蓝')+'方已交由你指挥')}}
  let seq=0;
@@ -395,36 +426,46 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    }
    if(mode!=='air'&&mode!=='rush'&&g.air>=0)ground();
    if(mode!=='artillery'&&mode!=='build'&&mode!=='infil'&&mode!=='work'&&mode!=='air'&&mode!=='rush'&&!g.selected.length)return toast('先选择己方编队');
-   const o={mode,...(mode==='build'&&!g.selected.length?{autoPick:true}:{}),ids:((mode==='build'||mode==='infil'||mode==='artillery')&&!g.selected.length)||mode==='work'||mode==='air'||mode==='rush'?[offset()]:g.selected,air:p.air,action:p.action,front:p.front,x:p.x,y:p.y,z:p.z,...(mode==='breach'&&p.fort!=null?{fort:p.fort}:{}),x2:p.x2,z2:p.z2,kind:p.kind,zone:p.zone,formation:g.formation,stance:p.stance,first:p.first,second:p.second,trigger:p.trigger,until:p.until,round:p.round,enemy,queue};
-   if(g.room){if(socket?.readyState!==1)return toast('连接中断');confirmations.set(++seq,mode);socket.send(JSON.stringify({type:'order',id:seq,o}));g.mode='';return}
+   const o={mode,...(mode==='itinerary'?{steps:p.steps,includeWaiting:p.includeWaiting===true}:{}),...(mode==='build'&&!g.selected.length?{autoPick:true}:{}),ids:((mode==='build'||mode==='infil'||mode==='artillery')&&!g.selected.length)||mode==='work'||mode==='air'||mode==='rush'?[offset()]:g.selected,air:p.air,action:p.action,front:p.front,x:p.x,y:p.y,z:p.z,...(mode==='breach'&&p.fort!=null?{fort:p.fort}:{}),x2:p.x2,z2:p.z2,kind:p.kind,zone:p.zone,formation:g.formation,stance:p.stance,first:p.first,second:p.second,trigger:p.trigger,until:p.until,round:p.round,enemy,queue};
+   const receipt=mode==='itinerary'?marchReceipt(P,g.s,g.team,o,equipment):null;
+   if(g.room){if(socket?.readyState!==1)return toast('连接中断');confirmations.set(++seq,{mode,receipt});socket.send(JSON.stringify({type:'order',id:seq,o}));g.mode='';return}
    if(channel.active){
     const request=structuredClone(o);g.mode='';
-    channel.order(request,m=>confirmSolo(request,m.count,m.at,true));
+    channel.order(request,m=>confirmSolo(request,m.count,m.at,true,receipt));
     return
    }
-   const count=B.order(live,g.team,o);sync();return confirmSolo(o,count,live.time,false)
+   const count=B.order(live,g.team,o);sync();return confirmSolo(o,count,live.time,false,receipt)
  }
- function confirmSolo(o,count,at,asyncReply){
+ function confirmSolo(o,count,at,asyncReply,receipt){
    const {mode,queue}=o,p=o;
-   if(!count)return toast(mode==='build'?'无法开工 · 检查步兵、通路、空地和物资':mode==='infil'?'目标已控制、锁定或无可用步兵':mode==='work'?'施工未执行，请检查控制权、步兵、物资和数量上限':mode==='artillery'?'配属炮兵装填中或落点越界':mode==='smoke'?'烟幕冷却中，稍后再试':mode==='line'?'这条线没有可用位置，已保留原令':mode==='op'?'可用兵力已变动，已保留原令':mode==='air'?'未能改派 · 检查整备状态、目标或地图边界':mode==='deploy'?'请在己方虚线区内选择可通行、无占用的地面':mode==='breach'?'未能破障 · 检查射程与遮挡，已保留原令':'指令未执行 · 检查障碍、道路宽度或目标状态');
+   if(!count&&receipt)return toast(receipt(0),4000);
+   if(!count&&mode==='smoke'){
+    const selected=o.ids.map(i=>g.s.u[i]).filter(u=>u?.t===g.team&&!u.out&&!u.dead&&!u.hidden);
+    if(!selected.length)return toast('施放烟幕 · 先选择一支已在场的分队');
+    const next=Math.ceil(Math.min(...selected.map(u=>u.smokeCd||0)));
+    return toast(next>0?'烟幕补充中 · 最快 '+next+' 秒后可用':'烟幕未施放 · 重新确认在场分队')
+   }
+   if(!count)return toast(mode==='build'?'无法开工 · 检查步兵、通路、空地和物资':mode==='infil'?'目标已控制、锁定或无可用步兵':mode==='work'?'施工未执行，请检查控制权、步兵、物资和数量上限':mode==='artillery'?'配属炮兵装填中或落点越界':mode==='line'?'这条线没有可用位置，已保留原令':mode==='op'?'可用兵力已变动，已保留原令':mode==='air'?'未能改派 · 检查整备状态、目标或地图边界':mode==='deploy'?'请在己方虚线区内选择可通行、无占用的地面':mode==='breach'?'未能破障 · 检查射程与遮挡，已保留原令':'指令未执行 · 检查障碍、道路宽度或目标状态');
    if(!replayPlay)replayRec.orders.push({at,t:g.lab?saved.g.team:g.team,o:structuredClone(o)});
    if(g.lab)return;
    if(!g.s.battle)take();
    if(!asyncReply)g.mode='';
-   notify(mode);audio.playOrder(mode==='artillery'?'alert':mode==='smoke'?'smoke':mode==='target'?'target':'order');
+   notify(mode);audio.playOrder(mode==='artillery'&&p.kind==='smoke'?'smoke':mode);
    if(mode==='build'&&g.mode!=='site')g.ghost=null;
-   if(mode==='build')return toast(p.kind==='remove'?'已撤销工程':p.kind==='resume'?'已派接替班':'已派步兵施工'+(g.planning?' · 按空格开演':''));
+   if(receipt)return toast(receipt(count),3700);
+   const startHint=!g.planning?'':g.room?' · 点确认部署':touchHints()?' · 点开战':' · 按空格开演';
+   if(mode==='build')return toast(p.kind==='remove'?'已撤销工程':p.kind==='resume'?'已派接替班':'已派步兵施工'+startHint);
    if(mode==='infil')return toast(p.action==='cancel'?'已取消渗透':'信标接入任务已下达');
    if(mode==='work')return toast(p.kind==='remove'?'已撤销工程':'已下达施工令 · '+LETTERS[p.zone]);
    if(mode==='artillery')return toast(p.kind==='smoke'?'远程烟幕弹幕已发射 · 2.2 秒后展开':'155mm 榴弹急袭已发射 · 3.2 秒后着弹',2200);
    if(mode==='smoke')return toast(count+' 队已施放烟幕 · 遮断直瞄 14 秒',1800);
-   if(mode==='front'&&g.s.battle)return toast((p.front===-1?'分区调度':'指定目标')+' · '+count+' 队，后续梯队进场后执行',2800);
+   if(mode==='front'&&g.s.battle)return toast((p.front===-1?'分区调度':'指定目标')+' · '+count+' / '+o.ids.length+' 队受令'+(count<o.ids.length?'，其余保留原任务':'')+' · 后备进场后执行',3200);
    if(mode==='front'&&chapters[g.s.rules.chapter])return toast(chapters[g.s.rules.chapter].goal,3200);
-   if(mode==='front')return toast(count+' 队 · '+(p.front<0?'各连分线推进':['西','中','东'][p.front]+'线增援已出发')+(g.planning?' · 按空格开演':''),2000);
+   if(mode==='front')return toast(count+' 队 · '+(p.front<0?'各连分线推进':['西','中','东'][p.front]+'线增援已出发')+startHint,2000);
    if(mode==='air'){
     const to=p.zone??zoneAt(g.s,p.x,p.z);
     const msg={return:'返航',quiet:g.s.air[p.air].quiet?'只侦察':'自动对地',hunt:'对地支援',drop:'投弹 · '+where(g.s,to),patrol:'巡查区已更新'};
-    return toast(airNames[p.air]+' · '+msg[p.action]+(g.planning?' · 按空格开演':''),1600)
+    return toast(airNames[p.air]+' · '+msg[p.action]+startHint,1600)
    }
    if(mode==='rush')return toast(p.action==='land'?'本轮已加快地面补员':'本轮已加快飞机整备');
    if(mode==='line')return toast('划线'+(p.action==='push'?'推进':'机动')+' · '+count+' / '+g.selected.length+' 队受命'+(queue?' · 已追加':'')+(count<g.selected.length?' · 未受命部队保留原令':''));
@@ -432,6 +473,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(mode==='op')return toast(count+' 队'+(p.action==='relief'?'增援 '+LETTERS[p.zone]+' · 90 秒后归建':p.action==='send'?'临时增援 '+LETTERS[p.zone]+' · 本轮结束归建':'已恢复原任务'));
    const task=p.kind==='focus'?'随计分点转移':p.kind==='reserve'?'转入预备，原地待命':(p.kind==='rally'?'集结至 ':'持续驻控 ')+LETTERS[p.zone];
    const label=({stance:stanceName[p.stance],plan:'两阶段计划已签发',advance:'执行第二阶段',unplan:'计划已解除，保留当前任务',assign:task,deploy:'已调整出发位置',cancel:'已撤销任务，原地待命',breach:'已指定破障目标',move:'机动至所选地点',push:'推进，遇敌交战',hold:'原地驻守',target:'指定目标，视线阻断时停火',return:'撤回出发点',safe:'射击许可已切换'})[mode];
+   if(g.s.battle&&['hold','cancel'].includes(mode)){
+    const wait=o.ids.filter(i=>g.s.u[i]?.dead&&!g.s.u[i].out).length;
+    if(wait&&count>=wait)return toast([count>wait?(count-wait)+' 队驻守':'',wait+' 队入场待命',count<o.ids.length?'其余未改派':''].filter(Boolean).join(' · '),3000)
+   }
    toast(count+(count<o.ids.length?'/'+o.ids.length:'')+' 队 · '+label+(queue?' · 追加路径':''),1600)
  }
  let lastSavedAt=0,autoSaving=false,autoWarning=false;
@@ -439,66 +484,178 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  const canSave=()=>canLoad()&&g.s.win===-1&&!g.showcase;
  function saveUI(){
   const {x,z,d,angle,tilt,follow}=r;
-  return {big:g.big,mx:g.mx,mz0:g.mz0,mz:g.mz,selected:g.selected.slice(),planning:g.planning,group:g.group,formation:g.formation,custom:g.custom,weather:g.weather,watchMan:g.watchMan,camera:{x,z,d,angle,tilt,follow}}
+  return {traces15:g.s.traces15,big:g.big,mx:g.mx,mz0:g.mz0,mz:g.mz,selected:g.selected.slice(),planning:g.planning,group:g.group,formation:g.formation,custom:g.custom,weather:g.weather,watchMan:g.watchMan,camera:{x,z,d,angle,tilt,follow}}
  }
  async function saveSlot(slot){
   if(!canSave())throw Error('当前对局无法保存');
   const rec=replayRec;
-  const world=channel.active?await channel.save():checkpoint(B,live,g.team,g.auto);
+  const world=await freezeWorld();
   if(disposed||rec!==replayRec||!canSave())throw Error('对局已切换');
-  return saveGame({world,rec,ui:saveUI()},slot)
+  return saveGame({world,rec:structuredClone(rec),ui:structuredClone(saveUI())},slot)
  }
  function autoSave(){
-  if(!canSave()||dialog||g.paused||!g.s.battle||autoSaving||autoWarning||g.s.time-lastSavedAt<180)return;
+  if(!canSave()||timeline.canUndo||replayRec.config.campaignPractice15||dialog||g.paused||!g.s.battle||autoSaving||autoWarning||g.s.time-lastSavedAt<180)return;
   lastSavedAt=g.s.time;autoSaving=true;
   saveSlot('auto').then(ok=>{if(ok)g.lastSave=performance.now()}).catch(()=>{
    if(!disposed){autoWarning=true;toast('自动存档未完成 · 请检查浏览器存储权限和剩余空间',4500)}
   }).finally(()=>{autoSaving=false})
  }
- function loadSlot(game){
-  const {world,rec,ui:savedUI={}}=game;
+ function loadSlot(game,archive=true,run=true){
   if(disposed||!canLoad())return;
-  const state=resumeCheckpoint(B,world);
-  const display=B.perspective(state,world.team);
+  showSaved(openSession(B,{entry:'resume13',resume:game}),archive,run)
+ }
+ function showSaved({s:state,track:log,view:display,game},archive=true,run=true){
+  const {world,rec,ui:savedUI={}}=game;
   channel.stop();lesson.end();tour.end();replayPlay=null;saved=null;
-  live=state;replayRec=rec;
-  Object.assign(g,{s:display,team:world.team,exercise:rec.config.exercise,doctrine:rec.config.doctrine,room:null,paused:true,planning:!!savedUI.planning,auto:!!world.auto,lab:false,rate:1,reach:false});
-  formationStart();
+  live=state;replayRec=rec;track=log;lastCut=live.time;
+  Object.assign(g,{s:display,team:world.team,exercise:rec.config.exercise||state.rules.exercise,doctrine:rec.config.doctrine||state.doctrines?.[world.team]||'balanced',room:null,paused:true,planning:!!savedUI.planning,auto:!!world.auto,lab:false,rate:1,reach:false});
+  g.storyWatch15=rec.config.entry==='campaign13'?state.rules.chapter:null;
+  if(watchFor(g.storyWatch15))g.weather=watchFor(g.storyWatch15).name;
+  formationStart(savedUI.traces15,archive,!!savedUI.camera);
   for(const k of ['big','mx','mz0','mz','group','formation','custom','weather','watchMan'])if(savedUI[k]!=null)g[k]=savedUI[k];
   const selected=savedUI.selected?.filter(i=>display.u[i]?.t===g.team);
   if(selected?.length)g.selected=selected;
   const c=savedUI.camera;
   if(c)f.go(c.x,c.z,c.d,c.angle,c.tilt,c.follow);
   lastSavedAt=live.time;last=performance.now();
-  if(live.battle)channel.start(rec.config,world);
-  toast('已恢复本局 · 按空格继续',4000)
+  if(archive)timeline.remember(structuredClone(world));
+  if(live.battle&&run)channel.start(rec.config,world);
+  if(archive)toast(touchHints()?'已恢复本局 · 点继续':'已恢复本局 · 按空格继续',4000)
  }
+ function freezeWorld(){
+  return channel.active?channel.save():Promise.resolve(structuredClone(checkpoint(B,live,g.team,g.auto,track)))
+ }
+ const observer=observerPanel(g,f,P,{
+  allowed:()=>!disposed&&!g.lab&&!g.showcase&&!dialog&&!g.editing&&!g.overview&&!echo.active&&g.s.win<0,
+  closeMenus(){
+   lesson.end();hoi.closeBar?.();hoi.dismissReport();desk.close();reports.close();
+   held={};mapZoom.cancel();g.ghost=null;g.pointer=null;g.frameMap13=null
+  },
+  goMap(){
+   if(g.cinema)cinema(false);
+   g.big=true;g.watchMan=null;g.frameMap13=null;mapOrigin=null;nextRadar=next3D=0
+  },toast,listen
+ });
+ g.startShot15=what=>observer.start(what);
+ const timeline=timeDesk(g,{modal,close,toast,getRecord:()=>replayRec,getUI:saveUI,
+  getWorld:freezeWorld,getTrack:()=>track,seeker:()=>({B,worker:threaded,bytes,paths,nav}),
+  allowed:()=>!disposed&&canLoad()&&!g.showcase&&!echo.active,
+  restore({world,index,ui,zone,autoPlay}){
+   const rec=replayRec;
+   loadSlot({world,rec,ui:ui||{}},false,false);
+   replayPlay={orders:rec.orders,idx:index};
+   g.planning=false;g.paused=!autoPlay;
+   if(autoPlay&&g.s.rules.pace!=='realism')g.rate=2;
+   if(Number.isInteger(zone)&&g.s.zones[zone]){
+    const point=g.s.zones[zone];
+    mapZoom.cancel();g.frameMap13=null;g.big=true;g.mx=point.x;g.mz0=point.z;g.mz=5
+   }else if(g.s.battle&&!ui){g.big=true;centerLine(g.s)}
+   nextRadar=next3D=0;last=performance.now();acc=0;realtime.reset();
+   toast(autoPlay?'回看原局 · 可暂停、换视角或在此接管':'回看已暂停 · 先观察，再决定是否接管',2600)
+  },
+  unwind(source,undo=false){
+   replayPlay=null;
+   if(source.end){
+    channel.stop();replayRec=source.rec;g.s=source.state;track=source.track;
+    Object.assign(g,{paused:true,planning:false,team:source.rec.config.team});
+    formationStart(source.ui.traces15,false);modal('end','');
+    const el=$('modal');el.replaceChildren(source.resultPanel);
+    el.setAttribute('aria-label','战后复盘');source.resultPanel.focus({preventScroll:true})
+   }else loadSlot(source,false,true);
+   toast(source.end?'已返回原战报':undo?'已回到接管前 · 对局暂停':'已返回原局 · 推演暂停',2000)
+  },
+  adopt(){
+   if(!replayPlay||g.room||g.lab||live.win>=0)return;
+   const n=replayPlay.idx,source=timeline.take(Math.round(live.time*20),n);
+   if(!source)return;
+   const rec=makeRecord(source.rec.config);
+   if(rec.config.entry==='campaign13')rec.config.campaignPractice15=true;
+   rec.orders=structuredClone(source.rec.orders.slice(0,n));
+   replayRec=rec;replayPlay=null;
+   g.paused=true;g.planning=live.time===0;g.rate=1;g.starting=null;g.mode='';
+   lastSavedAt=lastCut=live.time;
+   const world=checkpoint(B,live,g.team,g.auto,track);
+   if(live.battle)channel.start(rec.config,world);
+   timeline.remember(structuredClone(world),saveUI(),'branch');
+   toast('已接管 · 现在可以改令　F8 撤回接管',3300)
+  }
+ });
+ listen($('modal'),'click',timeline.click);
+ const chain=orderDesk(g,P,{modal,close,choose,issue,toast,allowed:()=>!dialog&&!g.lab&&!g.overview&&!g.editing&&!replayPlay&&!g.showcase&&g.s.win<0});
+ g.openChain15=()=>{if(replayPlay)return toast('回看期间不能改令');desk.close();chain()};
  function showSystem(){
   if(g.overview||dialog||g.editing)return;
   desk.close();
   systemMenu(g,{modal,close,action,canLoad,canSave,review:echo.ready,save:saveSlot,read:async slot=>loadSlot(await loadGame(slot))})
  }
- function formationStart(){
+ function formationStart(traces=null,archive=true,restoringCamera=false){
+  observer.reset();
+  if(archive)timeline.reset();
+  g.s={...g.s,traces15:captureTraces(P,g.s,g.team,traces)};
   lastSavedAt=0;autoWarning=false;
   recentSubjects.length=0;desk.close();echo.reset();audio.reset();hoi.reset?.();g.watchMan=null;nextRadar=0;next3D=0;
   hud.resetRadar();drawHQ.editor.close();reports.reset();g.starting=null;confirmations.clear();perf?.reset();
   mapOrigin=null;returnMap=null;g.frameMap13=null;
   g.custom={};g.quickStrike=false;g.ghost=null;g.pointer=null;g.coverage=false;g.air=-1;g.selected=Array.from({length:4*g.s.rules.brigades},(_,i)=>offset()+i);g.group=0;g.formation='auto';g.mode='';g.drag=null;
-  g.mx=campus()?0:-600;g.mz0=campus()?-160:-140;g.mz=1;wide();g.big=innerWidth<=740;previous=null;acc=0;held={};close()
+  g.mx=campus()?0:-600;g.mz0=campus()?-160:-140;g.mz=1;
+  // A saved camera is applied synchronously below the formation reset.
+  // Keep the map origin without starting a second trip to the spawn.
+  if(!restoringCamera)wide();
+  else if(g.s.battle)centerLine(g.s);
+  g.big=innerWidth<=740;previous=null;acc=0;realtime.reset();held={};close()
+ }
+ // The original deployment remains paused until the new world and its
+ // own-seat follow camera are both ready. Cancelling keeps the old timeline.
+ let opening=null;
+ async function enterBattle(cfg){
+  if(disposed||dialog!=='siege'||opening||g.room||g.lab||!g.planning||replayPlay||!g.s.battle)return;
+  const request=opening=new AbortController(),takeover=new AbortController(),initial=replayRec;
+  modal('siege','');dialog='enter15';
+  const panel=$('modal');
+  const progress=entryProgress15(panel.firstElementChild,()=>request.abort(),()=>takeover.abort());
+  panel.setAttribute('aria-label','切入交火');
+  try{
+   const start=await freezeWorld();
+   if(disposed||opening!==request||initial!==replayRec)return;
+   const game=await firstSkirmish15({B,worker:threaded,bytes,paths,nav},start,initial,progress,request.signal,takeover.signal);
+   if(disposed||opening!==request||initial!==replayRec)return;
+   if(request.signal.aborted)throw Error('已取消');
+   opening=null;
+   loadSlot(game,false);
+   const person=g.watchMan;
+   if(!person)centerLine(g.s);
+   timeline.remember(structuredClone(game.world),saveUI(),person?'contact':'entry');
+   const who=person?(g.team?'红':'蓝')+String(g.s.u[person.i].slot+1).padStart(2,'0')+' · '+(person.j+1)+' 号开火':game.handed?'已切入全军协同现场':'5 分钟内未见己方步兵开火';
+   const hint=touchHints()?'点继续 · 可单独改令':'空格继续 · F8 回看';
+   toast(who+'　已暂停　'+hint,5400)
+  }catch(error){
+   if(disposed||opening!==request||initial!==replayRec)return;
+   opening=null;reset(cfg);
+   if(!request.signal.aborted)toast('切入未完成 · '+error.message,3800)
+  }
  }
  function reset(cfg=(!g.room&&!g.lab&&replayRec.config.entry==='campaign13'?replayRec.config:{...g.s.rules,team:g.team,doctrine:g.doctrine,exercise:g.exercise})){
+  opening?.abort();opening=null;
   tour.end();lesson.end();replayPlay=null;
   if(cfg.entry==='resume13')return loadSlot(cfg.resume);
-  const cleanCfg={...cfg,doctrine:cfg.doctrine||g.doctrine||'balanced',exercise:cfg.exercise||g.exercise||'standard'};
-  live=B.init(cleanCfg);
-  replayRec={version:13,config:cleanCfg,orders:[]};
-  Object.assign(g,{team:cleanCfg.team,doctrine:cleanCfg.doctrine,exercise:cleanCfg.exercise,s:B.perspective(live,cleanCfg.team),room:null,auto:false,paused:true,planning:true,lab:false,rate:1,reach:false});
+  showNew(openSession(B,cfg,g))
+ }
+ function showNew({s,view:display,rec,track:log}){
+  const cfg=rec.config;
+  live=s;
+  if(cfg.entry==='campaign13'&&watchFor(live.rules.chapter))g.weather=watchFor(live.rules.chapter).name;
+  else if(Number.isInteger(live.rules.chapter))g.weather=chapterWeather16(live.rules.chapter)||'clear';
+  else if(byWatch(g.weather)||['afterrain','rain','dawn'].includes(g.weather))g.weather='clear';
+  g.storyWatch15=cfg.entry==='campaign13'?live.rules.chapter:null;
+  replayRec=rec;track=log;lastCut=0;
+  Object.assign(g,{team:cfg.team,doctrine:cfg.doctrine,exercise:cfg.exercise,s:display,room:null,auto:false,paused:true,planning:true,lab:false,rate:1,reach:false});
   saved=null;formationStart();$('toast').hidden=true;
-  if(live.battle&&!['room','join','host'].includes(cfg.entry))channel.start(cleanCfg);
+  if(!['room','join','host'].includes(cfg.entry))timeline.remember(structuredClone(checkpoint(B,live,g.team,false,track)));
+  if(live.battle&&!['room','join','host'].includes(cfg.entry))channel.start(cfg);
   else channel.stop();
   const c=chapters[g.s.rules.chapter];
   if(c)g.big=true;
-  if(c&&!campaignBrief(cleanCfg,g.s,{modal,close,setup,action,reset})){
+  if(c&&!campaignBrief(cfg,g.s,{modal,close,setup,action,reset})){
    modal('story','<h2>雨过五山　/　'+c.part+' · '+c.name+'</h2><p>'+c.dispatch+'</p><div class="r9dispatch"><b>'+c.goal+'</b><p>时限 '+c.limit/60+' 分钟　｜　我方 '+headcount(g.s.rules)+' 人　｜　低于 35% 失败</p><p>'+c.tip+'</p></div><button id="storyGo" class="primary">展开开战</button><button id="back">自行部署</button><button id="storyHome">返回备战</button>');
    $('storyGo').onclick=()=>{close();action('front');action('pause')};$('back').onclick=close;$('storyHome').onclick=()=>{close();setup()}
   }
@@ -510,6 +667,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    modal('siege',siegeBrief(g.s,g.team));
    $('back').onclick=close;$('siegeGo').onclick=()=>{close();centerLine(g.s);action('auto')};
    $('allSectors').onclick=showOverview;
+   $('firstShot15').onclick=()=>enterBattle(cfg);
    for(const [id,pace] of [['paceQuick','quick'],['paceLong','realism']])$(id).onclick=()=>reset({...cfg,pace,size:pace==='quick'?60:156,entry:'siege'});
    $('reverseSide').onclick=()=>reset({...cfg,entry:'siege',team:1-g.team})
   }
@@ -540,21 +698,23 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(cfg.entry==='air'&&campus()){
    for(let k=0;k<3;k++)issue('air',{...g.s.zones[k*3+1],air:k,action:'patrol'});
    action('auto');airPick(clamp((Number(url.get('air'))||1)-1,0,2)|0,false);
-   toast('5 / 6 / 7 切换飞机 · M 派遣巡查 · Tab 隐藏界面',4500)
+   toast(touchHints()?'点「火力」选择飞机，再点「巡查」选区':'5 / 6 / 7 切换飞机 · M 派遣巡查 · Tab 隐藏界面',4500)
   }
   if(cfg.entry==='tour')tour.run();
   if(cfg.entry==='play'&&campus()&&url.has('buildings')){
    g.big=false;f.go(-492,195,174,.59,.19);
-   toast('滚轮调整距离 · M 打开全校地图 · 空格开始演习',3700)
+   toast(touchHints()?'双指缩放 · 点地图切换视角 · 点开战':'滚轮调整距离 · M 打开全校地图 · 空格开始演习',3700)
   }
   if(url.has('map')||cfg.entry==='qa')g.big=true;
   if(cfg.entry==='lab')lab();
   if(cfg.entry==='breach')demoBreak();
   if(cfg.entry==='tutorial')lesson.start();
-  if(['room','join','host'].includes(cfg.entry))rooms();
-  const ticket=roomsEnabled()&&savedSeat();
-  if(cfg.entry==='host'&&!ticket)connect({type:'create',config:g.s.rules});
-  if(cfg.entry==='join'&&ticket?.code!==url.get('join')&&/^\d{6}$/.test(url.get('join')))connect({type:'join',code:url.get('join')})
+  if(roomsEnabled()&&['room','join','host'].includes(cfg.entry)){
+   rooms();
+   const ticket=savedSeat(),code=url.get('join');
+   if(cfg.entry==='host'&&!ticket)connect(roomSetup16(g.s.rules).request);
+   if(cfg.entry==='join'&&ticket?.code!==code&&/^\d{6}$/.test(code))connect({type:'join',code})
+  }
  }
  async function setup(){
   if(g.room)return rooms();
@@ -588,6 +748,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   g.breakRun={next:.8,count:0};g.case='demoBreak'
  }
  function action(id){
+  if(replayPlay&&['auto','control','lab','demoBreak','tutorial','lobby','room'].includes(id))return toast('请先接管或返回原局');
   if(id==='control'){
    if(g.room||g.lab||replayPlay)return;
    automation(!g.auto);
@@ -597,6 +758,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(g.mode==='patrol')return cancelSupport();
    g.mode='patrol';g.pointer=null;return
   }
+  if(id==='branch15')return timeline.open();
   if(id==='system13')return showSystem();
   if(id==='echo13')return echo.open();
   if(id==='fullMap')return liveMap();
@@ -619,11 +781,6 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    return issue('defense',{action:list.every(u=>u.aa)?'auto':'guard'})
   }
   if(id==='coverage'){g.coverage=!g.coverage;return}
-  if(id==='raidNotice'){
-   const h=g.s.raids.find(r=>!r.done&&r.t!==g.team)||g.s.raids.find(r=>!r.done)||g.s.raids.find(r=>g.s.time<=r.until+2.6);
-   if(!h)return;
-   g.mx=h.end[0];g.mz0=h.end[2];g.mz=4.5;g.big=true;g.mode='';return
-  }
   if(id==='op'){
    const w=objective(g.s.rules,g.s.time);if(!w||g.lab)return;
    const take=g.selected.filter(i=>!g.s.u[i]?.out&&!g.s.plans[i]);
@@ -637,12 +794,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(id==='airRoute')return airPick(Math.max(0,g.air),true);
   if(id==='airHome'||id==='return'&&g.air>=0)return issue('air',{air:g.air,action:'return'});
   if(id==='airFollow'||id==='follow'&&g.air>=0)return airFocus();
-  if(g.air>=0&&['move','push','target','breach','all','hold','stance','journal','deploy','plan','tutorial','lab','formation','safe'].includes(id))ground();
+  if(g.air>=0&&['move','push','target','breach','all','hold','stance','journal','budget15','deploy','plan','tutorial','lab','formation','safe'].includes(id))ground();
   if(id==='sound'){g.muted=!g.muted;audio.setMuted(g.muted);if(!g.muted)audio.unlock();return toast(g.muted?'战场音效已静音':'战场音效已开启',1200)}
   if(id==='smoke')return issue('smoke');
   if(id==='cinema')return cinema(!g.cinema);
   if(id==='quality'){g.quality=({auto:'high',high:'low',low:'auto'})[g.quality];return}
-  if(id==='journal')return reports.toggle();
+  if(id==='journal'||id==='budget15')return reports.toggle(id);
   if(id==='tutorial'&&g.s.battle)return guide();
   if(id==='tutorial'){reports.close();if(g.lab)lab();return lesson.start()}
   if(id==='demoBreak')return demoBreak();
@@ -676,7 +833,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   }
   if(id==='deploy'){
    if(!g.planning)return toast('布阵只在开演前开放');
-   if(g.selected.length!==1)return toast('先单选一支分队，再按 B 布阵');
+   if(g.selected.length!==1)return toast(touchHints()?'先选一支分队，再点「更多 → 布阵」':'先单选一支分队，再按 B 布阵');
    if(g.room?.prepared[g.team])return toast('请先取消准备');
    g.big=true;g.mode=g.mode==='deploy'?'':'deploy';return
   }
@@ -693,7 +850,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    }
    if(g.paused&&busyPlanning()){g.starting=id;return}
    g.starting=null;g.planning=false;if(g.mode==='deploy')g.mode='';
-   if(id==='pause'){g.paused=!g.paused;lesson.notify('pause');return}
+   if(g.paused&&$('toast').textContent.startsWith('已恢复本局'))$('toast').hidden=true;
+   if(id==='pause'){realtime.reset();g.paused=!g.paused;lesson.notify('pause');return}
    g.paused=false;
    if(id==='auto'){
     if(g.auto)return take();
@@ -711,16 +869,16 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    if(!g.selected.some(i=>ready(g.s.u[i]))){
     const c=g.big?{x:g.mx,z:g.mz0}:r;
     const u=g.s.u.filter(ready).sort((v,w)=>dist(v,c)-dist(w,c))[0];
-    if(!u)return toast('尚无可破障的车辆 · 等待坦克到场，或选支援车按 Y 解除专职防空',3800);
+    if(!u)return toast(touchHints()?'等待坦克到场，或选支援车点「火力 → 恢复对地」':'尚无可破障的车辆 · 等待坦克到场，或选支援车按 Y 解除专职防空',3800);
     choose([u.i]);if(g.big){g.mx=u.x;g.mz0=u.z;g.mz=Math.max(4,g.mz)}else wide(u.x,u.z,102);
-    toast('已选'+(u.k===1?'坦克':'支援车')+' · 点击障碍下令，右键取消',3000)
-   }else toast(g.big?'点金色障碍标记 · 虚线为射程 · 右键取消':'点沙袋、路障或外墙 · M 打开地图 · 右键取消',2600)
+    toast('已选'+(u.k===1?'坦克':'支援车')+(touchHints()?' · 点障碍下令，点「取消」退出':' · 点击障碍下令，右键取消'),3000)
+   }else toast(touchHints()?(g.big?'点金色障碍标记 · 虚线为射程':'点沙袋、路障或外墙'):g.big?'点金色障碍标记 · 虚线为射程 · 右键取消':'点沙袋、路障或外墙 · M 打开地图 · 右键取消',2600)
   }
   if(['move','push','target','breach'].includes(id))g.mode=g.mode===id?'':id;
   if(['return','hold','safe'].includes(id))issue(id)
  }
  for(let k=0;k<3;k++)$('flight'+k).onclick=()=>airPick(k);
- for(let id of ['system13','sound','smoke','raidNotice','silent','coverage','defense','airDrop','airToggle','ground','airRoute','airHome','airFollow','lobby','formation','cinema','quality','tutorial','demoBreak','breach','in','out','north','help','room','pause','auto','follow','lab','leaveLab','shoot','wall','street','wide','map','expand','min','reach','safe','all','move','push','target','return','hold','x1','x2','x4'])$(id).onclick=()=>action(id);
+ for(let id of ['system13','sound','smoke','silent','coverage','defense','airDrop','airToggle','ground','airRoute','airHome','airFollow','lobby','formation','cinema','quality','tutorial','demoBreak','breach','in','out','north','help','room','pause','auto','follow','lab','leaveLab','shoot','wall','street','wide','map','expand','min','reach','safe','all','move','push','target','return','hold','x1','x2','x4'])$(id).onclick=()=>action(id);
   $('auto').onclick=()=>action(hoi.isEnabled()?'control':'auto');
  Array.from($('chips').children).forEach((el,i)=>el.onclick=()=>{let z=g.s.zones[i];if(z){if(g.mode==='drop')return launchDrop(i);if(g.mode==='hunt')return issue('air',{...z,air:g.air,action:'hunt'});if(g.air>=0)issue('air',{...z,air:g.air,action:'patrol'});else wide(z.x,z.z,campus()?164:84)}});
  $('brigade').onclick=cycleBrigade;
@@ -733,14 +891,28 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   desk.close();fieldGuide(g,{modal,close,action,manual,review:echo.ready})
  }
  function manual(){
-  const r=g.s.rules;
-  const real=r.field==='campus'&&r.mode==='control'&&r.exercise==='real';
-  const story=chapters[r.chapter];const mission=g.s.battle?'突破战沿西向东推进。每点夺取后稳固 '+r.holdTime+' 秒，争夺暂停，失守清零。每段全数稳固，增援入口前移。最后夺取 I 启林南操场。红方拖满单段时限即胜。':story?story.goal+'。'+story.tip:real?'无补员。稳控 7 处据点连续 20 秒，或开局 15 秒后令对方在场兵力不足 35% 即胜。争夺中、暂停中的据点不计。到时按有效控点数和在场比例裁决。':{control:g.s.zones.length+' 处据点各每秒积 1 分，有争夺时暂停计分，先得 '+r.target+' 分获胜。',rotate:'只有高亮的据点计分，每 '+r.rotation+' 秒轮换一次，先得 '+r.target+' 分获胜。',eliminate:'无补员。令对方分队全部退出或到时击退数领先即胜。'}[r.mode];
+  const r=g.s.rules,touch=touchHints();
+  const controls='点底部部队卡，或从「部队详情」选中分队。点「机动」或「推进」再点终点。多队可在地图拖出阵线。点「取消」退出选点。';
+  const camera='点「地图」或「实景」切换视角，点「跟随」查看所选分队。实景单指拖动旋转，双指缩放。';
+  const {mission,order,support}=matchGuide16(g.s,touch);
   if(g.s.battle){
-   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>点营卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>空格开始或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。联机时双方确认部署后开战。</p></div><p>点击「轰炸」后在本区内点地面，无需选择飞机。点「工事」选类型，R 旋转，左键放置。在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>O 看推进全图。单机按 F7 看最近 16 秒，F8 打开系统。每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
+   modal('help','<h2>向东突破　/　指挥手册</h2><p>'+mission+'</p><div class="r9dispatch"><b>选部队　→　派任务　→　查看前线</b><p>'+(touch?controls+'点底栏的目标按钮，派所选部队夺取或驻防。顶部目标只定位。</p><p>'+camera+'单机点顶部开战或暂停。':'点部队卡，或从「部队详情」选连、排或班。Shift 框选，A 全选，U 下达一次全军分线令。左键查看，右键派遣，或点击底栏的目标命令，右键点空地机动，按 E 后点地面推进。右键拖出阵线。</p><p>单机按空格开战或暂停。M 切换地图和三维，F 跟随，滚轮缩放，K 定位。')+(roomsEnabled()?'联机时双方确认部署后开战。':'')+'</p></div><p>点「轰炸」后点地图或实景地面，无需先选飞机。点「工事」选类型，'+(touch?'点「转向」调整朝向，再点空地放置。':'R 旋转，左键放置。')+'在场步兵抵达后开始施工，工兵更快。选步兵点「更多 → 渗透信标」再选敌方目标。到场且未暴露 8 秒可接入。</p><p>'+(touch?'点顶部区域名切换全校与前线。单机点「回看」看最近 16 秒，左上角打开菜单。':'O 看推进全图。单机按 F7 看最近 16 秒，F6 管理令簿，F8 回看时间线，F10 打开系统。')+'每损失一名蓝方地面人员扣一票，耗尽即败。蓝方突破后从新入口调入后备，最多追加 '+(r.pace==='realism'?36:8)+' 个已退场步兵班。蓝方后备耗尽且不足 '+(r.pace==='realism'?15:5)+' 人持续 60 秒，未在稳固目标时判负。</p><button id="back" class="primary">返回</button>');
    $('back').onclick=close;return
   }
-  modal('help','<h2>五山兵棋　/　总指挥手册</h2><p>'+mission+' 每局最多 '+r.limit/60+' 分钟。'+(real?'积分只供复盘。':'积分相同时依次比较击退数和在场分队数。')+(r.stock&&!g.s.battle?'本方有 '+r.stock+' 次补员，分队退出后 17 秒返回。':'')+'</p><p>F7 回看最近的交战，F8 暂停并打开系统菜单。按 M 切换指挥图。Z、X、C 选营或连，J 前线镜头，1–4 选班或车组，A 全军。Shift 加选或框选。开演前单选分队按 B，点己方部署区调整出发位置。空格开始或暂停，联机需双方准备。</p><p>全校争夺按 U 下令全军分线推进。选连后点某线「增援」将接替该线任务，单独下令可退出。每条线从己方起点每多连一处无争夺据点，额外 +0.5 分/秒。</p><p>全校争夺每 100 秒有一次限时加分，最后 30 秒控制目标每秒额外 +2。按 O 派所选部队临时增援，再按 O 撤回。已签发计划的分队自动跳过。每轮有一次保障机会，可为最多 4 支待补分队缩短 10 秒，或让等待最久的飞机提前 20 秒整备。不增加补员次数，未用机会不累计。Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报即可定位到己方分队。按 L 编排两阶段计划。触发条件可选指定时刻、我方占点或手动下令。侦察分队遇敌会停车并上报，固守就近警戒。补员继承任务。预备队原地待命，按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。临时调动会替换持续任务。</p><p>在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，装甲和支援车可造成局部破损。</p><p>全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。</p><p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
+  const intro=touch?controls+'战前可单选在场分队，点「更多 → 布阵」，再点己方部署区调整位置。':
+   '按 M 切换指挥图，Z、X、C 选营或连，J 进入前线镜头，1–4 选班或车组，A 全选。Shift 加选或框选。开演前单选分队按 B，在己方部署区调整位置。';
+  const ready=g.room?'双方确认部署后开战。':touch?'点开战或暂停。':'空格开始或暂停。F7 回看最近交战，F6 管理令簿，F8 时间线，Shift+J 战地导演，F10 系统菜单。';
+  const planner=(touch?'点「战报」选一条上报定位分队，点「更多 → 阶段计划」编排两阶段计划。':
+   'Shift 加 8、9、0 保存当前编组，单按数字召回选择。按 N 打开战报，点选一条上报定位分队。按 L 编排两阶段计划。')+
+   (r.mode==='eliminate'?'按指定时刻或手动切换阶段。':'触发条件可选指定时刻、我方占点或手动下令。')+
+   '侦察分队遇敌会停车并上报，固守就近警戒。'+(r.stock?'补员继承任务。':'')+'预备队原地待命，'+
+   (touch?'点「更多 → 选预备队」统一指派。多队划线时，青点表示可用位置，橙点表示受阻。':
+    '按 P 可全部选中重新指派。右键机动。选择多队后在态势图按住右键拖出阵线，青点表示可用位置，橙点表示受阻。按 E 后点地面推进，D 换队形，Shift 追加路径。')+'临时调动会替换持续任务。';
+  const view=(touch?camera+'只能点选可见对手。点「破障」再点外墙，':
+   '在态势图双击空地进入三维，F 跟随，V 俯瞰全图，K 定位选中部队，Tab 隐藏界面。滚轮缩放，右键拖动旋转，中键或方向键平移。只能点选可见对手。按 G 后点墙面可试射，')+'装甲和支援车可造成局部破损。';
+  const air=r.field==='campus'?(touch?'全校模式点「轰炸」再点地图或实景地面。点「火力」选择飞机，指定巡查区或返航。选中支援车后可在「火力」中切换专职防空或查看防空范围。':'全校模式按 5、6、7 选直-20、UH-1H、F-16C。M 展开态势图，右键地图派遣巡查。F 跟随飞机，R 返航，Esc 返回地面指挥。战机按 B 点地图任意位置投弹，Shift 点击保留态势图。直升机按 B 选择支援位置或可见目标，Y 切换只侦察。选中支援车后按 Y 切换专职防空，I 显示防空圈。')+'专职防空会停止对地射击。4.5 秒预警，离开警示圈或利用遮挡可规避。补给 75 秒。飞机不占点，也不参与地面淘汰。机体来自 FeiYi-od 的《飞越五山》。':'';
+  const paragraphs=[mission,intro+ready,order,support,planner,view,air].filter(Boolean).map(line=>'<p>'+line+'</p>').join('');
+  modal('help','<h2>五山兵棋　/　总指挥手册</h2>'+paragraphs+'<p>《游历五山》三维场景 · 地图数据 © OpenStreetMap 贡献者　'+(session?'':'<a style="color:#9fe7ff" href="/NOTICE.txt" target="_blank" rel="noopener">素材署名</a>')+'</p><button id="back" class="primary">返回</button>'+(!g.room&&!g.lab?'<button id="again">重新开局</button>':''));
   $('back').onclick=close;if($('again'))$('again').onclick=()=>reset();
  }
  let retry,until=0;
@@ -761,16 +933,22 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
     if(req.type==='resume'&&until)return leave(m.message);
     toast(m.message);return
    }
-   if(m.type==='ack'){if(m.count)notify(confirmations.get(m.id));confirmations.delete(m.id);return toast(m.message)}
+   if(m.type==='ack'){
+    const record=confirmations.get(m.id);confirmations.delete(m.id);
+    if(m.count&&record){notify(record.mode);audio.playOrder(record.mode)}
+    return record?.receipt&&m.count?toast(record.receipt(m.count),3700):toast(m.message)
+   }
    if(m.type!=='state')return;
    if(m.s?.battle&&(m.s.zones?.length!==9||m.s.zones[8]?.name!=='启林南操场')){
-    return leave('联机主机仍在运行旧版攻防。请使用 R13 包的「启动局域网联机」开房。单机不受影响。')
+    return leave('联机主机仍在运行旧版攻防。请使用与客户端同版的「启动局域网联机」开房。单机不受影响。')
    }
    until=0;
    const init=!g.room,was=g.room?.phase,newRound=g.s.win>=0&&m.s.win<0||was!=='waiting'&&m.phase==='waiting';
-   const {s,...meta}=m;if(init)channel.stop();publish(s);
+   const {s,...meta}=m;
+   if(init){channel.stop();clearChapterView16(g)}
+   publish(s,m.team,init||newRound);
    Object.assign(g,{room:meta,team:m.team,exercise:s.rules.exercise,doctrine:s.doctrines?.[m.team]||'balanced',rate:1,planning:m.phase==='planning',paused:m.phase!=='running',auto:false});
-   if(init||newRound){forgetSeat();formationStart();if(s.battle){g.big=true;centerLine(s)}}
+   if(init||newRound){forgetSeat();formationStart(g.s.traces15);if(s.battle){g.big=true;centerLine(s)}}
    if(m.phase==='waiting'&&(init||newRound))rooms();
    if(m.phase==='paused'&&was!=='paused')toast('连接中断 · 已暂停，等待恢复',4500);
    if(m.ready&&(!was||['waiting','paused'].includes(was))){
@@ -791,12 +969,13 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  }
  function rooms(){
   if(g.room){
-   modal('room','<h2>'+({running:'双方在线',waiting:'等待红方加入',planning:'双方部署中',paused:'等待恢复连接',finished:'军演结束'})[g.room.phase]+'</h2><p>房间号</p><h1>'+g.room.code+'</h1><p>另一位玩家打开同一服务地址，点「联机对战」输入房间号。双方都确认部署后开始。</p><button class="primary" id="back">返回战场</button><button id="leave">退出房间</button>');
+   modal('room','<h2>'+({running:'双方在线',waiting:'等待红方加入',planning:'双方部署中',paused:'等待恢复连接',finished:'军演结束'})[g.room.phase]+'</h2><p>房间号</p><h1>'+g.room.code+'</h1><p>'+roomSetup16(g.s.rules).summary+'</p><p>另一位玩家打开同一服务地址，点「局域网对抗」输入房间号。双方都确认部署后开战。</p><button class="primary" id="back">返回战场</button><button id="leave">退出房间</button>');
    $('back').onclick=close;$('leave').onclick=()=>leave();return
   }
   const ticket=savedSeat();
   const offer=ticket?'<button id="resumeMatch" class="primary">恢复 '+(ticket.team?'红':'蓝')+'方席位　'+ticket.code+'</button>':'';
-  modal('room','<h2>双人演习</h2>'+offer+'<p>房主指挥蓝方，加入者指挥红方。每方 '+g.s.rules.armies+' 个营，'+g.s.rules.size+' 支分队 · '+(g.s.rules.stock?'连续补员':'无复活')+'。进入房间将结束当前单人对局。</p><button id="new" class="primary">创建房间</button><button id="back">取消</button><p><input maxlength="6" inputmode="numeric" autocomplete="off" aria-label="六位房间号" id="code" placeholder="六位房间号"><button id="join">加入红方</button></p><p class="error" id="error"></p>');
+  const proposal=roomSetup16(g.s.rules);
+  modal('room','<h2>双人演习</h2>'+offer+'<p>房主指挥蓝方，加入者指挥红方。</p><p>创建新房将采用以下设定。'+proposal.summary+'</p><p>加入已有房间时沿用房主设定。进入房间将结束当前单人对局。</p><button id="new" class="primary">创建房间</button><button id="back">取消</button><p><input maxlength="6" inputmode="numeric" autocomplete="off" aria-label="六位房间号" id="code" placeholder="六位房间号"><button id="join">加入红方</button></p><p class="error" id="error"></p>');
   $('back').onclick=()=>{if(socket&&!g.room){const s=socket;socket=null;s.close()}close()};
   if(ticket)$('resumeMatch').onclick=()=>{
    const resume=savedSeat();
@@ -804,37 +983,30 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    connect({type:'resume',code:resume.code,token:resume.token})
   };
   $('code').onkeydown=e=>{if(e.key==='Enter'){$('join').click();e.preventDefault()}};
-  $('new').onclick=()=>connect({type:'create',config:g.s.rules});$('join').onclick=()=>{
+  $('new').onclick=()=>connect(proposal.request);$('join').onclick=()=>{
    let code=$('code').value.trim();if(/^\d{6}$/.test(code))connect({type:'join',code});else $('error').textContent='请输入六位房间号'
   }
  }
  function exportReplay(){
   const blob=new Blob([JSON.stringify(replayRec)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='wushan-r13-'+Math.round(g.s.time)+'s.wsreplay.json';a.click();
+  a.download='wushan-r16-'+Math.round(g.s.time)+'s.wsreplay.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   toast('已导出本局指令录像（.wsreplay.json）',2000);
  }
  function startReplay(){
-  const rec=structuredClone(replayRec);
-  tour.end();lesson.end();close();
-  channel.stop();live=B.init(rec.config);
-  Object.assign(g,{team:rec.config.team,doctrine:rec.config.doctrine||'balanced',s:B.perspective(live,rec.config.team),room:null,auto:false,paused:false,planning:false,lab:false,rate:2,reach:false});
-  formationStart();g.paused=false;g.planning=false;g.rate=g.s.rules.pace==='realism'?1:2;
-  replayPlay={orders:rec.orders,idx:0};
-  while(replayPlay.idx<replayPlay.orders.length&&replayPlay.orders[replayPlay.idx].at<=0){
-   replayEvent(replayPlay.orders[replayPlay.idx++]);
-  }
-  sync();toast('录像回放中 · 可自由切换视角与倍速',2800);
+  timeline.locate(timeline.first(),null,false,undefined,true)
  }
  function finish(){
+  if(timeline.finish())return;
   const s=g.s,wasReplay=!!replayPlay;replayPlay=null;
-  if(!g.room&&!g.lab&&campaignEnd(replayRec.config,s,{modal,setup,reset,report,startReplay,exportReplay,wasReplay}))return;
+  const review=(s,t)=>report(s,t,g.room||g.lab?{}:{fork:timeline.branch(),track,replay:true,replayFrom:timeline.first()/20,retry:timeline.reviewed,orders:replayRec.orders});
+  if(!g.room&&!g.lab&&campaignEnd(replayRec.config,s,{modal,setup,reset,report:review,startReplay,exportReplay,wasReplay,orders:replayRec.orders,track,replayFrom:timeline.first()/20}))return;
   const i=s.rules.chapter,c=chapters[i],done=c&&s.win===0,next=done&&chapters[i+1];
   const n=measure(s.u.filter(u=>u.t===g.team)).men,stars=1+(n>=headcount(s.rules)*.6)+(n>=headcount(s.rules)*.85);
   if(done&&!wasReplay)record(i,stars);
   const intro=c?'<div class="r9dispatch"><b>'+c.name+'　'+(done?'★'.repeat(stars):'考核未通过')+'</b><p>'+(done?c.result:c.goal+'。'+c.tip)+'</p>'+(next?'<button class="primary" id="nextStory">下一章　'+next.name+'</button>':'')+'</div>':'';
-  modal('end',intro+report(s,g.team)+'<button class="primary" id="again">再来一局</button>'+(!g.room?'<button id="replayBtn">回放本局</button><button id="exportReplay">导出录像</button>':'')+(g.room?'<button id="leave">退出房间</button>':'<button id="swap">交换阵营</button><button id="configure">返回备战</button>'));
+  modal('end',intro+review(s,g.team)+'<button class="primary" id="again">再来一局</button>'+(!g.room?'<button id="replayBtn">回放本局</button><button id="exportReplay">导出录像</button>':'')+(g.room?'<button id="leave">退出房间</button>':'<button id="swap">交换阵营</button><button id="configure">返回备战</button>'));
   $('again').onclick=()=>{if(!g.room)return reset();if(socket?.readyState!==1)return toast('等待重新连接');socket.send(JSON.stringify({type:'again'}));$('again').disabled=true;$('again').textContent='等待对手确认'};
   if($('replayBtn'))$('replayBtn').onclick=startReplay;
   if($('exportReplay'))$('exportReplay').onclick=exportReplay;
@@ -873,7 +1045,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
      if(!reach(g,b))return toast(workLabel(b)+'超出射程 · 先移动车辆');
      return issue('breach',{x:b.x,y:b.y+b.h*.58,z:b.z,fort:b.id})
     }
-    if(map)return toast('请点选地图障碍标记 · 按 M 回三维可点建筑外墙');
+    if(map)return toast(touchHints()?'点地图障碍标记，或切到「实景」点外墙':'请点选地图障碍标记 · 按 M 回三维可点建筑外墙');
     if(!a||!a.solid||Math.abs(a.ny)>.78)return toast('请点选可见的路障或建筑外墙');
     return issue('breach',a);
   }
@@ -909,7 +1081,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(map&&g.big&&!right&&!g.mode&&g.hoiBubblesList?.length){
    const rect=$('radar').getBoundingClientRect();
    const hit=g.hoiBubblesList.find(b=>Math.hypot(b.x+rect.left-x,b.y+rect.top-y)<22);
-   if(hit){wide(hit.wx,hit.wz,54);return toast('已切至激战现地 · 点击「地图」或按 M 返回',1800)}
+   if(hit){wide(hit.wx,hit.wz,54);return toast(touchHints()?'已切至激战现地 · 点「地图」返回':'已切至激战现地 · 点击「地图」或按 M 返回',1800)}
   }
   if(map&&!g.big&&!right&&!g.mode){let a=mapLoc(x,y);wide(a.x,a.z,96);return}
   let rect=$('radar').getBoundingClientRect(),list=map?hud.mapPins:hud.pins;
@@ -922,12 +1094,12 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    return pickArmy(pin.army,e.shiftKey)
   }
   if(u&&u.t===g.team&&!right&&!g.mode){choose([u.i],e.shiftKey);return}
-  if(u&&u.t!==g.team&&!g.mode&&!right)return toast('发现'+(equipment[u.k]?.name||'对方分队')+' · 右键标记指定目标');
+  if(u&&u.t!==g.team&&!g.mode&&!right)return toast('发现'+(equipment[u.k]?.name||'对方分队')+(touchHints()?' · 点「更多 → 指定目标」再点标记':' · 右键标记指定目标'));
   if(u&&u.t!==g.team&&(g.mode==='target'||right))return issue('target',{},u.i);
   if(pin?.z&&!g.mode&&!right){
    const z=pin.z;
    if(map){mapZoom.cancel();g.mx=z.x;g.mz0=z.z;g.mz=Math.max(g.mz,4)}
-   return toast(LETTERS[z.i]+' '+z.name+' · '+(z.secured?'已稳固 · 右键可机动':objectiveOpen(g.s,z.i)?'右键派遣所选部队':'后续目标 · 可机动，暂不占领'))
+   return toast(LETTERS[z.i]+' '+z.name+' · '+(z.secured?touchHints()?'已稳固 · 可机动':'已稳固 · 右键可机动':objectiveOpen(g.s,z.i)?touchHints()?g.s.battle?'选队后点底栏目标派兵':'选队后点「推进」再点目标':'右键派遣所选部队':'后续目标 · 可机动，暂不占领'))
   }
   if(pin?.z&&!g.mode&&right&&!e.shiftKey&&objectiveOpen(g.s,pin.z.i))return issue('assign',{kind:g.s.rules.mode==='eliminate'?'rally':'zone',zone:pin.z.i});
   if(g.mode==='target')return toast('请点击对方的单位标记');
@@ -940,10 +1112,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   }
   if(!map&&!pin&&p.fort){
    const b=worksIn(g.s).find(v=>v.id===p.fort);
-   if(b)return toast(workLabel(b)+' · 耐久 '+Math.ceil(b.hp)+(b.team===g.team?' · 工事面板管理':' · 按 G 破障'),2400)
+   if(b)return toast(workLabel(b)+' · 耐久 '+Math.ceil(b.hp)+(b.team===g.team?' · 工事面板管理':touchHints()?' · 点「破障」':' · 按 G 破障'),2400)
   }
   if(!right&&!g.mode){
-   if(g.air>=0)return toast('点击「巡查」指定区域，或按 Esc 返回地面');
+   if(g.air>=0)return toast(touchHints()?'点「巡查」指定区域，或点「返回地面」':'点击「巡查」指定区域，或按 Esc 返回地面');
    if(!e.shiftKey&&!g.lab)g.selected=[];
    return
   }
@@ -1039,13 +1211,21 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    else if(k==='escape'&&dialog!=='end')$('back')?.click();
    return
   }
-  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // In battle Space controls time, including on a focused command button.
+  // Cancel native activation on repeats too, before the keyup can click it.
+  if(k===' ')e.preventDefault();
+  if(e.repeat)return;
+  if(k==='j'&&e.shiftKey){e.preventDefault();return observer.active?observer.exit():g.startShot15('auto')}
+  if(observer.active&&!['tab',' ','s','shift','control','alt','meta'].includes(k)){
+   observer.exit(k==='escape');if(k==='escape')return
+  }
   if(k==='?'||k==='f1'||k==='/'){e.preventDefault();return guide()}
   if(g.mode==='site'&&k==='r')return turnSite();
   if(k==='escape'&&hoi.closeBar?.(true))return;
   if(k==='escape'&&g.drag){g.drag=null;return}
   if(k==='escape'&&g.mode)return cancelSupport();
-  if((k==='enter'||k===' ')&&e.target?.closest?.('#hoiDeck button:focus-visible, #hud > header button:focus-visible')&&g.keyboardUI){
+  if(k==='enter'&&e.target?.closest?.('#hoiDeck button:focus-visible, #hud > header button:focus-visible')&&g.keyboardUI){
    e.preventDefault();e.target.click();return
   }
    if(k==='tab'&&e.shiftKey){g.keyboardUI=true;return}
@@ -1056,8 +1236,13 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   if(k==='escape'&&reports.opened)return reports.close();
   if(k==='escape'&&g.tutorial)return lesson.end();
   if(hoi.keydown?.(k)){e.preventDefault();return}
+  if(k==='escape'&&g.keyboardUI){
+   g.keyboardUI=false;
+   (e.composedPath?.()[0]||e.target)?.closest?.('#hoiDeck button, #hud > header button')?.blur();
+   e.preventDefault();return
+  }
   if(g.cinema&&'qegthrma'.includes(k))return;
-  if(k===' '||k.startsWith('arrow'))e.preventDefault();
+  if(k.startsWith('arrow'))e.preventDefault();
   held[k]=true;
   if(k==='escape'){
    if(g.air>=0)return ground(false);
@@ -1066,7 +1251,9 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    showSystem();return
   }
   if(k==='f7'){e.preventDefault();return echo.open()}
-  if(k==='f8'){e.preventDefault();return showSystem()}
+  if(k==='f8'){e.preventDefault();return timeline.open()}
+  if(k==='f6'){e.preventDefault();return g.openChain15()}
+  if(k==='f10'){e.preventDefault();return showSystem()}
   if(k==='f9'&&perf){e.preventDefault();return perf.hide()}
   if(k==='j')return fieldShot();
   if(k==='u')return action('front');
@@ -1090,24 +1277,30 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  listen(window,'pointerdown',()=>g.keyboardUI=false,{capture:true});
  listen(window,'keyup',e=>held[e.key.toLowerCase()]=false);
  listen(window,'blur',()=>{g.drag=null;held={}});
- listen(window,'pagehide',()=>{if(g.room&&!disposed)suspendSeat(g.room)});
+ listen(document,'visibilitychange',realtime.reset);
+ listen(window,'pagehide',()=>{realtime.reset();if(g.room&&!disposed)suspendSeat(g.room)});
  let frame=0;
  function tick(now){
    if(disposed)return;
-   const dt=clamp((now-last)/1000,.001,.12);last=now;
+   const elapsed=(now-last)/1000,dt=clamp(elapsed,.001,.12);last=now;
+   const localClock=channel.active&&!g.lab&&!g.room&&g.rate===1&&g.s.rules.pace==='realism';
+   if(!localClock||document.hidden||g.overview||dialog||g.editing||g.paused||g.s.win>=0||echo.active)realtime.reset();
    if(echo.active){echo.step(dt);if(!session||session.manualFrame)raf=requestAnimationFrame(tick);return}
-   if(!g.room&&!g.lab&&g.paused&&busyPlanning()){
+   if(!g.room&&!g.lab&&!replayPlay&&g.paused&&g.s.win<0&&busyPlanning()){
     if(channel.active){if(!channel.busy)channel.pump()}
-    else{B.pump(live);perf?.plan();sync()}
+    else{B.pump(live);addPump(replayRec,live.time,g.team);perf?.plan();sync()}
    }
    if(g.starting&&!g.lab&&!g.editing&&!dialog&&!busyPlanning())action(g.starting);
    if(!g.overview&&!g.room&&!dialog&&!g.editing&&!g.paused&&g.s.win<0){
     const frameStart=performance.now();
-    acc=Math.min(acc+dt*g.rate,.05*5);
+    acc=localClock?0:Math.min(acc+dt*g.rate,.05*5);
     let dirty=false;
     // A delayed animation callback must not hold the next render hostage.
     // Retain fixed 50 ms simulation steps and limit catch-up per callback.
-    if(channel.active&&!g.lab){
+    if(localClock){
+     const steps=document.hidden?0:realtime.advance(elapsed,channel.busy);
+     if(steps)channel.advance(steps)
+    }else if(channel.active&&!g.lab){
      if(!channel.busy&&acc>=.05){
       const n=Math.min(g.s.rules.pace==='realism'?2:4,Math.floor(acc/.05));
       channel.advance(n);acc-=n*.05
@@ -1125,7 +1318,14 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
        replayEvent(replayPlay.orders[replayPlay.idx++]);
       }
      }
+     const phase=live.battle?.phase;
      B.step(g.lab?g.s:live,.05,g.lab?false:g.auto?2:g.team?3:1);acc-=.05;dirty=true;
+     if(!g.lab){
+      reviewTick(track,live);
+      if(!replayPlay&&live.win<0&&(phase!==live.battle?.phase||live.time-lastCut>=45)){
+       lastCut=live.time;timeline.remember(structuredClone(checkpoint(B,live,g.team,g.auto,track)))
+      }
+     }
      if(perf)perf.step(performance.now()-start);
     }
     if(dirty)sync()
@@ -1135,16 +1335,18 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    const [x0,z0,x1,z1]=boundsFor(g.s.rules);
    r.x=clamp(r.x,x0+2,x1-2);r.z=clamp(r.z,z0+2,z1-2);
    if(g.s.win>=0&&!dialog&&!g.lab)finish();
-   autoSave();tour.frame();present(now,dt);perf?.sample(now);frame++;if(!session||session.manualFrame)raf=requestAnimationFrame(tick)
+   timeline.update();autoSave();tour.frame();present(now,dt);perf?.sample(now);frame++;if(!session||session.manualFrame)raf=requestAnimationFrame(tick)
  }
- reset(config);
+ if(first.game)showSaved(first);else showNew(first);
  if(url.has('overview')&&g.s.battle)showOverview(url.get('overview')==='sector');
  if(url.has('cinema'))cinema(true);
  if(['high','low'].includes(url.get('quality')))g.quality=url.get('quality');
- const tools={sampleView,resumeSample:s=>{
+ const tools={observer,sampleView,captureTraces,resumeSample:s=>{
   if(!url.has('qa')||session||g.room||s.u.some(u=>u.pending))throw Error('sample');
   s.sight=s.sight.map(a=>Uint8Array.from(Object.values(a)));
-  echo.reset();live=s;channel.start(replayRec.config,checkpoint(B,s,g.team,true));previous=null;g.s=B.perspective(live,g.team);centerLine(g.s);g.big=false;g.planning=false;g.auto=true;g.paused=false;g.rate=1;acc=0;last=performance.now()
+  echo.reset();live=s;track=reviewTrack(s);timeline.reset();lastCut=s.time;
+  const world=checkpoint(B,s,g.team,true,track);
+  timeline.remember(structuredClone(world));channel.start(replayRec.config,world);previous=null;g.s=B.perspective(live,g.team);centerLine(g.s);g.big=false;g.planning=false;g.auto=true;g.paused=false;g.rate=1;acc=0;last=performance.now()
  },stop:()=>cancelAnimationFrame(raf),g,P,B,f,view,action,hud,issue,choose,pickGroup,pickArmy,perf,reset};
  if(url.has('qa')&&!session)window.probe=tools;
  const start=()=>{last=performance.now();if(!session||session.manualFrame)raf=requestAnimationFrame(tick)};
@@ -1161,7 +1363,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  };
  start.frame=tick;start.key=keydown;start.focus=()=>{if(view.commandFocus)view.landscape?.focus(view.commandFocus,view.commandFocus[3])};start.state=()=>({time:g.s.time,team:g.team,planning:g.planning,size:g.s.rules.size,selected:g.selected.length,air:g.s.air?.[g.air]||null,field:g.s.rules.field,mode:g.s.rules.mode,room:g.room?{code:g.room.code,phase:g.room.phase}:null});
  start.dispose=()=>{
-  disposed=true;echo.dispose();audio.dispose();channel.dispose();cancelAnimationFrame(raf);clearTimeout(handle);clearTimeout(retry);events.abort();lesson.end();drawHQ.editor.close();
+  disposed=true;opening?.abort();opening=null;observer.dispose();timeline.dispose();echo.dispose();audio.dispose();channel.dispose();cancelAnimationFrame(raf);clearTimeout(handle);clearTimeout(retry);events.abort();lesson.end();drawHQ.editor.close();
   const ws=socket;socket=null;if(ws?.readyState===1)ws.send(JSON.stringify({type:'leave'}));ws?.close();perf?.dispose();desk.dispose();hoi.dispose();hud.dispose();f.dispose?.();
   if(window.probe===tools)delete window.probe
  };

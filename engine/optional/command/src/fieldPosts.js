@@ -24,11 +24,16 @@ export function fieldDemand(s,t,z){
  const gaining=old&&bar>old.bar+.04&&holding>=.45;
  const ahead=z.team===t&&bar>.82||gaining;
  let count=z.contest||falling||seen&&!ahead?3:!seen&&ahead?1:2;
- // A brief sight interruption must not send the same group back and forth.
+ // Once the opposing team has been observed at a contested objective,
+ // keep the closest relief on its way while the first squads advance.
+ // Hysteresis expires when that observation has gone stale.
  let until=old?.until??0;
- if(count>1&&count>=(old?.count??1))until=now+12;
- else if(old&&count<old.count&&now<until)count=old.count;
- plans[z.i]={at:now,bar,count,until};
+ const challenged=!ahead&&bar<-.25&&(seen>0||z.contest||falling);
+ const since=challenged?old?.since??now:undefined;
+ if(since!=null&&now-since>=24&&holding<1.35&&count===3)count++;
+ if(count>=3)until=now+(z.team===1-t?24:12);
+ else if(old&&count<old.count&&now<until)count=Math.min(old.count,3);
+ plans[z.i]={at:now,bar,count,until,since};
  return count
 }
 

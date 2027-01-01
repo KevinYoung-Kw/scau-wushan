@@ -1,4 +1,5 @@
-import {changePose,firingPose} from './squadMotion.js';
+import {seenBy} from './visibility.js';
+import {changePose,firingPose,muzzle} from './squadMotion.js';
 import {exposed} from './exposure.js';
 import {heldZone,stays} from './shelter.js';
 // Breakthrough only. Numbers here tune the on-screen spacing of the game actors.
@@ -57,10 +58,67 @@ function pick(m,v,now){
  }
  return target
 }
-export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
- const q=pick(m,v,now);if(!q)return false;
+// A revealed marker can be in reach while every member is outside it.
+// Review at most two other bodies. The team budget is local to this tick.
+function secondLook(P,s,u,m,primary,rejected,enemies,now,clear,ctx){
+ if(!ctx||!enemies||!s.sight||!s.battle||m.cover||m.crawling||m.avoid||
+  m.relocating||m.speed>.28||u.infil||u.jobSite||!primary.men)return;
+ const counts=ctx.contactRays??=[0,0],t=u.t;
+ if(counts[t]>=12)return;
+ let left=2;
+ const test=(v,q)=>{
+  if(!q?.hp||q.hidden||q===rejected||q.j===m.victim&&m.foe===v.i&&m.skipUntil>now||
+     dist2(m,q)>footReach**2)return;
+  left--;
+  counts[t]++;
+  if(!clear(P,s,m,q)||obstructed(s,u,m,q))return;
+  const h=muzzle(m);
+  const pose=firingPose(P,s,m,q,now,(P,s,m,q,y)=>{
+   if(y===h)return true;
+   if(counts[t]>=12)return false;
+   counts[t]++;
+   return clear(P,s,m,q,y)
+  });
+  if(pose>=0)return {v,q,pose}
+ };
+ // When a body is obscured, look inside its squad. Crossing to a
+ // different marker requires an empty range and no retained focus.
+ const focus=now<m.focusUntil?m.foe:-1;
+ const only=u.lock>=0?u.lock:rejected?primary.i:focus;
+ for(const e of enemies){
+  if(only>=0&&e.i!==only||e===primary&&!rejected||
+     !seenBy(s,t,e.i)||s.u[e.i]!==e||!e.men)continue;
+  const a=e.men,n=a.length;
+  const start=e.i===focus&&m.life===(e.cycles||0)?m.victim:(m.id*7+Math.floor(now/5))%n;
+  for(let k=0;k<n;k++){
+   const chosen=test(e,a[(k+start)%n]);
+   if(chosen)return chosen;
+   if(!left||counts[t]>=12)return
+  }
+ }
+}
+
+export function attend(P,s,u,m,v,now,clear,fire,ctx,role,enemies){
+ if(u.lock>=0&&u.lock!==v.i||s.battle&&s.sight&&!seenBy(s,u.t,v.i))return false;
+ let q=pick(m,v,now);
+ // A long-lived focus should not hide a much closer visible contact.
+ // Only inspect this already revealed squad, and respect explicit locks.
+ const free=u.lock<0&&!u.jobSite&&!u.infil&&!m.cover;
+ if(q&&free&&v.men&&dist2(m,v)<((v.spreadBound??25)+7)**2){
+  let close=q,best=Math.min(7**2,dist2(m,q)*.64);
+  for(const w of v.men)if(w.hp&&!(m.foe===v.i&&m.victim===w.j&&now<m.skipUntil)){
+   const d=dist2(m,w);
+   if(d<best){best=d;close=w}
+  }
+  if(close!==q&&clear(P,s,m,close))q=close
+ }
+ let pose=q?firingPose(P,s,m,q,now,clear):-1;
+ if(pose<0){
+  const other=secondLook(P,s,u,m,v,q,enemies,now,clear,ctx);
+  if(other)({v,q,pose}=other);
+  else if(!q)return false
+ }
  const d=dist2(m,q);
- const pose=firingPose(P,s,m,q,now,clear);
  if(pose<0){
   m.retry=(m.retry||0)+1;m.blocked=v.i;m.blockedUntil=now+1.05;
   m.skipUntil=now+.87;return false
@@ -69,14 +127,17 @@ export function attend(P,s,u,m,v,now,clear,fire,ctx,role){
  if(changed){
   m.foe=v.i;m.victim=q.j;m.life=v.cycles||0;m.steadyAt=now+.24+.045*(m.id%5);
  }
+ // The marker can lose its view one update before individual contact ends.
+ if(s.battle&&u.mode==='push'&&u.path.length&&d<12**2)u.closeUntil=now+2;
  u.contactAt=now+1;m.focusUntil=now+.95;m.aiming=true;m.look=Math.atan2(q.x-m.x,q.z-m.z);m.lookUntil=now+.85;
  if(d<36**2&&u.mode==='push')u.brakeUntil=now+.68;
- if(!m.cover&&m.shiftUntil>now&&m.shiftTo){
+ if(!m.cover&&m.shiftUntil>now&&m.shiftTo&&
+    !(free&&d<5**2&&dist2(m.shiftTo,q)+1<d)){
   settle(m,m.shiftTo.x,m.shiftTo.z);m.relocating=true;return true
  }
  // A meeting in a doorway should separate the actors before they resume.
  // A trapped actor may still react if there is no reachable space.
- const back=!m.cover&&d<12**2&&dist2(m,u)<14**2;
+ const back=!m.cover&&d<12**2&&dist2(m,u)<(free&&d<6**2?18:14)**2;
  if(back){
   const p=offset(P,s,u,m,q,true);
   if(p){
@@ -135,4 +196,19 @@ export function waitForSpace(s,u,pass){
  }
  u.queueStart=u.waitLine=0;
  return false
+}
+
+// A squad can reach a bend across the lane from a contact. Its route
+// marker has a view before its members do. Let a supported group pass
+// the bend when the existing leg runs beside, not into, that contact.
+export function passContact(s,u,e){
+ if(!s.battle||!u.men||!u.path.length||u.mode!=='push'||u.stance!=='assault'||u.sup>=36||
+    u.people<4||u.lock>=0||u.safe||u.aa||u.infil||u.jobSite||u.waitLine>s.time||
+    s.tasks?.[u.i]?.duty!=='入点')return false;
+ const dx=e.x-u.x,dz=e.z-u.z,D=dx*dx+dz*dz;
+ if(D>22**2||D<14**2)return false;
+ const b=u.bound,covered=b?.go&&s.time-b.start>1.4;
+ if(!covered&&!(u.contactAt<s.time-1.25))return false;
+ const [x,z]=u.path[0],ax=x-u.x,az=z-u.z,v=ax*ax+az*az;
+ return v>.01&&(ax*dz-az*dx)**2>=12**2*v
 }

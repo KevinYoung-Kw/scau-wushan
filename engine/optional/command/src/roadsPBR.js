@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // One local, non-colour sampler shared by every opaque campus page.
 // Only the existing asphalt swatches execute this block. See ASPHALT.md.
 import * as T from 'three'
@@ -10,7 +11,7 @@ vec4 wsAsphaltRead(vec2 p) {
   vec4 src=texture2D(wsAsphaltMap,p);
   float luminance=dot(src.rgb,vec3(.299,.587,.114));
   vec2 normalXY=(src.rb-luminance-.004)*vec2(1.1976,1.2121);
-  float microRoughness=.77255+(src.a-.76863)*.10;
+  float microRoughness=.77255+(src.a-.76863)*.70;
   return vec4(normalXY,luminance-.511,microRoughness);
 }
 `;
@@ -25,7 +26,7 @@ const layer=/*glsl*/`
     vec4 aggregateB=wsAsphaltRead(asphaltTurn*asphaltUV*.377+vec2(.39,.127));
     aggregateB.xy=aggregateB.xy*asphaltTurn;
     aggregate=mix(aggregate,aggregateB,.26+.21*scale.b);
-    float film=clamp(.77255+(aggregate.a-.77255)*7.5-.052*wear,.52,.91);
+    float film=clamp(aggregate.a-.062*wear+.027*shoulder,.52,.91);
     vec3 east=normalize(vec3(1.,0.,0.)-n*n.x);
     vec3 north=cross(n,east);
     vec3 microNormal=normalize(n+.86*surfaceFade*(east*aggregate.x+north*aggregate.y));
@@ -35,12 +36,14 @@ const layer=/*glsl*/`
     n=microNormal;
     float microFacing=1.-clamp(dot(n,eye),0.,1.);
     float microFilm=(1.-film);
-    float microFresnel=.04+.96*pow(microFacing,5.);
-    smoothness=mix(smoothness,.067+microFilm*.256+.049*wear,surfaceFade);
-    specular+=sky*skyTint*microFresnel*microFilm*.205*surfaceFade;
-    float gravel=clamp(1.+1.7*aggregate.z,.65,1.47);
+    // Rough asphalt sees a wide sky lobe. Limit the grazing response
+    // with roughness, retaining the narrow sheen in worn wheel paths.
+    float microFresnel=.04+(microFilm-.04)*pow(microFacing,5.);
+    smoothness=mix(smoothness,.034+microFilm*.29+.052*wear,surfaceFade);
+    specular+=sky*skyTint*microFresnel*(.113+.057*wear)*surfaceFade;
+    float gravel=clamp(1.+1.43*aggregate.z,.67,1.39);
     tint*=mix(vec3(1.),vec3(1.024,1.003,.98)*gravel,surfaceFade);
-    ambient*=1.+.49*aggregate.z*surfaceFade;
+    ambient*=1.+.31*aggregate.z*surfaceFade;
   }
 `;
 
@@ -57,7 +60,24 @@ export function surfaceDetail(material,marker,enabled=true){
   const source=new Image(),map={value:material.uniforms.surfaceNoise.value},gain={value:0};
   material.uniforms.wsAsphaltMap=map;
   material.uniforms.wsAsphaltGain=gain;
-  material.fragmentShader=uniforms+material.fragmentShader.replace(marker,marker+layer);
+  // The host has already checked darkness, wetness, orientation, lamp
+  // reach and occlusion here. Give the water film a narrow reflection
+  // across the sightline, leaving the rough aggregate lobe underneath.
+  const wet='radiance+=film*(.38+2.02*rim)*(.67*pow(h,57.)+.21*pow(h,11.));';
+  material.fragmentShader=uniforms+material.fragmentShader.replace(marker,marker+layer)
+    .replace(wet,`
+      float tight=pow(h,57.);
+      float wide=pow(h,11.);
+      if(road){
+        vec3 tangent=cross(n,eye);
+        float across=dot(tangent,light)*inversesqrt(max(.036,dot(tangent,tangent)));
+        float streak=1./(1.+387.*across*across);
+        float fresnel=.18+rim;
+        radiance*=1.-.23*min(1.,film*3.);
+        radiance+=film*(.22+1.38*rim)*(.38*tight+.13*wide);
+        radiance+=min(.7,film)*fresnel*(3.1*tight+.88*wide)*streak;
+      }else radiance+=film*(.38+2.02*rim)*(.67*tight+.21*wide);
+    `);
   function tick(dt){
     if(!texture||dead||gain.value>=1)return;
     gain.value=Math.min(1,gain.value+Math.max(.001,Math.min(.09,dt||.016))*2.8);

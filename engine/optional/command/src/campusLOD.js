@@ -1,6 +1,11 @@
+import {mapMargin} from './mapMargin15.js';
+import {campusStream} from './campusStream16.js';
 // Only the ground and its flat shadow mask use the current campus plate.
 // Buildings are original, immutable Wushan fragments in horizon.js.
 import * as T from 'three';
+import {arenaExterior} from './arenaExterior.js';
+import {fieldStandby} from './fieldStandby.js';
+import {campusPanels} from './campusPanels.js';
 import {buildings} from './horizon.js';
 import {sceneryFade} from './sceneryFade.js';
 import {terrain as survey} from './terrainRevision.js';
@@ -107,28 +112,6 @@ function relief(P,coarse){
  g.computeVertexNormals();return g
 }
 
-// The atlas has a fixed extent. Space beyond that rectangle is clearly marked
-// as off-map, instead of extending the last strip of real roads indefinitely.
-function margin(){
- const m=new T.ShaderMaterial({toneMapped:false,depthWrite:false,
-  vertexShader:`varying vec2 xy;void main(){xy=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`
-   varying vec2 xy;
-   void main(){
-     vec2 grid=abs(fract(xy/128.+.5)-.5)/max(fwidth(xy/128.),vec2(.0001));
-     float rule=1.-smoothstep(.25,.8,min(grid.x,grid.y));
-     vec2 q=abs(xy-vec2(0.,-160.))-vec2(1600.,992.);
-     float edge=length(max(q,vec2(0.)));
-     vec3 c=vec3(.007,.017,.025)+vec3(.007,.016,.019)*rule;
-     c*=.44+.56*smoothstep(0.,92.,edge);
-     gl_FragColor=vec4(c,1.);
-     #include <colorspace_fragment>
-   }`});
- const g=new T.PlaneGeometry(24000,24000);
- g.rotateX(-Math.PI/2);g.translate(0,-38,-160);
- return new T.Mesh(g,m)
-}
-
 export function campusTerrain(view,P,image,horizon,damage){
  const {scene,sky,camera,landscape:land}=view;
  const buildingsLOD=footprints(),terrain=relief(P,view.compact||view.software);
@@ -137,21 +120,26 @@ export function campusTerrain(view,P,image,horizon,damage){
    wsFar:{value:0},sun:{value:sun},day:{value:1},cloud:{value:0},high:{value:0},span:{value:0},
    aerial:{value:image},shade:{value:shadows.map},haze:{value:sky.fog.color},flying:{value:0}
  };
- const ground=new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})),edge=margin();
+ const ground=new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})),edge=mapMargin(terrain,uniforms);
  const items=[ground,edge];
  for(const [i,o] of items.entries()){
    o.name=i?'Wushan / extent':'Wushan / campus relief';
    o.visible=false;o.renderOrder=i?1000:-91;
    scene.add(o)
  }
+ const panels=campusPanels(land);
  const fadeLayer=sceneryFade(view,uniforms.wsFar,ground,damage);
+ const fields=fieldStandby(view,survey.sports?.fields,fadeLayer);
  const streamAt=new T.Vector3(),pivot=new T.Vector3();
  let anchor=null;
  const before={far:camera.far,near:camera.near,sky:sky.update,land:land?.update};
- let enabled=false,span=0,remote=false;
+ let enabled=false,span=0,remote=false,playing=false;
  const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+(horizon?.meta.total||0),remote:false,visible:false};
+ const stream=campusStream(land,{small:view.compact||view.software});
+ if(stream)stats.cache=stream.stats;
  // The optional app keeps streaming native campus meshes when no offline atlas is supplied.
  const facades=horizon?buildings(view,horizon,uniforms,stats,damage):null;
+ const arena=before.land&&arenaExterior(view,damage);
  // After native camera setup and the photographic grade, extend the dome,
  // relax distance fog and preserve depth precision on the long aerial lens.
  sky.update=function(...args){
@@ -175,13 +163,20 @@ export function campusTerrain(view,P,image,horizon,damage){
    // unload a whole district at once. Move only the streaming origin toward
    // the subject. Projection, world transforms and picking stay untouched.
    let source=eye;
-   if(ground.visible&&!remote&&!indoors&&span>95){
+   // The native site stream still runs while the terrain is hidden.
+   // Keep its focus on the subject through the whole aerial transition.
+   if(ground.visible&&!indoors&&span>95){
      if(!anchor||Object.getPrototypeOf(anchor)!==eye)
        anchor=Object.create(eye,{position:{value:streamAt}});
      streamAt.copy(eye.position).lerp(pivot,step(span,95,208));source=anchor
    }
+   stream?.frame?.();
    const result=before.land.call(this,source,v,time,indoors||remote);
-   fadeLayer.connect();
+   // The stream also sleeps directly above the court, at any altitude.
+   // Only an actual enclosed room should suppress the exterior up there.
+   arena?.sync(ground.visible&&(!indoors||!view.layer?.enclosure?.(eye.position)));
+   fadeLayer.connect();panels?.connect();
+   fields?.sync(playing&&!indoors&&!remote);
    facades?.sync(ground.visible,uniforms.wsFar.value>0||indoors);
    if(enabled&&!remote&&land.colors?.veil){
      const a=land.colors.veil.value,f=step(span,94,202);
@@ -192,7 +187,7 @@ export function campusTerrain(view,P,image,horizon,damage){
  function update(active,rig,plane){
    const {x,z}=rig,d=plane?Math.max(rig.d,158+plane.y*.18):rig.d;
    const was=enabled;
-   span=d;enabled=active&&d>82;
+   playing=active;span=d;enabled=active&&d>82;
    if(enabled||was){
      if(!enabled)camera.near=before.near;
      const far=enabled?Math.max(before.far,Math.min(10000,430+3.2*(d-82))):before.far;
@@ -204,7 +199,7 @@ export function campusTerrain(view,P,image,horizon,damage){
    const mix=visible&&facades?step(span,small?110:175,end):0;
    remote=mix>=.999999;
    stats.blend=uniforms.wsFar.value=remote?1:mix;
-   if(visible&&!remote){
+   if(visible){
     const reach=land?.range?.[0]??240;
     const lift=Math.min(.78*reach,span*.76);
     pivot.set(x,P.height(x,z)+lift,z)
@@ -212,12 +207,14 @@ export function campusTerrain(view,P,image,horizon,damage){
    ground.visible=visible;edge.visible=visible&&span>136&&!plane;
    uniforms.flying.value=plane?1:0;
    stats.visible=visible;stats.remote=remote;
-   if(!visible)return;
+   if(!visible){arena?.sync(false);return}
    uniforms.span.value=span;
    uniforms.high.value=mix
  }
  function dispose(){
-   fadeLayer.dispose();
+   stream?.dispose();
+   arena?.dispose();
+   fields?.dispose();panels?.dispose();fadeLayer.dispose();
    for(const o of items){o.removeFromParent();o.material.dispose();o.geometry.dispose()}
    facades?.dispose();shadows.map.dispose();sky.update=before.sky;
    if(before.land)land.update=before.land;

@@ -185,7 +185,7 @@ function planner(graph,{w,x0,z0}){
   }
   return ring.length
  }
- function corridor(a,b,heat,extra=0){
+ function corridor(a,b,heat,extra=0,avoidGate){
   const s=region(a),t=region(b);
   if(!s||!t||group[s]!==group[t])return null;
   const tx=b%w,tz=b/w|0;
@@ -207,6 +207,7 @@ function planner(graph,{w,x0,z0}){
    for(let j=head[id];j<head[id+1];j++){
     const k=to[j];if(cost[k]<0)continue;
     const gate=exit[j],p=centre[k];
+    if(avoidGate?.has(gate))continue;
     let next=c+weight[j];
     if(heat)next+=Math.round(60*Math.min(24,heat(gate%w+x0,(gate/w|0)+z0)));
     if(cost[k]&&cost[k]<=next)continue;

@@ -1,36 +1,13 @@
 import {mayReplace} from './forceLedger.js';
 import {hasRole} from './specialty.js';
 import {frontIds} from './breakthrough.js';
-import {siege,battleResult,replaceLoss} from './siege.js';
-import {chapters,expanded,ratio} from './organization.js';
+import {battleResult,replaceLoss} from './siege.js';
+import {ratio} from './organization.js';
 import {opportunity} from './initiative.js';
 import {accrueLines} from './fronts.js';
 import {initWargame,adjudicateRealExercise} from './wargame.js';
-// Authoritative victory conditions shared by single-player, the host and the lobby.
-// Only these three choices come from the client. Score and reserve limits never do.
-export const sizes=[4,8,12,16,24,32,48];
-// A company owns four persistent slots. Battalions own 1, 2 or 4 companies (4, 8 or 16 units).
-export function rules(config){
- if(siege(config)&&config.field==='campus'){
-  const long=config.pace==='realism',size=long?156:60;
-  return {operation:'siege',pace:long?'realism':'quick',roster:'battalion',size,field:'campus',mode:'control',difficulty:['easy','hard'].includes(config.difficulty)?config.difficulty:'normal',exercise:'real',brigades:size/12,groupsPerWing:long?17:5,armies:3,rotation:90,radius:32,target:2000,limit:long?6000:2400,sectorTime:long?1200:480,holdTime:long?45:10,cycles:1,stock:size}
- }
- const size=sizes.includes(config?.size)?config.size:4;
- const field=config?.field==='campus'?'campus':'lake',campus=field==='campus';
- const line=campus&&expanded(config)&&[16,32,48].includes(size);
- const brigades=line||size>=32?4:size>=16?2:1,armies=size/(4*brigades);
- const mode=['control','rotate','eliminate'].includes(config?.mode)?config.mode:'control';
- const difficulty=['easy','normal','hard'].includes(config?.difficulty)?config.difficulty:'normal';
- const real=config?.exercise==='real';
- const id=config?.chapter;
- const chapter=line&&mode==='control'&&real&&Number.isInteger(id)&&chapters[id]?.size===size?id:null;
- return {...(line?{roster:'battalion'}:{}),...(chapter!=null?{chapter}:{}),size,mode,field,difficulty,exercise:real?'real':'standard',brigades,armies,rotation:campus?90:ROTATION,radius:campus?32:20,
-  target:mode==='eliminate'?size:mode==='rotate'?(campus?300:90):(campus?({4:480,8:900,12:1250,16:1400,24:1500,32:1700,48:2000})[size]:150),
-  limit:chapter!=null?chapters[chapter].limit:campus?900:240,stock:mode==='eliminate'||real?0:size};
-}
-
-export const ROTATION=45;
-export const REINFORCE=17;
+import {scoresZones,usesAreaClock,REINFORCE} from './matchRules16.js';
+export {rules,sizes,ROTATION,REINFORCE} from './matchRules16.js';
 const team=t=>t?'红方':'蓝方';
 const counters=()=>({supplies:0,airShots:0,aaShots:0,intercepts:0,airKills:0,bonus:0,drops:0,captures:0,losses:0,reinforced:0,orders:0,shots:0,reports:0,transitions:0});
 const eps=1e-7;
@@ -86,13 +63,14 @@ function adjudicate(s){
  }
  const reached=Math.max(...s.score)>=s.rules.target-eps;
  if(!reached&&s.time<s.rules.limit-eps)return;
- for(const [values,criterion] of [[s.score,'积分'],[s.kills,'击退数'],[active,'在场编队数']]){
+ const elimination=s.rules.mode==='eliminate';
+ for(const [values,criterion] of [[s.score,elimination?'击退数':'积分'],[s.kills,'击退数'],[active,'在场编队数']]){
   if(Math.abs(values[0]-values[1])<=eps)continue;
   const why=reached&&criterion==='积分'?'达到目标积分':(reached?'同时达标':'时间到')+' · '+criterion+'领先';
   finish(s,values[0]>values[1]?0:1,why);
   return;
  }
- finish(s,2,'积分、击退数和在场编队数相同');
+ finish(s,2,elimination?'击退数和在场编队数相同':'积分、击退数和在场编队数相同');
 }
 
 function updateZone(s,z,dt,P,log){
@@ -125,7 +103,7 @@ function updateZone(s,z,dt,P,log){
   s.stats[z.team].captures++;
   record(s,text,z.team);log(s,text);
  }
- s.score[z.team]=Math.min(s.rules.target,Math.round((s.score[z.team]+dt)*1e6)/1e6);
+ if(scoresZones(s.rules))s.score[z.team]=Math.min(s.rules.target,Math.round((s.score[z.team]+dt)*1e6)/1e6);
 }
 
 export function sampleHistory(s,force=false){
@@ -140,6 +118,7 @@ export function sampleHistory(s,force=false){
  if(s.history.length>120)s.history.shift();
 }
 export function settleMatch(s,dt,P,log){
+ if(s.win>=0)return;
  if(s.battle){
   for(const u of s.u){u.occupying=0;u.claimZone=-1}
   for(const z of s.zones)if(!z.secured&&frontIds(s.battle.phase).includes(z.i))updateZone(s,z,dt,P,log);
@@ -147,7 +126,7 @@ export function settleMatch(s,dt,P,log){
  }
  if(s.rules.mode==='control'){
   for(const z of s.zones)updateZone(s,z,dt,P,log);
-  accrueLines(s,dt,log);opportunity(s,dt,log,record);
+  if(scoresZones(s.rules)){accrueLines(s,dt,log);opportunity(s,dt,log,record)}
  }else if(s.rules.mode==='rotate'){
   // Settle the elapsed interval first. At 45.00 the displayed, fresh objective
   // advances immediately; an unopposed zone never banks points while inactive.
@@ -161,7 +140,7 @@ export function settleMatch(s,dt,P,log){
   }
  }
  // A points race and the real-exercise clock are mutually exclusive.
- if(s.rules.field==='campus'&&s.rules.mode==='control'&&s.rules.exercise==='real')adjudicateRealExercise(s,dt,finish);
+ if(usesAreaClock(s.rules))adjudicateRealExercise(s,dt,finish);
  else adjudicate(s);
  sampleHistory(s,s.win!==-1);
 }

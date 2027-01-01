@@ -58,8 +58,50 @@ function claim(s,time){
  assert.equal(s.win,1);assert.match(s.why,/守住/);
  const long=B.init(siegeConfig(0,'realism'));
  assert.deepEqual(long.battle.defence,[510,930,1350,1770,2205]);
- assert.equal(long.battle.capacity,1440);assert.equal(long.battle.bonus,780);
+ assert.equal(long.battle.capacity,1260);assert.equal(long.battle.bonus,240);
+ assert.deepEqual(long.battle.grants,[240,240,240,240]);
+ assert.equal(long.battle.grants.reduce((n,x)=>n+x,long.battle.capacity),2220);
  claim(long,45);claim(long,120);assert.equal(long.battle.carried,240)
+ assert.equal(long.battle.tickets,long.battle.capacity)
+}
+for(const legacy of [null,[300,330,360,390],[300,300,300,300]]){
+ const s=B.init(siegeConfig(0,'realism')),b=s.battle
+ if(legacy){
+  b.grants=legacy.slice()
+  b.bonus=legacy[0]
+ }
+ const schedule=legacy??[240,240,240,240]
+ for(const [i,grant] of schedule.entries()){
+  assert.equal(b.bonus,grant)
+  b.tickets=100
+  for(const seat of [0,1]){
+   const view=B.perspective(s,seat).battle
+   assert.equal(view.bonus,grant);assert.deepEqual(view.grants,schedule)
+   view.grants[i]=1;assert.equal(b.grants[i],grant)
+  }
+  claim(s,50+i*123)
+  assert.equal(b.tickets,100+grant);assert.equal(b.phase,i+1)
+ }
+ assert.equal(b.bonus,0)
+ const saved=b.tickets
+ claim(s,990)
+ assert.equal(b.tickets,saved);assert.equal(s.win,0)
+}
+{
+ const s=B.init(siegeConfig(0,'realism')),b=s.battle
+ // A previously recorded fixed-credit battle must keep its terms.
+ delete b.grants
+ b.capacity=1125;b.bonus=300;b.tickets=1080
+ claim(s,61)
+ assert.equal(b.tickets,1125);assert.equal(b.bonus,300)
+ b.tickets=46;claim(s,231)
+ assert.equal(b.tickets,346)
+}
+{
+ const s=B.init(siegeConfig(0,'realism')),b=s.battle
+ b.tickets=1;s.u.find(v=>!v.t&&!v.out&&!v.dead&&v.people>1).people--
+ claim(s,45)
+ assert.equal(b.tickets,0);assert.equal(s.win,1);assert.equal(b.phase,0)
 }
 console.log('PASS phase admissions, public budgets, whole replacements, finite credit, time bank and deadlines')
 // A real claim is required, even when the old bar or a marker suggests

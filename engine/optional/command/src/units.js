@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Original fictional vehicle models. Local +Z forward, world units in metres.
 // Rigid parts are built once. Wheels and both track loops use one instanced batch each.
 import * as T from 'three';
@@ -35,10 +36,15 @@ function material(team){
   }
  }
  const large=noise(5),mid=noise(13),fine=noise(37),grain=noise(140);
+ // One paint choice per digital camouflage cell, keeping the grain sequence intact.
+ const cells=new Uint32Array((n>>3)**2);
+ for(let y=0;y<n;y+=8)for(let x=0;x<n;x+=8){
+   const f=large(x,y)+mid(x,y)*.57+fine(x,y)*.16;
+   cells[(y>>3)*(n>>3)+(x>>3)]=scheme.base[f<-.21?2:f<.014?1:f<.252?0:3];
+ }
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const i=4*(y*n+x),qx=x&~7,qy=y&~7,f=large(qx,qy)+mid(qx,qy)*.57+fine(qx,qy)*.16;
-   const k=f<-.21?2:f<.014?1:f<.252?0:3;
-   const c=scheme.base[k],d=grain(x,y)*14+fine(x,y)*16+(rnd()-.5)*17+((rnd()<.008)?43:0);
+   const i=4*(y*n+x),c=cells[(y>>3)*(n>>3)+(x>>3)];
+   const d=grain(x,y)*14+fine(x,y)*16+(rnd()-.5)*17+((rnd()<.008)?43:0);
    for(let j=0;j<3;j++)rgba[i+j]=((c>>>(16-8*j))&255)+d;
    rgba[i+3]=255;
  }
@@ -62,14 +68,19 @@ function node(parent,x=0,y=0,z=0){let o=new T.Group();o.position.set(x,y,z);pare
 function bake(key,build,detailed){
  if(cache.has(key))return cache.get(key);
  const detail=detailed?surfaceUV():null;
+ const axle=detailed&&key.startsWith('axle'),shoe=detailed&&key==='shoe',lower=detailed&&key.endsWith('body');
+ const roadWheel=axle&&key.startsWith('axle1'),tube=detailed&&key.endsWith('tube');
  const pos=[],normal=[],rgb=[],uv=[],faces=[],mat=new T.Matrix4(),nm=new T.Matrix3(),v=new V(),u=new V(),q=new V(),w=new V(),e=new T.Euler(0,0,0,'YXZ');
  // Negative values indicate the basecoat with a local occlusion factor.
  function push(v,n,c,t=1){
    const x=v.x,y=v.y,z=v.z;
    pos.push(x,y,z);normal.push(n.x,n.y,n.z);
+   // Road film collects below the skirt hinge. Keep moving parts in part
+   // coordinates so the film turns with each wheel and link.
+   const dust=lower?Math.min(1,Math.max(0,(1.28-y)*1.18)):0;
    if(c<0){
      const f=-c*t;
-     rgb.push(f,f,f);
+     rgb.push(f*(1+.28*dust),f*(1+.14*dust),f*(1+.035*dust));
      // A dominant face projection keeps the pattern crisp across sloped plates.
      const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
      let u,vv;
@@ -78,7 +89,22 @@ function bake(key,build,detailed){
      else {u=z;vv=x-.19*y}
      uv.push((u+.035*vv)/3.3,(vv-.035*u)/3.3);
    }else{
-     const col=pigment(c);rgb.push(col.r*t,col.g*t,col.b*t);uv.push(.5/512,.5/512);
+     const paint=detailed&&(c===palette[0].team||c===palette[1].team);
+     let film=paint?.09+dust*.09:dust*(c===rubber?.145:c===black?.03:.08);
+     // Identification paint is matt on the armour and more worn on the hot sleeve.
+     if(paint){
+       c=c===palette[0].team?0x377ebf:0xc84939;
+       if(tube){film=.19;t*=.73}
+     }else if(detailed&&c===white)c=tube?0xb4b5a3:0xe4dfce;
+     if(axle){
+       if(c===rubber||c===0x393934)film=roadWheel?.069:.109;
+       else if(c!==black&&c!==slate)film=.069;
+     }
+     // Steel links lose their polish except for the exposed corners.
+     if(shoe)c=c===rubber?0x363635:c===0x444542?0x6b6a60:0x958f80;
+     const col=pigment(c),f=t*(1-film);
+     rgb.push(col.r*f+.385*film,col.g*f+.312*film,col.b*f+.213*film);
+     uv.push(.5/512,.5/512);
    }
  }
  function put(geo,c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
@@ -86,12 +112,16 @@ function bake(key,build,detailed){
    let a=geo.attributes,b=pos.length/3;
    if(detail){
      const slot=finishSlot(c);
-     if(geo.type==='BoxGeometry')detail.box(slot,sx,sy,sz);
+     if(geo.type==='BoxGeometry')detail.box(slot,sx,sy,sz,shoe||axle);
+     else if(axle&&sx>.065){
+       const dish=roadWheel&&slot===0&&sx>.2;
+       detail.wheel(dish?3:c===rubber||c===black&&sx>.2?1:0,a);
+     }
      else detail.swatch(slot,a.position.count)
    }
    for(let i=0;i<a.position.count;i++){
      v.fromBufferAttribute(a.position,i);
-     let ao=Math.max(.66,Math.min(1,.88+v.y*.24));
+     const ao=axle||shoe?1:Math.max(.66,Math.min(1,.88+v.y*.24));
      push(v.applyMatrix4(mat),u.fromBufferAttribute(a.normal,i).applyNormalMatrix(nm),c,ao);
    }
    for(const i of geo.index.array)faces.push(i+b);
@@ -145,12 +175,15 @@ function bake(key,build,detailed){
  const numerals=[];
  function stencil(x,y,z,scale,col){
    box(col,x,y,z,scale*3.55,scale*2.25,.019);
-   for(let i=0;i<2;i++){
-     const a=x-(i-.5)*scale*1.35;
-     for(let [mark,s,t] of [['a',0,1],['b',1,.5],['c',1,-.5],['d',0,-1],['e',-1,-.5],['f',-1,.5],['g',0,0]]){
+   // Share both layouts across all serials. The private index selects
+   // one centred row. Two-digit silhouettes retain their original width.
+   for(const width of [2,3])for(let i=0;i<width;i++){
+     const sx=scale*(width===3?.79:1);
+     const a=x-(i-(width-1)*.5)*sx*1.35;
+     for(const [mark,s,t] of [['a',0,1],['b',1,.5],['c',1,-.5],['d',0,-1],['e',-1,-.5],['f',-1,.5],['g',0,0]]){
        const from=faces.length;
-       box(white,a-s*scale*.45,y+t*scale*.8,z-.013,scale*(s?.145:.74),scale*(s?.68:.16),.01);
-       numerals.push({i,mark,from,end:faces.length})
+       box(white,a-s*sx*.45,y+t*scale*.8,z-.013,sx*(s?.145:.74),scale*(s?.68:.16),.01);
+       numerals.push({width,i,mark,from,end:faces.length})
      }
    }
  }
@@ -166,13 +199,13 @@ function bake(key,build,detailed){
 const segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
 function numbered(k,geometry,id){
  const marks=geometry.userData.numerals;
- if(!marks||!Number.isInteger(id)||id<1||id>99)return geometry;
+ if(!marks||!Number.isInteger(id)||id<1||id>999)return geometry;
  const ref=k+'#'+id;
  if(cache.has(ref))return cache.get(ref);
- const digits=[segments[Math.floor(id/10)],segments[id%10]];
+ const digits=Array.from(String(id).padStart(2,'0'),n=>segments[Number(n)]);
  const arr=geometry.index.array,faces=new arr.constructor(arr.length);
  let read=0,write=0;
- for(const mark of marks)if(!digits[mark.i].includes(mark.mark)){
+ for(const mark of marks)if(mark.width!==digits.length||!digits[mark.i].includes(mark.mark)){
   faces.set(arr.subarray(read,mark.from),write);write+=mark.from-read;read=mark.end
  }
  faces.set(arr.subarray(read),write);write+=arr.length-read;
@@ -191,7 +224,6 @@ function part(p,k,team,build,count=0,id){
  p.add(o);return o;
 }
 
-const glow=new T.OctahedronGeometry(1), sun=new T.MeshBasicMaterial({color:0xffdf84,toneMapped:false,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
 let contactMat,contactPlane;
 function contact(root,w,d){
  if(!contactMat){
@@ -207,18 +239,12 @@ function contact(root,w,d){
  const patch=new T.Mesh(contactPlane,contactMat);
  patch.rotation.x=-pi/2;patch.scale.set(w,d,1);patch.position.y=.019;root.add(patch);
 }
-function muzzleTip(parent,x,y,z,size){
- const muzzle=node(parent,x,y,z),spark=new T.Mesh(glow,sun);
- muzzle.add(spark);spark.position.z=size*.4;spark.visible=false;
- return {muzzle,set(flash,clock){
-  spark.visible=flash>.01;
-  if(spark.visible){let a=size*Math.sqrt(Math.min(1,flash));spark.scale.set(a*.31,a*.31,a*(.83+.15*Math.cos(clock*151)));spark.rotation.z=clock*21}
- }};
-}
 
+const bogies=[-1.8,-1.08,-.36,.36,1.08,1.8],idlerZ=2.55,loopY=.518;
 function runningGear(parent,kind,team){
  const tank=kind===1,long=kind===3,p=palette[team];
- const zs=tank?[-2.25,-1.5,-.75,0,.75,1.5,2.25]:long?[-2.03,-.68,.68,2.03]:[-1.41,1.41];
+ const rolling=tank&&useArmorPBR;
+ const zs=rolling?[-idlerZ,...bogies,idlerZ]:tank?[-2.25,-1.5,-.75,0,.75,1.5,2.25]:long?[-2.03,-.68,.68,2.03]:[-1.41,1.41];
  const span=tank?1.275:long?1.091:.91,r=tank?.365:long?.535:.445,w=tank?.36:long?.415:.342;
  const wheels=part(parent,'axle'+kind+team,team,({cyl,box})=>{
    const hub=w/2;
@@ -233,7 +259,7 @@ function runningGear(parent,kind,team){
    for(let i=0;i<8;i++){
      let a=i*pi/4,y=Math.cos(a),z=Math.sin(a);
      cyl(metal,hub+.095,r*.302*y,r*.302*z,.014,.018,'x',6);
-     if(tank)cyl(slate,hub+.061,r*.576*y,r*.576*z,.034,.014,'x',8);
+     if(tank&&!rolling)cyl(slate,hub+.061,r*.576*y,r*.576*z,.034,.014,'x',8);
    }
    if(!tank)for(let i=0;i<26;i++){
      let a=i*tau/26;
@@ -241,7 +267,8 @@ function runningGear(parent,kind,team){
    }
  },zs.length*2);
  const mat=new T.Matrix4(),axle=new T.Matrix4(),mirror=new T.Matrix4().makeRotationY(pi);
- let track,radius=.445,half=2.55,straight=half*2,lap=straight*2+radius*tau,count=78;
+ let track,radius=.445,half=idlerZ,straight=half*2,lap=straight*2+radius*tau,count=78;
+ const tire=r*.968,endRadius=.397,endScale=endRadius/tire,stretch=new V(1,endScale,endScale);
  if(tank){
    track=part(parent,'shoe',team,({box})=>{
      box(0x444542,0,0,0,.588,.081,.149);
@@ -259,10 +286,12 @@ function runningGear(parent,kind,team){
    oldX=road?.x;oldY=road?.y;oldZ=road?.z;
    let i=0;
    for(let s of [1,-1]){
-     const angle=(meters-s*span*turn)/r,x=span*s;
+     const shift=meters-s*(rolling?1.272:span)*turn,angle=shift/(rolling?tire:r),x=span*s;
      for(let z of zs){
        const steering=tank||z<0?0:long&&z<1?steer*.46:steer;
-       if(steering){
+       const end=rolling&&Math.abs(z)===idlerZ;
+       if(end)mat.makeRotationX(shift/endRadius).scale(stretch);
+       else if(steering){
         mat.makeRotationY(steering);mat.multiply(axle.makeRotationX(angle))
        }else mat.makeRotationX(angle);
        if(s<0)mat.multiply(mirror);
@@ -271,7 +300,7 @@ function runningGear(parent,kind,team){
         const floor=road.height(road.x+x*road.cs+z*road.sn,road.z+z*road.cs-x*road.sn);
         travel=Math.max(-.093,Math.min(.099,floor-road.y+.006-road.slope*z-road.side*x))
        }
-       wheels.setMatrixAt(i++,mat.setPosition(x,y+travel,z))
+       wheels.setMatrixAt(i++,mat.setPosition(x,end?loopY:y+travel,z))
      }
    }
    wheels.instanceMatrix.needsUpdate=true;
@@ -287,7 +316,7 @@ function runningGear(parent,kind,team){
       else if((s-=radius*pi)<straight){a=pi;z=half-s}
       else{a=pi+(s-straight)/radius;z=-half+radius*Math.sin(a)}
       mat.makeRotationX(a);
-      track.setMatrixAt(j+offset,mat.setPosition(side*1.272,.518+radius*Math.cos(a),z))
+      track.setMatrixAt(j+offset,mat.setPosition(side*1.272,loopY+radius*Math.cos(a),z))
     }
    }
    track.instanceMatrix.needsUpdate=true
@@ -299,8 +328,19 @@ function tankBody(p,detail){return ({hull,box,cyl,beam,cable,badge,pack,stencil,
  cyl(p.side,0,1.484,0,1.07,.085,'y',18);
  for(let s of S){
    let x=s*1.27;
-   box(black,x,.536,0,.484,.771,5.34);
-   for(let k of S)cyl(slate,x,.516,k*2.602,.367,.497,'x',14);
+   if(detail&&useArmorPBR){
+     // Recess the suspension rail behind the tyres. The eight wheels include
+     // both rotating ends, centred on the circular sections of the same loop.
+     box(slate,s*1.012,.459,0,.153,.405,5.087);
+     for(let z of bogies){
+       box(grey,s*1.119,.408,z-.2,.146,.117,.473,-.303);
+       cyl(slate,s*1.116,.343,z-.396,.084,.137,'x',8);
+     }
+     for(let k of S)box(p.side,s*1.119,.523,k*2.282,.134,.17,.582);
+   }else{
+     box(black,x,.536,0,.484,.771,5.34);
+     for(let k of S)cyl(slate,x,.516,k*2.602,.367,.497,'x',14);
+   }
    box(slate,s*1.48,.89,0,.135,.447,5.698);
    box(-.86,s*1.31,1.259,-.026,.613,.136,5.764);
    box(-.78,s*1.27,1.149,2.801,.595,.2,.56,.392);
@@ -377,7 +417,10 @@ function gunHouse(p,detail){return ({hull,box,cyl,pack,cable,optics,stencil,ante
      box(slate,s*1.292,.397,z,.109,.56,.497,0,0,s*.416);
      box(-1.21,s*1.333,.43,z,.118,.508,.48,0,0,s*.416);
      box(metal,s*1.425,.346,z,.078,.041,.095,0,0,s*.42);
-     if(j===2)box(p.team,s*1.392,.455,z,.026,.348,.473,0,0,s*.416);
+     if(j===2){
+       if(useArmorPBR)box(p.team,s*1.3888,.45465,z,.003,.304,.405,0,0,s*.416);
+       else box(p.team,s*1.392,.455,z,.026,.348,.473,0,0,s*.416);
+     }
    }
    // Stowage rails, tie-downs, hatch and periscopes.
    box(slate,s*1.032,.58,-1.677,.413,.173,.863);
@@ -431,8 +474,13 @@ function tubeAssembly(p,detail){return ({box,cyl})=>{
    for(let j=0;j<6;j++)cyl(slate,0,0,.404+j*.061,.207-j*.003,.031,'z');
    for(let z of [.877,1.203,1.488,2.121,2.978])cyl(grey,0,0,z,z<1.65?.144:.115,.038,'z');
    cyl(-.85,0,0,1.804,.173,.551,'z',16,.828);
-   cyl(p.team,0,0,2.751,.113,.226,'z',14);
-   cyl(white,0,0,2.902,.11,.071,'z',14);
+   if(useArmorPBR){
+     cyl(p.team,0,0,2.751,.102,.145,'z',16,.978);
+     cyl(white,0,0,2.856,.099,.04,'z',16,.993);
+   }else{
+     cyl(p.team,0,0,2.751,.113,.226,'z',14);
+     cyl(white,0,0,2.902,.11,.071,'z',14);
+   }
    cyl(black,0,0,3.501,.089,.014,'z',16);
    box(slate,0,.13,3.389,.089,.114,.117);
  }
@@ -599,7 +647,8 @@ function vehicle(kind,team,number=kind+1){
    meshes.push([t,b]);
  }
  contact(root,tank?4.11:large?3.36:2.897,tank?7.52:large?6.96:5.221);
- const spark=muzzleTip(bore,0,0,tube,tank?1.415:large?.645:.45);
+ // Follow the recoiling barrel. The two shared FX batches draw its flame.
+ const muzzle=node(bore,0,0,tube);
  let meters=0,turn=0,steer=0,high=true,prev,lastX=0,lastZ=0,lastYaw=0;
  const road={};
  function update(dt=0,speed=0,aimRel=0,f=0,clock=0,distance=0,spring,height){
@@ -631,17 +680,44 @@ function vehicle(kind,team,number=kind+1){
    body.rotation.x=.006*bounce*Math.sin(meters*1.789)-.012*f+(spring?spring.pitch-root.rotation.x:0);
    body.rotation.z=spring?spring.roll-root.rotation.z:0;
    tur.rotation.y=aimRel;
-   bore.position.z=(tank?.931:0)-f*(tank?.208:.047);spark.set(f,clock)
+   bore.position.z=(tank?.931:0)-f*(tank?.208:.047)
  }
  update();
- return {root,muzzle:spark.muzzle,update}
+ return {root,muzzle,update}
 }
 export function makeUnit(type,team,number,member=0){return type===2?makeTrooper(team,false,(number+member)&3):vehicle(type,team,number)}
+// Cache the full identity. Network indices shift when the roster changes,
+// and a single numbered slot can serve different branches in different
+// scenarios. Only walk entries that were actually created.
+export function actorPool16(scene){
+ const sides=[[],[]],entries=[];
+ function actors(u,size,frame){
+  const slot=u.slot??(u.i-u.t*size);
+  const bySlot=sides[u.t][u.k]??=[];
+  let entry=bySlot[slot];
+  if(!entry){
+   const group=new T.Group(),members=[];
+   group.name='Field / '+u.t+' / '+slot;
+   for(let j=0;j<(u.k===2?4:1);j++){
+    const actor=makeUnit(u.k,u.t,slot+1,j);
+    group.add(actor.root);members.push(actor)
+   }
+   entry=bySlot[slot]={group,members};
+   entries.push(entry)
+  }
+  if(!entry.group.parent)scene.add(entry.group);
+  entry.frame=frame;
+  return entry.members
+ }
+ function finishFrame(frame){
+  for(const entry of entries)if(entry.group.parent&&entry.frame!==frame)scene.remove(entry.group)
+ }
+ return {actors,entries,finishFrame}
+}
 export function releaseUnitAssets(){
  releaseArmor();releaseTrooperAssets();
  for(let g of [...cache.values(),...prims.values()])g.dispose();
  cache.clear();prims.clear();colors.clear();
  for(const m of paints){m?.map?.dispose();m?.dispose()}paints.length=0;
  contactMat?.map?.dispose();contactMat?.dispose();contactPlane?.dispose();contactMat=contactPlane=undefined;
- glow.dispose();sun.dispose()
 }

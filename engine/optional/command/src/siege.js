@@ -1,4 +1,6 @@
-import {prepareField,reviewProjects} from './fieldEngineering.js';
+import {insideVehicle} from './vehiclePeople16.js';
+import {difficultyFor16,reviewSeconds16} from './seatDifficulty16.js';
+import {prepareField,reviewProjects,nearbyCrew} from './fieldEngineering.js';
 import {openSurface} from './openField.js';
 import {ledger} from './forceLedger.js';
 import {hasRole,specialists} from './specialty.js';
@@ -6,28 +8,44 @@ import {available,changeSector,claiming,delegated,distance,distribution,laneRepo
 import {postRoom} from './footTraffic.js';
 import {initialSeats} from './sectorSpace.js';
 // West-to-east breakthrough. Moving the gates never teleports the field units.
-import {entryPoint,frontIds,laneFor,gateHeading,gates} from './breakthrough.js';
+import {entryPoint,frontIds,laneFor,gateHeading,sectorGate,objectiveOpen} from './breakthrough.js';
 export {frontIds} from './breakthrough.js';
 import {headcount} from './organization.js';
+import {siegeTerms} from './matchRules16.js';
 export const siege=r=>r?.operation==='siege';
 
-export const siegeConfig=(team=0,pace='quick')=>({pace,field:'campus',operation:'siege',mode:'control',size:pace==='realism'?156:60,exercise:'real',roster:'battalion',difficulty:'normal',team,entry:'siege'});
+export function siegeConfig(team=0,pace='quick'){
+ const p=siegeTerms(pace);
+ return {pace:p.pace,field:'campus',operation:'siege',mode:'control',size:p.size,exercise:'real',roster:'battalion',difficulty:'normal',team,entry:'siege'}
+}
 const alphabet='ABCDEFGHI';
 export function initSiege(s,terrain){
  if(!siege(s.rules))return;
  const r=s.rules,stock=headcount(r)*r.cycles;
- const realistic=r.pace==='realism',capacity=realistic?1440:420;
+ // Equal sector credits never spawn troops or raise the cap. Only new
+ // campaigns take this schedule. Restored battles keep their original
+ // terms, including graduated credits and legacy flat allowances.
+ const realistic=r.pace==='realism',terms=siegeTerms(r.pace),capacity=terms.capacity;
+ const grants=terms.grants.slice();
  // Hold half a company back from the two middle approaches for the
  // last sector. Unused admissions carry over. The total stays unchanged.
- const defence=realistic?[510,930,1350,1770,2205]:[179,358,448,626,1074];
- s.battle={tickets:capacity,capacity,defence,bonus:realistic?780:315,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ const defence=terms.defence.slice();
+ s.battle={tickets:capacity,capacity,defence,grants,bonus:grants[0],spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ // Checkpoints from before the challenge setting retain their old cadence.
+ s.battle.opponentReview16=reviewSeconds16(r.difficulty);
  // Count approaches on the unmodified terrain once per match. A temporary
  // work, a passing unit or a new room cannot reshuffle the whole formation.
  if(terrain?.segment)s.battle.openGround=s.zones.map(z=>openSurface(terrain,z));
  if(terrain?.segment)s.battle.approaches=s.zones.map(z=>postRoom(terrain,z.x,z.z));
  for(const z of s.zones){z.team=1;z.bar=-1}
  for(const u of s.u){
-  const local=u.slot%(r.brigades*4),block=r.pace==='realism'?u.group%17:local>>2;
+  // Quick defence only. Exchange the call-up times of each company's
+  // two nine-person scout squads. The second platoon's scout starts
+  // forward, the first platoon's scout waits. Keep their actual slots,
+  // home pads, headcounts and the total deployment schedule unchanged.
+  const slot=u.slot%(r.brigades*4);
+  const local=u.t&&!realistic?(slot===1?6:slot===6?1:slot):slot;
+  const block=realistic?u.group%17:local>>2;
   let at=(block&&u.t?(r.pace==='realism'?6:4):0)+(r.pace==='realism'?[0,18,40,65,96,127,160,195,232,272,312,355,400,450,510,570,72]:[0,14,39,70,24])[block]+(block?u.army*2+(r.pace==='realism'&&local<48?local%3:local%4)*1.35:0);
   // Attacker has shorter reinforcement intervals. The defence releases
   // follow-on companies by line, with a timed fallback during a long siege.
@@ -48,7 +66,7 @@ export function siegeView(s,t){
  const b=s.battle;if(!b)return;
  const a=b.ops[t],now=s.time,alert=b.ops[1-t];
  const wait=s.u.filter(u=>u.t===t&&u.dead&&!u.out).sort((a,b)=>a.dead-b.dead);
- return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
+ return {ledger:ledger(s,t),defence:b.defence?.slice(),tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,...(b.grants?{grants:b.grants.slice()}:{}),spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
   queued:wait.filter(u=>u.heldBack).length,waiting:wait.length,next:Math.ceil(wait.find(u=>!u.heldBack)?.dead||0),cool:Math.max(0,Math.ceil(b.intel[t]-now)),
   op:a?{zone:a.zone,id:a.id,progress:Math.floor(a.progress*10)/10,state:a.state}:null,alarm:alert?.progress>3?alert.zone:-1}
 }
@@ -69,17 +87,38 @@ export function replaceLoss(s,u){
 export function arrive(s,u,P,eq,hull){
  // If the original entry is occupied, try a different gate belonging to
  // the same sector. Keep waiting instead of stacking actors in one place.
- const options=[u.home,...s.u.filter(v=>v!==u&&v.t===u.t&&u.army===v.army).map(v=>v.home)];
+ // The initial infantry layout can extend just over 14 m from its marker.
+ // Leave room for the whole formation plus a margin outside every flag
+ // on this line. Apply it before ranking, including all fallback pads.
+ const ids=s.battle?frontIds(s.battle.phase):[],limit=(s.rules.radius+18)**2;
+ // A column reuses the same gate pads across successive waves. Check each
+ // physical coordinate once, preserving first-choice order for equal ranks.
+ const options=[],padsSeen=new Set(),active=[];
+ const add=p=>{
+  const key=p[0]+','+p[1];
+  if(padsSeen.has(key))return;
+  padsSeen.add(key);
+  for(const id of ids){
+   const z=s.zones[id];
+   if(z&&(p[0]-z.x)**2+(p[1]-z.z)**2<=limit)return
+  }
+  options.push(p)
+ };
+ add(u.home);
+ for(const v of s.u)if(v!==u){
+  if(v.t===u.t&&v.army===u.army)add(v.home);
+  if(!v.dead)active.push(v)
+ }
  // A waiting column can occupy all original parking slots. Search the
  // immediate neighbourhood of its own entry, never a capture point.
  for(let j=0;j<36;j++){
   const angle=(u.slot*1.31+j*2.39996),d=8+Math.floor(j/9)*6;
-  options.push([Math.round(u.home[0]+Math.cos(angle)*d),Math.round(u.home[1]+Math.sin(angle)*d)])
+  add([Math.round(u.home[0]+Math.cos(angle)*d),Math.round(u.home[1]+Math.sin(angle)*d)])
  }
  // Pick the open entrance on the same side as the assigned destination.
  // Cross-traffic through a narrow central passage used to start at the gate.
  if(u.k===2&&s.battle){
-  const task=s.tasks[u.i],ids=frontIds(s.battle.phase);
+  const task=s.tasks[u.i];
   const target=s.zones[task?.zone??ids[laneFor(u,s.rules)%ids.length]];
   const rank=([x,z])=>Math.abs(z-target.z)*.92+Math.hypot(x-u.home[0],z-u.home[1])*.25;
   if(target){
@@ -89,19 +128,22 @@ export function arrive(s,u,P,eq,hull){
    // bridge twice. Never move people who have already entered the world.
    if(s.battle.phase>0&&ids.some(i=>s.battle.approaches?.[i]<=3)){
     const best=Math.min(...options.map(rank));
-    const pads=gates[s.battle.phase+u.t].filter(p=>rank(p)<best-105);
-    if(pads.length)options.push(...pads)
+    const pads=sectorGate(u.t,s.battle.phase).filter(p=>rank(p)<best-105);
+    for(const p of pads)add(p)
    }
    options.sort((a,b)=>rank(a)-rank(b))
   }
  }
  for(const [x,z] of options){
   const m=eq[u.k];
-  if(s.u.some(v=>!v.dead&&v!==u&&Math.hypot(v.x-x,v.z-z)<(u.k===2&&v.k===2?23:u.k!==2&&v.k!==2?16:9)))continue;
-  if(u.k===2&&s.u.some(v=>!v.dead&&v!==u&&v.men?.some(p=>p.hp&&(p.x-x)**2+(p.z-z)**2<11**2)))continue;
+  if(active.some(v=>(v.x-x)**2+(v.z-z)**2<(u.k===2&&v.k===2?23**2:u.k!==2&&v.k!==2?16**2:9**2)))continue;
+  if(u.k===2&&active.some(v=>v.men?.some(p=>p.hp&&(p.x-x)**2+(p.z-z)**2<11**2)))continue;
   // The old unit can have died facing a different direction. Test the
   // actual heading assigned to the replacement before accepting this cell.
-  if(!P.clear(x,z,m.r)||!hull(x,z,gateHeading(u.t),m,s.damage))continue;
+  const yaw=gateHeading(u.t);
+  if(!P.clear(x,z,m.r)||!hull(x,z,yaw,m,s.damage))continue;
+  // An infantry file can extend far beyond the marker checked above.
+  if(u.k!==2&&active.some(v=>v.men?.some(p=>p.hp&&insideVehicle(u.k,x,z,yaw,p.x,p.z))))continue;
   if(P.connected&&!P.connected(...u.home,x,z,m.r))continue;
   return [x,z]
  }
@@ -160,7 +202,19 @@ export function tickRelay(s,dt,seen,log){
  for(const t of [0,1]){
   const a=b.ops[t];if(!a)continue;
   const u=s.u[a.id],z=s.zones[a.zone];
-  const clear=()=>{if(u.infil){delete u.infil;u.safe=false}b.ops[t]=null};
+  const clear=()=>{
+   if(u.infil){
+    delete u.infil;u.safe=false;
+    // An obsolete automated mission must not finish a long walk to a
+    // secured flag. Cancel its pending search at the next simulation step
+    // and make this unit eligible for the normal front order again.
+    if(a.automatic&&!u.manualOrder&&!u.dead&&!u.out&&!s.tasks?.[u.i]){
+     u.changeLine=true;u.mode='hold';u.path=[];u.v=0;u.wait=0;delete u.retryOrder;
+     b.review[t]=s.time;b.runnerAt??=[0,0];b.runnerAt[t]=s.time+55
+    }
+   }
+   b.ops[t]=null
+  };
   if(!u.infil||u.dead||z.secured||!frontIds(b.phase).includes(z.i)||z.team===t||u.routeFailed){clear();continue}
   const here=specialists(u,s.rules,1,3).some(m=>Math.hypot(m.x-z.x,m.z-z.z)<8);
   const detected=seen(s,1-t,u.i);
@@ -172,6 +226,7 @@ export function tickRelay(s,dt,seen,log){
  }
 }
 export function battleResult(s,dt,finish,record){
+ if(!s.battle||s.win>=0)return;
  const b=s.battle,ids=frontIds(b.phase);
  // Count people, not squad eliminations. A new arrival adds to both sides
  // of this difference. Waiting and wounded survivors consume no tickets.
@@ -191,7 +246,7 @@ export function battleResult(s,dt,finish,record){
   record(s,alphabet[i]+' 已稳固 · 留守小组接管，其余按任务转移');
   const rest=ids.find(id=>!s.zones[id].secured);
   if(rest!=null){
-   const moving=s.u.filter(u=>s.tasks[u.i]?.zone===i&&s.tasks[u.i].sector!=null);
+   const moving=s.u.filter(u=>!u.out&&!u.manualOrder&&s.tasks[u.i]?.zone===i&&s.tasks[u.i].sector!=null);
    const strength=moving.filter(u=>!u.t&&u.k===2&&!u.dead&&delegated(s,u));
    const guards=strength.filter(u=>claiming(s,u,z))
     .sort((a,b)=>a.people-b.people||a.i-b.i)
@@ -224,12 +279,15 @@ export function battleResult(s,dt,finish,record){
    if(credit)record(s,'突破补充 +'+credit+' 兵力票 · 剩余 '+b.tickets)
   }
   b.phase++;b.hold=0;
+  if(b.grants)b.bonus=b.grants[b.phase]??0;
+  if(s.rules.pace==='realism')b.phaseStartedAt=s.time;
   // Minutes earned by a fast breakthrough can cover part of a later crossing.
   // Recompute from elapsed game time, so no second is minted or spent twice.
   const bank=Math.max(0,b.phase*s.rules.sectorTime-s.time);
   // The first transfer is short. The longer crossings after it may use
   // at most one extra sector of time earned on earlier objectives.
-  const cap=s.rules.pace==='realism'?240:b.phase===1?180:s.rules.sectorTime;
+  const terms=siegeTerms(s.rules.pace);
+  const cap=b.phase===1?terms.carryFirst:terms.carryLater??s.rules.sectorTime;
   b.carried=15*Math.floor(Math.min(bank,cap)/15);
   b.deadline=Math.min(s.rules.limit,s.time+s.rules.sectorTime+b.carried);
   // A captured sector brings up a finite number of fresh reserve squads,
@@ -253,7 +311,7 @@ export function battleResult(s,dt,finish,record){
   // Only explicit sector orders roll forward. A manual rally, hold or
   // drawn movement remains bound to the player's chosen destination.
   for(const t of [0,1]){
-   const units=s.u.filter(u=>u.t===t&&s.tasks[u.i]?.sector!=null&&ids.includes(s.tasks[u.i].zone));
+   const units=s.u.filter(u=>u.t===t&&!u.out&&!u.manualOrder&&s.tasks[u.i]?.sector!=null&&ids.includes(s.tasks[u.i].zone));
    const assignment=distribution(s,t,units),rank=[0,0];
    const dist=u=>distance(u,s.zones[assignment.get(u)]);
    units.sort((a,b)=>dist(a)-dist(b)||a.i-b.i);
@@ -271,19 +329,19 @@ export function battleResult(s,dt,finish,record){
  }else if(b.overtimeAt!=null||s.time>=b.deadline-1e-6){
   // Only a live contest or capture of the final flag can trigger overtime.
   // The bar alone may be stale. Occupation comes from the normal sight test.
-  const z=s.zones[ids[0]];
-  const pushing=s.rules.pace==='quick'&&ids.length===1&&!(z.closed>s.time)&&
+  const z=s.zones[ids[0]],terms=siegeTerms(s.rules.pace);
+  const pushing=s.rules.pace==='quick'&&terms.overtime>0&&ids.length===1&&!(z.closed>s.time)&&
    (z.contest||z.present&&(z.team===0||z.bar> -1+1e-6))&&
    s.u.some(u=>!u.t&&!u.dead&&!u.out&&!u.infil&&u.claimZone===z.i&&u.occupying>0);
   if(b.overtimeAt==null&&pushing){
-   b.overtimeAt=s.time;b.deadline=s.time+60;
+   b.overtimeAt=s.time;b.deadline=s.time+terms.overtime;
    s.rules.limit=Math.max(s.rules.limit,b.deadline);
-   record(s,'终点争夺加时 · 最多 60 秒，停止争夺 3 秒即结束');
+   record(s,'终点争夺加时 · 最多 '+terms.overtime+' 秒，停止争夺 '+terms.interruption+' 秒即结束');
    return
   }
   if(b.overtimeAt!=null){
    if(pushing)delete b.lostAt;else b.lostAt??=s.time;
-   if(s.time<b.deadline-1e-6&&!(s.time-b.lostAt>=3-1e-6))return;
+   if(s.time<b.deadline-1e-6&&!(s.time-b.lostAt>=terms.interruption-1e-6))return;
    return finish(s,1,'防守方守住终点 · 加时结束')
   }
   return finish(s,1,'防守方守住第 '+(b.phase+1)+' 区')
@@ -305,12 +363,20 @@ function reviewRelay(s,t,order){
 export function battleAI(s,t,order,P){
  const b=s.battle,now=s.time;
  if(!b||now<b.review[t])return;
- b.review[t]=now+(s.rules.difficulty==='easy'?10:5);
+ const easy=difficultyFor16(s,t)==='easy';
+ const period=s.opponent16===t?b.opponentReview16:null;
+ b.review[t]=now+(period??(easy?10:5));
  reviewRelay(s,t,order);
  reviewProjects(s,t,order);
  const us=s.u.filter(u=>u.t===t&&!u.out&&delegated(s,u));
- const idle=us.filter(u=>!s.tasks[u.i]&&!u.pending&&!u.retryOrder&&!u.path.length&&u.engage<0&&
-   u.mode!=='target'&&u.mode!=='breach'&&u.mode!=='return');
+ const idle=us.filter(u=>{
+  const a=s.tasks[u.i];
+  // Returning from a temporary duty or resuming a save can leave the old
+  // route active. Only delegated sector tasks can be reclaimed this way.
+  if(a)return a.autoSector&&a.sector!=null&&!objectiveOpen(s,a.zone)&&(u.dead||available(s,u));
+  return !u.pending&&!u.retryOrder&&!u.path.length&&u.engage<0&&
+   u.mode!=='target'&&u.mode!=='breach'&&u.mode!=='return'
+ });
  if(idle.length)order(s,t,{mode:'front',front:-1,ids:idle.map(u=>u.i)});
  const spare=us.filter(u=>{
   const a=s.tasks[u.i];
@@ -327,12 +393,13 @@ export function battleAI(s,t,order,P){
  }
  for(const site of s.sites||[])if(site.team===t&&!site.built&&site.automaticZone!=null&&site.state==='需接替'){
   const u=spare.filter(v=>!v.jobSite&&distance(v,site)<55)
-   .sort((a,b)=>distance(a,site)-distance(b,site)||a.i-b.i)[0];
+   .sort((a,b)=>distance(a,site)-distance(b,site)||a.i-b.i)
+   .find(v=>nearbyCrew(P,v,s.rules,site.x,site.z));
   if(u)order(s,t,{mode:'build',assigned:true,kind:'resume',zone:site.id,ids:[u.i]});break
  }
- if(s.rules.difficulty==='easy'||b.ops[t]||now<b.intel[t]||now<=(b.runnerAt?.[t]??35))return;
- for(const {z,seen,foot} of lanes){
-  if(seen||z.team===t||foot<3)continue;
+ if(easy||b.ops[t]||now<b.intel[t]||now<=(b.runnerAt?.[t]??35))return;
+ for(const {z,seen,ready} of lanes){
+  if(seen||z.team===t||ready<3)continue;
   const v=spare.filter(u=>!u.jobSite&&s.tasks[u.i]?.zone===z.i&&distance(u,z)<70&&!claiming(s,u,z))
     .sort((a,b)=>distance(a,z)-distance(b,z)+22*(hasRole(b,s.rules,1)-hasRole(a,s.rules,1))||a.i-b.i)[0];
   if(v&&order(s,t,{mode:'infil',zone:z.i,ids:[v.i]})){

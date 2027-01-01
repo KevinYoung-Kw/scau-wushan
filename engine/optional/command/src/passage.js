@@ -1,3 +1,4 @@
+import {reviseRoute} from './routeTransaction.js';
 // Resolve a queue without dropping the current task, waypoint or following orders.
 const point=u=>[u.x,u.z];
 const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -48,7 +49,7 @@ export function bypass(P,nav,s,u,blocker,attempt){
  leg[leg.length-1]=goal;
  if(d(leg[0],start)<.04)leg.shift();
  if(!leg.length)return false;
- path.splice(0,count,...leg);
+ if(!reviseRoute(u,s.time,count,leg,'passage'))return false;
  u.wait=0;u.reroutedAt=s.time;u.bypasses=(u.bypasses||0)+1;
  return true
 }
