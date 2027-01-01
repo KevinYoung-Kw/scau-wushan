@@ -207,8 +207,8 @@ export function openLobby(current,canBack,best,storyConfig){
   display('legendRed',battle?'红方大本营':'红方部署区');
   $('frontHQ').hidden=!campus||r.mode!=='control';
   // Conquest sends a one-time opening order. It does not enable autonomy.
-  find('#frontHQ b').textContent=battle?'自动协同':'分线开战';
-  find('#frontHQ small').textContent=battle?'开战后可接管':'立即展开三线';
+  find('#frontHQ b').textContent=battle?'协同开战':'分线开战';
+  find('#frontHQ small').textContent=battle?'自动调度，可接管':'立即展开三线';
   find('#startHQ small').textContent=battle?'读简报，先下令':'先下令，再开战';
   $('frontHQ').title=battle?'立即开战，系统调度各队。手动下令只接管收到指令的分队。':'全军分线展开，航空巡查，开战后由你指挥。';
   $('startHQ').title=battle?'查看攻防简报，选「手动部署」后先部署再开战。':'先在地图上选部队、下命令，准备好后再点开战。';
