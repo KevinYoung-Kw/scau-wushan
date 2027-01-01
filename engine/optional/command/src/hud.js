@@ -431,7 +431,9 @@ export function ui(g,f,P,B,bytes){
    if(!resize||!size||prevBig!==g.big||prevLab!==g.lab||
       size[2]!==innerWidth||size[3]!==innerHeight){
     size=[canvas.clientWidth,canvas.clientHeight,innerWidth,innerHeight];
-    if(size[0]&&size[1])sizes.set(canvas,size);else sizes.delete(canvas)
+    // A closed radar also has a stable size. ResizeObserver invalidates
+    // zero when it reappears. Mode and viewport changes stay synchronous.
+    sizes.set(canvas,size)
    }
    const [w,h]=size,r=Math.min(2,devicePixelRatio);
    if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
