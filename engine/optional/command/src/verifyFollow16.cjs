@@ -74,3 +74,52 @@ console.log('PASS maintained course through queue, explicit stop, automatic adja
  assert.equal(sealed.choose(subject,8,.2,.6,0),.6)
 }
 console.log('PASS corridor lens, unobstructed course, natural cadence, inactive and wide views')
+
+// Short-range handover around a rectangular building. Neither the room's
+// pathfinder nor a Three scene is required for this geometry regression.
+{
+ const {followLens16}=require('./followLens16.js')
+ const a=Object.freeze({x:6,z:-1,d:8.6,angle:Math.PI/2,tilt:.245,flight:-1,tracking:true,follow:4})
+ const b=Object.freeze({x:-4,z:8,i:4,j:2})
+ function box(x,z,X,Z,r=0){
+  let lo=0,hi=1,nx=0,nz=0
+  for(const [p,v,k]of [[x,X-x,0],[z,Z-z,1]]){
+   if(!v){if(p< -r||p>7+r)return;continue}
+   const t=((v>0?-r:7+r)-p)/v
+   if(t>lo){lo=t;nx=k?0:-Math.sign(v);nz=k?-Math.sign(v):0}
+   hi=Math.min(hi,((v>0?7+r:-r)-p)/v)
+  }
+  if(lo<=hi)return {solid:true,nx,ny:0,nz}
+ }
+ const P={height:()=>0,hit:(x,y,z,X,Y,Z,cuts)=>cuts?.blocked?{solid:true}:box(x,z,X,Z),
+  segment:(x,z,X,Z,r)=>!box(x,z,X,Z,r)}
+ const guide=followLens16(P)
+ assert(guide.across(a,b))
+ function start(){
+  const rig={...a},move=createCameraMove(rig),path=guide.corner(a,b)
+  assert.equal(typeof path,'function')
+  move.start(b.x,b.z,a.d,a.angle,a.tilt,b.i,1,path)
+  return {rig,move}
+ }
+ const {rig,move}=start()
+ let n=0
+ while(move.active){
+  const {x,z}=rig
+  assert(move.tick(1/60,b));assert(P.segment(x,z,rig.x,rig.z,.24))
+  assert(Math.hypot(rig.x-x,rig.z-z)<.8)
+  assert.deepEqual([rig.follow,rig.d,rig.angle,rig.tilt],[b.i,a.d,a.angle,a.tilt])
+  assert(++n<=61)
+ }
+ assert(n>=59);assert.deepEqual([rig.x,rig.z],[b.x,b.z])
+ assert.equal(guide.corner(a,{...b,z:30}),undefined)
+ assert.equal(guide.corner(a,{...b,x:6}),undefined)
+ assert.equal(followLens16({...P,segment:()=>false}).corner(a,b),undefined)
+ const blocked=start()
+ assert.equal(blocked.move.tick(.02,b,{blocked:true}),false)
+ assert(!blocked.move.active);assert.equal(blocked.rig.follow,b.i)
+ const manual=start()
+ assert(manual.move.tick(.02,b));manual.move.cancel()
+ const stop={...manual.rig};assert.equal(manual.move.tick(.03,b),false)
+ assert.deepEqual(manual.rig,stop)
+}
+console.log('PASS corner handover, obstruction fallback and manual interruption')

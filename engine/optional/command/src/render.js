@@ -148,7 +148,8 @@ export function createField(view,P,{session,horizon}={}){
   const changeWatch=oldWatch?.i!==watched?.i||oldWatch?.j!==watched?.j;
   const automatic=watched&&rig.tracking&&!game.observer15&&!lab&&!plane;
   if(!automatic||reset)guide.reset();
-  const flying=move.tick(dt,watched||selected);
+  const corner=move.corner,flying=move.tick(dt,watched||selected,s.damage);
+  if(corner&&!flying){floorY=null;resetLens=true}
   if(!flying&&selected&&!plane&&rig.follow>=0){
    const subject=watched||selected;
    rig.x=subject.x;rig.z=subject.z;
@@ -184,6 +185,8 @@ export function createField(view,P,{session,horizon}={}){
   const level=ground.height(x,z),fresh=reset||floorY==null||!flying&&!detached&&(followed!==rig.follow||changeWatch);
   if(fresh||fall||plane||Math.abs(level-floorY)>20)floorY=level;
   else floorY+=(level-floorY)*(1-Math.exp(-dt*18));
+  // Limit upward tracking lag for a prone subject on the inside of a bend.
+  if(corner&&flying)floorY=Math.max(floorY,level-.14);
   if(fresh)boom=1;
   followed=rig.follow;
   const height=detached&&d<30?watchHeight:selected?.k!==2?1.45:watched?.pose===4?.43:watched?.pose===3?.86:watched?.pose===2?.95:1.1;
@@ -269,16 +272,21 @@ export function createField(view,P,{session,horizon}={}){
   let e=ray.ray.origin,p=ray.ray.at(Math.max(600,cam.far*1.8),new V());return P.hit(e.x,e.y,e.z,p.x,p.y,p.z,damage)
  }
  function glide(x,z,d,angle=0,pitch=.45,follow=-1,seconds=0,person=null){
+   let path;
    if(person&&person.i===follow&&d<=23){
     const p={i:follow,j:person.j,x,z};
     guide.reset();
     angle=guide.choose(p,d,pitch,angle,0,person.damage);
-    if(seconds&&rig.follow===follow&&guide.across(rig,p,person.damage))
-     return go(x,z,d,angle,pitch,follow)
+    if(seconds&&rig.follow===follow&&guide.across(rig,p,person.damage)){
+     if(person.quick&&rig.tracking&&!move.active&&rig.angle===angle&&rig.tilt===pitch&&rig.d===d)
+      path=guide.corner(rig,p,person.damage);
+     if(!path)return go(x,z,d,angle,pitch,follow);
+     seconds=Math.min(1.35,seconds*1.35)
+    }
    }
    if(rig.flight>=0)return go(x,z,d,angle,pitch,follow);
    stopZoom();
-   move.start(x,z,d,angle,pitch,follow,seconds);
+   move.start(x,z,d,angle,pitch,follow,seconds,path);
    arrival.prepare([x,P.height(x,z),z])
  }
  function go(x,z,d,angle=0,pitch=.45,follow=-1){
