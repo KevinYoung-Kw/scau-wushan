@@ -4,7 +4,7 @@
 // as in huashanPaving and huashanParcelWalk, never import their coordinates.
 import * as T from 'three'
 import {equipment} from './sim.js'
-import {surfaceSwitch} from './surfaceSwitch16.js'
+import {surfaceSwitch,fixtureLoop16} from './surfaceSwitch16.js'
 import {fieldBanks} from './fieldBanks.js'
 import {surfaceDetail} from './roadsPBR.js'
 import {wsBurst,burstLight,clearBursts} from './fieldRadiance.js'
@@ -15,8 +15,7 @@ uniform int wsUsed,wsNearby;
 uniform vec4 wsHull[6],wsHeading[6];
 float wsContact(vec3 p,vec3 n){
   float shade=0.;
-  for(int i=0;i<6;i++){
-    if(i>=wsNearby)break;
+  for(int i=0;i<min(wsNearby,6);i++){
     vec4 hull=wsHull[i],axis=wsHeading[i];
     vec3 rel=p-hull.xyz;
     if(dot(rel.xz,rel.xz)>26.)continue;
@@ -64,8 +63,7 @@ vec3 wsRoad(vec2 p){
 }
 float wsTreads(vec3 p,float aa){
   float mark=0.;
-  for(int i=0;i<8;i++){
-    if(i>=wsUsed)break;
+  for(int i=0;i<min(wsUsed,8);i++){
     vec4 b=wsPrint[i],a=wsTrail[i];
     vec2 rel=p.xz-a.xy;
     float s=dot(rel,a.zw);
@@ -445,7 +443,7 @@ export function dressRoads(view,P){
   }
   const banks=fieldBanks(land,material,view.commandSurfaceWarm);
   const textureTick=surfaceDetail(material,mark);
-  material.fragmentShader=surfaceSwitch(material.fragmentShader);
+  material.fragmentShader=fixtureLoop16(surfaceSwitch(material.fragmentShader));
   material.needsUpdate=true;
   const align=wayFrames(land.contacts?.roads?.meta?.roads||[],vars.wsWay.value,vars.wsRange.value);
   const marks=treadHistory(P,vars.wsTrail.value,vars.wsPrint.value,vars.wsUsed);

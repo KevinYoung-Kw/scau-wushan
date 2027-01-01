@@ -38,3 +38,14 @@ export function surfaceSwitch(source){
  if(level!==1||count!==keys.length)return source;
  return source.slice(0,start)+lines.join('\n')+source.slice(last)
 }
+
+// Preserve all contributors and their order. Putting the live count in
+// the loop condition helps drivers avoid unrolling 24 full shadow tests.
+// Unknown host revisions and differently sized arrays keep native GLSL.
+const fixtureHeader='  for(int i=0;i<24;i++){\n    if(i>=fixtureCount)break;\n    vec4 anchor=fixtureBase[i];';
+const liveHeader='  for(int i=0;i<min(fixtureCount,24);i++){\n    vec4 anchor=fixtureBase[i];';
+export function fixtureLoop16(source){
+ if(!source.includes('uniform int fixtureCount;')||!source.includes('uniform vec4 fixtureBase[24];')||
+    !source.includes('uniform vec2 fixtureRadii[24];')||!source.includes(fixtureHeader))return source;
+ return source.replace(fixtureHeader,liveHeader)
+}

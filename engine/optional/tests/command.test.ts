@@ -230,6 +230,20 @@ test('command / first matching campus finish and all material bodies are preserv
     assert.equal(surfaceSwitch(changed),changed)
   }
 })
+test('command / keep all original fixture contributions in the bounded shader loop',()=>{
+  const {fixtureLoop16}=load('../command/src/surfaceSwitch16.js')
+  const {fragment}=load('../../src/view/campusMaterials.ts') as {fragment:string}
+  const routed=fixtureLoop16(fragment) as string
+  const limit='for(int i=0;i<min(fixtureCount,24);i++){\n'
+  assert.ok(routed.includes(limit))
+  assert.equal(routed.replace(limit,'for(int i=0;i<24;i++){\n    if(i>=fixtureCount)break;\n'),fragment)
+  assert.equal(fixtureLoop16(routed),routed)
+  for(const word of ['uniform int fixtureCount;', 'fixtureBase[24]', 'fixtureRadii[24]', 'i>=fixtureCount']){
+    const changed=fragment.replace(word,'future')
+    assert.notEqual(changed,fragment)
+    assert.equal(fixtureLoop16(changed),changed)
+  }
+})
 test('command / bounded campus streaming without changing model geometry',()=>{
   return load('../command/src/verifyCampusStream16.cjs')()
 })
