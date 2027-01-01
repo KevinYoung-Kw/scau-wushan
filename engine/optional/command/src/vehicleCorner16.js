@@ -25,6 +25,53 @@ function rock(P,m,clear,damage,r){
  return stop<36
 }
 
+// A trapped rear corner may leave too little room for the ordinary
+// reverse. Turn while backing, then unwind as the front clears the wall.
+// Stroke finds the room available. Sweep proves the exact gears, pivots
+// and path back to an original waypoint before a single live change.
+function releaseCorner(P,a,end,wall,clear,damage){
+ const {u,m,history:h,now}=a,start=[u.x,u.z];
+ if(wall.trialAfter>now)return false;
+ // A departing leader may still cover a distant waypoint. Prove the
+ // escape to the original lane, then resume ordinary following there.
+ let at=0,left=2*m.length,goal=start;
+ for(const next of u.path){
+  const span=dist(goal,next);
+  if(span>left){
+   const t=left/span;
+   goal=[goal[0]+t*(next[0]-goal[0]),goal[1]+t*(next[1]-goal[1])];
+   if(!P.segment(...goal,...next,m.r))return false;
+   break
+  }
+  goal=next;left-=span;
+  if(next===end||left<.02)break;
+  if(++at===8)return false
+ }
+ if(!at||at>u.path.indexOf(end)||dist(start,goal)<m.length)return false;
+ const toward=Math.sign(Math.sin(Math.atan2(goal[0]-u.x,goal[1]-u.z)-u.yaw))||1;
+ // An updated leg can change the preferred steering side. Check both
+ // senses against this pose under the same hull and navigation budget.
+ wall.trialAfter=now+8;
+ for(const side of [toward,-toward]){
+  const q={start,yaw:u.yaw,path:[]};
+  if(!stroke(P,m,clear,damage,q,side*.62,-m.r*.4)||
+     !stroke(P,m,clear,damage,q,-side,m.length))continue;
+  if(dist(start,q.path[1])<m.length*.75)continue;
+  let p=start,yaw=u.yaw;
+  for(const next of [...q.path,goal]){
+   yaw=sweep(P,m,clear,damage,p,next,yaw,.035,.18);
+   if(yaw===undefined)break;
+   p=next
+  }
+  if(yaw===undefined)continue;
+  if(goal!==u.path[at])q.path.push(goal);
+  if(!reviseRoute(u,now,at,q.path,'shunt'))return false;
+  h.corner=goal;h.clearBy=now+15;h.cornerNext=now+30;
+  u.waitLine=Math.max(u.waitLine||0,h.clearBy);u.v=0;return true
+ }
+ return false
+}
+
 // A gap between walls may fit the centre grid but not the pivoting
 // chassis. If ordinary steering has stalled on a long march, reverse to
 // a checked pivot and exclude this turn from one bounded local search.
@@ -67,6 +114,10 @@ export function avoidCorner(P,nav,a,all,end,hull,damage,overlap){
   yaw=sweep(P,m,clear,damage,origin,pivot,u.yaw);
   if(yaw===undefined){
    if(occupied())return fail();
+   const wall=retry?.wall;
+   if(wall?.observed===now&&wall.epoch===a.epoch&&retry.failures>0&&
+      !a.passage&&!a.crossing&&u.contact<0&&u.lock<0&&!u.lostLinkAt&&rec.end===end&&u.path.at(-1)===end&&
+      releaseCorner(P,a,end,wall,clear,damage))return true;
    if(tight){
     h.tight={start:origin,angle:u.yaw,yaw:u.yaw,at:now,epoch:a.epoch,goal,first:u.path[0],
      end,order:a.march,task:rec.task,changes:rec.changes,path:[],bearing:Math.atan2(goal[0]-u.x,goal[1]-u.z)};

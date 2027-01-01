@@ -26,7 +26,9 @@ function sharedDoor(P,a,b){
     const side=(d,k)=>P.segment(x+d*p.fx,z+d*p.fz,x+d*p.fx+k*p.fz,z+d*p.fz-k*p.fx,.4);
     if(side(0,1.35)||side(0,-1.35))continue;
     if(!(side(-3,2)||side(-3,-2))||!(side(3,2)||side(3,-2)))continue;
-    return {x,z,first:p.d+j,second:q.d+to}
+    const first=p.d+j,second=q.d+to;
+    if(Math.abs(first-second)<=12&&Math.min(first,second)>=6&&Math.max(first,second)<=30)
+     return {x,z,first,second}
    }
   }
  }
@@ -83,7 +85,11 @@ export function separate(P,nav,s,u,a,records){
   const b=records.get(v);
   if(!eligible(s,v,b))continue;
   const door=sharedDoor(P,a,b);
-  if(!door||Math.min(door.first,door.second)<6)continue;
+  if(!door)continue;
+  // A file settling beside the opening will still occupy its approach.
+  // Only plan two through routes if both have room to clear the mouth.
+  if(d2(a.end[0]-door.x,a.end[1]-door.z)<(4+u.people)**2||
+     d2(b.end[0]-door.x,b.end[1]-door.z)<(4+v.people)**2)continue;
   const x=anchor(u,a,door.first),y=anchor(v,b,door.second);
   // A failure disqualifies that search, not the opposing approach. Try
   // at most one side this refresh. Give the older miss priority on retry

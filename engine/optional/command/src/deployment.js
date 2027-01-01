@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {beginMeeting} from './vehicleMeeting.js';
-import {reviseRoute,routeRecord} from './routeTransaction.js';
+import {reviseRoute,routeRecord,blockedTurn} from './routeTransaction.js';
 import {relieveQueue,turnsIntoColumn} from './vehicleQueue.js';
 import {divert,trafficState,restoreTraffic} from './footTraffic.js';
 import {sightState,restoreSight} from './visibility.js';
@@ -450,6 +450,8 @@ export function deployment(P,equipment){
   }
   if(fixed&&traffic&&!reverse&&u.engage<0){
    const end=nav.active(u)?.end||u.path.at(-1);
+   if(traffic.march&&!traffic.passage&&!traffic.crossing&&!u.manualOrder&&!u.pending&&u.contact<0&&u.lock<0)
+    blockedTurn(u,traffic.epoch);
    if(avoidCorner(P,nav,traffic,all,end,hull,damage,overlap))return true;
    const escape=recoverTurn(P,nav,u,all,m,hull,damage,end,traffic);
    if(escape!==false){u.v=0;u.wait=escape?0:(u.wait||0)+dt;return true}

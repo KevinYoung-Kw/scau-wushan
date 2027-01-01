@@ -56,7 +56,11 @@ export function airIntel(s,t){
  // Visible shots require both endpoints to be observable for the other side.
  // Never deliver launch history from a shooter previously behind fog.
  const bursts=(s.airFx||[]).filter(f=>f.t===t||f.shared&&(f.aa?s.sight[t][f.unit]:s.air[f.plane].seen))
-  .map(({shared,unit,plane,...f})=>f);
+  .map(({shared,unit,plane,...f})=>{
+   if(f.high)f.high=f.high.slice();
+   if(f.low)f.low=f.low.slice();
+   return f
+  });
  return {sky,bursts}
 }
 function emit(s,u,a,aa,point=u){

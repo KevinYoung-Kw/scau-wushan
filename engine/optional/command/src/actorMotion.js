@@ -3,7 +3,7 @@ import {Intent} from './actorIntent16.js';
 import {adjustBend} from './actorRoute.js';
 import {opening} from './lowSpace.js';
 import {mix} from './sectorSpace.js';
-import {exert} from './spacing.js';
+import {blocksApproach,exert} from './spacing.js';
 import {cell,neighbours} from './shelter.js';
 
 const sq=(x,z)=>x*x+z*z;
@@ -525,7 +525,8 @@ export function advance(P,u,m,now,dt,bins,near,works,march,cs,sn,d2){
   // Settle a short shoulder step where the guard actually reached.
   // Do not chase the same spot through the following file.
   else if(!post.arrived&&d2<17**2&&
-          (m.speed<.36&&(d<.42||m.stuck>1.55&&clearance>1.65)||
+          (m.speed<.36&&(d<.42||m.stuck>1.55&&clearance>1.65&&
+             (post.givingWay||!blocksApproach(P,u,m,m.x,m.z)))||
            post.settleAt!=null&&now>=post.settleAt&&clearance>=.80)){
    takePost(m,post,now)
   }

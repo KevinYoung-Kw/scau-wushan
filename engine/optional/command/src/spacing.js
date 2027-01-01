@@ -141,6 +141,21 @@ export function workWatch(u,m,b,onTask){
   (m.post?.workSite===b.id||m.stuck>2.35&&(m.tx-m.x)**2+(m.tz-m.z)**2>1)
 }
 
+// At an automatic halt beyond a narrow lane, leave the last approach
+// free for the tail. Both sides are tested with the normal walking
+// radius. A marker still inside the lane keeps its guard positions.
+export function blocksApproach(P,u,m,x,z){
+ if(u.mode!=='hold'||u.path.length||u.manualOrder||u.pending||u.safe||u.infil||u.jobSite||
+    u.occupying||u.claimZone>=0||u.engage>=0||m.threat||!u.trail?.length)return false;
+ const p=u.trail[Math.max(0,u.trail.length-7)],dx=p.x-u.x,dz=p.z-u.z;
+ const d2=dx*dx+dz*dz,bx=x-u.x,bz=z-u.z;
+ const along=dx*bx+dz*bz,side=dx*bz-dz*bx;
+ if(d2<1||along<=0||along*along<=2**2*d2||side*side>=4**2*d2)return false;
+ const k=2.2/Math.sqrt(d2),a=dz*k,b=-dx*k;
+ return !P.segment(x,z,x+a,z+b,.32)&&!P.segment(x,z,x-a,z-b,.32)&&
+  (P.segment(u.x,u.z,u.x+a,u.z+b,.32)||P.segment(u.x,u.z,u.x-a,u.z-b,.32))
+}
+
 export function restPlace(P,u,m,now,ctx,best,site){
  const X=Math.cos(u.heading),Z=Math.sin(u.heading);
  const ax=u.x+X*m.lateral+Z*m.behind,az=u.z-Z*m.lateral+X*m.behind;
@@ -168,6 +183,7 @@ export function restPlace(P,u,m,now,ctx,best,site){
   const edge=!!P.clear&&!P.clear(x,z,1.95);
   const across=Math.abs((x-u.x)*fz-(z-u.z)*fx);
   const back=(x-u.x)*fx+(z-u.z)*fz;
+  if(!site&&!best&&back>2&&across<4&&blocksApproach(P,u,m,x,z))return;
   const obstruct=back>2&&across<5?(5-across)*Math.min(3,back*.4):0;
   const score=Math.min(18,gap)+(edge?(best?3.3:1.5):0)-travel*.039-slot*.017-obstruct;
   if(score>high){

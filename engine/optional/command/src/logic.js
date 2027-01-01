@@ -82,8 +82,12 @@ export function perspective(s,team){
  // Friendly projectiles retain the original impact point for their effects.
  const fx=s.fx.filter(h=>h.from<0||mine(h.from)||(u[h.from]&&!u[h.from].hidden&&
    (h.audience==null||h.audience&seat(team))&&(h.to===-1||!u[h.to]?.hidden)))
-   .map(({audience,...h})=>h);
- const events=s.events.filter(m=>m.t===team||m.t===-1);
+   .map(({audience,...h})=>{
+    if(h.a)h.a=h.a.slice();
+    if(h.b)h.b=h.b.slice();
+    return h
+   });
+ const events=s.events.filter(m=>m.t===team||m.t===-1).map(m=>({...m}));
  const damage=s.damage.filter(d=>d.seen&seat(team)).map(({seen,...d})=>d);
  const wrecks=(s.wrecks||[]).filter(d=>d.t===team||d.seen&seat(team))
    .map(({id,t,x,y,z,k,yaw,at})=>({id,t,x,y,z,k,yaw,at}));
@@ -101,18 +105,31 @@ export function perspective(s,team){
   if(guard)row.guard=true;
   return row
  });
+ // Worker messages and local play must observe the same point in time.
+ // Project large lists once. Only small nested records (e.g. construction
+ // progress, planned orders or an alert) require a structured copy.
  const plans=s.u.map((a,i)=>mine(i)?s.plans?.[i]??null:null);
- const commandLog=s.commandLog?.[team]||[];
+ const zones=s.battle?s.zones.map(({present,...zone})=>zone):s.zones;
+ const meta=structuredClone({rules:s.rules,zones,wg:wargameView(s,team),
+  ...(plans.some(Boolean)?{plans}:{})});
+ const commandLog=(s.commandLog?.[team]||[]).map(c=>({...c,ids:c.ids.slice()}));
  const smokes=(s.smokes||[]).filter(m=>m.until>s.time).map(({id,t,x,y,z,r,at,until})=>({id,t,x,y,z,r,at,until}));
- const history=s.win!==-1?(s.history||[]):[];
- const mvp=s.win!==-1?(s.mvp||[]):[];
+ const history=s.win!==-1?(s.history||[]).map(p=>({...p})):[];
+ const mvp=s.win!==-1?(s.mvp||[]).map(p=>({...p})):[];
  // Give a client a cache key derived exclusively from its visible geometry.
  const obstacles=terrainView(s,team),sites=s.sites&&visibleSites(s,team);
  let terrainEpoch=0;
  for(const b of obstacles||[])terrainEpoch=(Math.imul(terrainEpoch,33)+b.id-(b.damaged?256:0))|0;
  for(const b of sites||[])if(b.built)terrainEpoch=(Math.imul(terrainEpoch,33)+b.id)|0;
- return {u,...(s.obstacles?{obstacles,terrainEpoch}:{}),...(s.felled?.length?{felled:s.felled.filter(p=>p.seen&(1<<team)).map(({x,z,angle,at})=>({x,z,angle,at}))}:{}),...(s.battle?{battle:siegeView(s,team)}:{}),...(s.sites?{sites,terrainEpoch}:{}),...(s.engineers?{engineers:commandView(s,team)}:{}),logistics:allowance(s,team),...airIntel(s,team),air:airView(s,team),raids:publicRaids(s,team),wg:wargameView(s,team),fx,damage,wrecks,smokes,history,mvp,doctrines:s.doctrines,events,stats,tasks,plans,commandLog,rules:s.rules,stock:s.stock,reason:s.reason,
-  activeZone:s.activeZone,timeline:s.timeline,score:s.score,kills:s.kills,win:s.win,time:s.time,zones:s.battle?s.zones.map(({present,...zone})=>zone):s.zones};
+ return {u,...(s.obstacles?{obstacles,terrainEpoch}:{}),
+  ...(s.felled?.length?{felled:s.felled.filter(p=>p.seen&(1<<team)).map(({x,z,angle,at})=>({x,z,angle,at}))}:{}),
+  ...(s.battle?{battle:siegeView(s,team)}:{}),...(s.sites?{sites,terrainEpoch}:{}),
+  ...(s.engineers?{engineers:commandView(s,team)}:{}),logistics:allowance(s,team),
+  ...airIntel(s,team),air:airView(s,team),raids:publicRaids(s,team),wg:meta.wg,
+  fx,damage,wrecks,smokes,history,mvp,doctrines:s.doctrines?.slice(),events,stats,tasks,
+  plans:meta.plans??plans,commandLog,rules:meta.rules,stock:s.stock?.slice(),reason:s.reason,
+  activeZone:s.activeZone,timeline:s.timeline?.map(p=>({...p})),score:s.score?.slice(),
+  kills:s.kills?.slice(),win:s.win,time:s.time,zones:meta.zones};
 }
 
 export function tactical(P,eq,log,call){

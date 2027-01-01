@@ -338,25 +338,42 @@ function ahead(u,map,end){
  }
  return site
 }
-// Reject a proposed detour when a nearby friendly file is about to
-// traverse the very same edge in reverse. Keep the current route and
-// the normal retry interval. Neither file has to stop for this check.
-function reverseEntry(s,u,path){
+function closedShoulders(P,a,b){
+ const [p,q]=a,n=length(a,b),x=(q-b[1])*1.35/n,z=(b[0]-p)*1.35/n;
+ return !P.segment(p,q,p+x,q+z,.4)&&!P.segment(p,q,p-x,q-z,.4)
+}
+function sameMouth(P,from,a,d){
+ const x=length(from,a),y=length(a,d);
+ return x>=1&&y>=1&&
+  (from[0]-a[0])*(d[0]-a[0])+(from[1]-a[1])*(d[1]-a[1])>.8*x*y&&
+  closedShoulders(P,a,d)
+}
+// Keep a legal approach when a detour would send this file straight
+// into a friendly file on the very same edge. At a narrow opening look
+// one bend farther ahead, but only for arrivals close together.
+function reverseEntry(P,nav,s,u,path){
  for(const v of s.u){
   if(v===u||v.t!==u.t||v.dead||v.out||v.hidden||!v.men||v.infil||v.jobSite||
      !v.path?.length||d2(v.x-u.x,v.z-u.z)>40**2)continue;
-  let left=18,last=[u.x,u.z];
+  let left=30,last=[u.x,u.z];
   for(let i=0;i+1<path.length;i++){
-   const a=path[i],b=path[i+1];
+   const from=last,a=path[i],b=path[i+1];
    left-=length(last,a);if(left<0)break;
    last=a;
    if(length(a,b)<1)continue;
-   let other=18,prev=[v.x,v.z];
+   let other=30,prev=[v.x,v.z];
    for(let j=0;j+1<v.path.length;j++){
     const c=v.path[j],d=v.path[j+1];
     other-=length(prev,c);if(other<0)break;
-    if(d2(a[0]-d[0],a[1]-d[1])<.01**2&&d2(b[0]-c[0],b[1]-c[1])<.01**2)return true;
-    prev=c
+    prev=c;
+    const reverse=d2(a[0]-d[0],a[1]-d[1])<.01**2&&d2(b[0]-c[0],b[1]-c[1])<.01**2;
+    const close=Math.abs(left-other)<=12;
+    // A later retry can simplify the first bend into a straight line to
+    // the same opening. Compare its approach with the other file's exit.
+    if(!reverse&&!(close&&d2(a[0]-c[0],a[1]-c[1])<.01**2&&sameMouth(P,from,a,d)))continue;
+    const end=v.path.indexOf(nav.active(v)?.end);
+    if(end>=0&&j>=end)break;
+    if(!reverse||left>=12&&other>=12||close&&(closedShoulders(P,a,b)||closedShoulders(P,b,a)))return true;
    }
   }
  }
@@ -415,7 +432,12 @@ export function divert(P,nav,s,u,lane){
    if(d2(last[0]+(p[0]-last[0])*f-site.x,last[1]+(p[1]-last[1])*f-site.z)<r*r)return false;
    last=p
   }
-  return !reverseEntry(s,u,path)
+  if(!reverseEntry(P,nav,s,u,path))return true;
+  // Committing to the clear approach deserves the same interval as
+  // taking a detour. Otherwise the next shorter search can turn a
+  // passing file back through the occupied opening from the far side.
+  u.nextArc=s.time+28;
+  return false
  };
  const resume=u.gridArc?.end===end&&u.gridArc.until>=s.time;
  let route=resume?null:P.footRoute?.(...start,...goal,.4,{heat});

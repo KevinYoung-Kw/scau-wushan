@@ -8,6 +8,9 @@ before(()=>load('../command/src/testSimulation.cjs').prepare())
 test('command / map anchors, frame stalls and proportional zoom',()=>{
   load('../command/src/verifyZoom.cjs')
 })
+test('command / headless authority has no dependency cycles or imports from the host',()=>{
+  load('../command/src/verifyBoundary16.cjs')
+})
 test('command / crowded route retries, manual priority and emergency exits',()=>{
   load('../command/src/verifyFootRetry13.cjs')
 })
@@ -19,6 +22,9 @@ test('command / command hierarchy and own-team visibility',()=>{
 })
 test('command / worker stalls, stale replies and actual timeouts',()=>{
   load('../command/src/verifyWorker13.cjs')
+})
+test('command / live seats survive checkpoint transfer, frame batching and a different host clock',()=>{
+  load('../command/src/verifyHandoff16.cjs')(load('../command/src/testSimulation.cjs'))
 })
 test('command / shared tickets, sector time bank and contested final objective',()=>{
   load('../command/src/verifyQuickBalance13.cjs')
@@ -169,6 +175,9 @@ test('command / ordered ray groups preserve seams, horizon crossings and room-sp
 test('command / a vehicle stuck turning may rejoin its unchanged transfer after a swept approach',()=>{
   load('../command/src/verifyVehicleGate16.cjs')
 })
+test('command / blocked turns and two-way physical corner recovery',()=>{
+  load('../command/src/verifyPivot16.cjs')
+})
 test('command / queued vehicles test open routes beside a stationary column',()=>{
   load('../command/src/verifyColumn16.cjs')
 })
@@ -183,10 +192,16 @@ test('command / shared corridors, independent actors and retained waypoints',()=
 })
 test('command / oncoming groups try a legal bypass without skipping an order',()=>{
   load('../command/src/verifyFootGate16.cjs')
+})
+test('command / do not redirect a passing file into an oncoming narrow approach',()=>{
+  load('../command/src/verifyApproach16.cjs')
   load('../command/src/verifyActors16.cjs')
 })
 test('command / returning actors brake for the next shoulder, not through a wall',()=>{
   load('../command/src/verifyReturnBrake16.cjs')
+})
+test('command / leave the approach to an automatic halt clear',()=>{
+  load('../command/src/verifyGuardLane16.cjs')
 })
 test('command / private sentry bypass, interruptions and saved steps',()=>{
   load('../command/src/verifySentry16.cjs')

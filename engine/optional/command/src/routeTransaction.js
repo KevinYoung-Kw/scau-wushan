@@ -73,6 +73,26 @@ export function retryRoute(u,now,delay){
  q.retry=now+(delay??Math.min(12,.25*2**Math.min(6,q.failures-1)));
  return q.retry
 }
+// A centre route and a failed physical turn are different observations.
+// Keep a small set of rejected first steps with the recovery episode,
+// across route retries at this spot. Only an actual static obstruction
+// observed this tick can veto a repeat. Motion or a map change releases it.
+function sameTurn(u,p,b){
+ return sq(u.x-b.x,u.z-b.z)<.01**2&&Math.abs(u.yaw-b.yaw)<.01&&near(p,b.point)
+}
+export function blockedTurn(u,epoch){
+ const r=motion.get(u),q=r?.recovery,p=u.path[0];
+ if(!q||!p||!r.task||r.zone!==r.task.zone||u.k===2||!Number.isFinite(epoch))return;
+ if(q.wall?.epoch!==epoch)q.wall={epoch,steps:[]};
+ const w=q.wall;
+ w.observed=r.now;
+ if(!w.steps.some(b=>sameTurn(u,p,b))){
+  if(w.steps.length===6)w.steps.shift();
+  w.steps.push({x:u.x,z:u.z,yaw:u.yaw,point:[p[0],p[1]]})
+ }
+ return w
+}
+
 // Replace only a prefix of this leg. Retain the array identity (steering
 // state) and the endpoint identity (march orders), including equal-coordinate
 // successive stops. Invalid or unchanged proposals have no side effects.
@@ -97,6 +117,7 @@ export function reviseRoute(u,now,skip,points,reason){
  if(prev&&(prev.next>now||now>=prev.until)&&sq(u.x-prev.x,u.z-prev.z)<=4)return false;
  const first=points[0]??path[skip];
  if(!first||!skip&&near(first,path[0]))return false;
+ if(prev?.wall?.observed===now&&prev.wall.steps.some(b=>sameTurn(u,first,b)))return false;
  const rec=r||fresh(u,now),q=episode(rec);
  path.splice(0,skip,...points);
  if(!r)motion.set(u,rec);

@@ -30,6 +30,7 @@ function trial(t,sign,mode){
  if(mode==='aim')u.men[0].aiming=true;
  if(mode==='avoid')v.men[0].avoid={until:9};
  if(mode==='same')v.path=[[85*sign,0]];
+ if(mode==='near-stop')v.path=[[-9*sign,0],far];
  if(mode==='far')v.x=71*sign;
  const role=mode==='opposite';
  if(role){
@@ -73,6 +74,7 @@ function trial(t,sign,mode){
   assert.equal(key(u.path),initial,mode);
   assert.equal(routeRecord(u).change,undefined,mode);
   if(mode==='budget'){assert.equal(credits,1);assert.equal(routes,0)}
+  if(mode==='near-stop')assert.equal(credits,0);
   if(['failed','long','bad','same-door'].includes(mode)){
    assert.equal(routes,1,mode);s.time=2;flow.update(s);assert.equal(routes,1,mode)
   }
@@ -80,7 +82,7 @@ function trial(t,sign,mode){
 }
 const cases=['clear','opposite','reverse','wide','wall','same','far','manual','remote','hidden','enemy',
  'contact','planned','guard','fixed','pending','retreat','march','queue','cover','aim','avoid','budget',
- 'failed','long','bad','same-door'];
+ 'failed','long','bad','same-door','near-stop'];
 for(const t of [0,1])for(const sign of [-1,1])for(const mode of cases)trial(t,sign,mode);
 // Both files have bends beyond this doorway. The more promising branch
 // is blocked. The other end must get a turn even after a missed refresh.
