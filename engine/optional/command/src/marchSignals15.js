@@ -8,6 +8,9 @@ export function marchSignal(u,p,now){
  if(p.aiming||p.work||p.help||p.runner||p.avoid||p.cover||p.role||p.relocating)return 0;
  if((p.stepAside?.until>now&&target(p,p.stepAside))||
     (p.post?.givingWay&&!p.post.arrived&&target(p,p.post)))return MAKING_ROOM;
+ // The queue slot is still reserved while a walker steers past a hull.
+ // No parked/queued pose should override this step's actual action.
+ if(p.passing16)return 0;
  if(!p.rejoining&&p.waitPlace&&u.stagingAt!=null&&u.stagingAt===p.waitPlace.at&&
     u.flowing&&u.engage<0&&Math.abs(u.v)<.35&&target(p,p.waitPlace))return AT_QUEUE;
  // Show only a confirmed lookout. A stalled approach, a changed target

@@ -23,6 +23,24 @@ function step(s){
 }
 function code(u,now){return packIntent16(u,now)}
 
+for(const t of [0,1]){
+ const {marchSignal,AT_QUEUE}=require('./marchSignals15.js')
+ const u=scene(t).u[0],m=u.men[0]
+ Object.assign(u,{stagingAt:4,flowing:true})
+ Object.assign(m,{x:0,z:0,tx:1,tz:1,waitPlace:{x:1,z:1,at:4}})
+ assert.equal(code(u,1),'q')
+ m.passing16=true
+ assert.equal(code(u,1),'v')
+ assert.equal(marchSignal(u,m,1),0)
+ assert.equal(actorReason16({...u,intent16:code(u,1)},0,1-t),'')
+ m.avoid={until:2}
+ assert.equal(code(u,1),'e')
+ m.avoid=null;m.passing16=false
+ m.x=m.z=1
+ assert.equal(code(u,2),'Q')
+ assert.equal(marchSignal(u,m,2),AT_QUEUE)
+}
+
 // The normal following distance is wider than the free passage. Two
 // people in a neighbouring file are stationary on opposite shoulders.
 function passage(t,sign,restore){
