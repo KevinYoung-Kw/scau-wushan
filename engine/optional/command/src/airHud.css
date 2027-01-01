@@ -44,6 +44,9 @@
 #hud #resupply button:not(:disabled){border-color:#7ce9be88;color:#adffdf;background:#16403e}
 #hud #raidNotice:not(:disabled){pointer-events:auto;cursor:pointer}
 #hud #raidNotice:not(:disabled):hover{border-color:white}
+#hud #raidNotice.danger:not(:disabled):hover{background:#803528!important;color:#fff1ce!important;border-color:white!important}
+#hud #alerts11 button:hover{background:#874632!important;color:white!important}
+#hud #alertLocate:not(.relative16){text-wrap:balance}
 #hud #raidNotice:disabled{opacity:1}
 #hud:has(#raidNotice:not([hidden])) #toast{top:157px}
 @media(max-width:700px){
