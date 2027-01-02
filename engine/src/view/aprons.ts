@@ -117,7 +117,7 @@ export class ApronStream{
     this.pool=new BedLibrary(compact)
   }
   update(eye:T.Vector3){
-    const near=this.compact?48:76,radius=this.compact?95:145
+    const near=this.compact?48:76,radius=this.compact?95:145,shadowRange=this.compact?0:21
     for(const row of this.batches){
       const d=row.area.distanceToPoint(eye)
       if(!row.group){
@@ -128,12 +128,15 @@ export class ApronStream{
       const distance=row.record.spec.clumps?row.bed.distanceToPoint(eye):Infinity
       if(!row.plants&&distance<near){
         row.plants=plantings(row.record,this.base,this.compact,this.pool)
+        for(const mesh of row.plants)mesh.castShadow=false
       }
       if(row.plants){
         if(distance>near+14){
           for(const mesh of row.plants){mesh.removeFromParent();this.pool.release(mesh)}
           row.plants=undefined
         }else for(const mesh of row.plants){
+          // Match campus.ts shadow range (sun frustum is [-26, 26] m around eye).
+          mesh.castShadow=shadowRange>0&&distance<shadowRange+(mesh.castShadow?2:0)
           // Retain warmed buffers within the release margin, off the draw list.
           if(distance>=near){if(mesh.parent)mesh.removeFromParent()}
           else if(!mesh.parent)row.group.add(mesh)
