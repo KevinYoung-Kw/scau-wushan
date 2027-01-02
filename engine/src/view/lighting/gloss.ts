@@ -10,7 +10,7 @@ uniform sampler2D sceneColor;
 uniform vec3 vertical;
 vec2 projectPoint(vec3 p){return .5-.5*(principal+(p.xy/slope)/p.z);}
 vec4 roughReflection(vec2 centre,vec3 p,vec3 normal){
-  float coat=texture2D(sceneColor,centre).a-1.;
+  float coat=textureLod(sceneColor,centre,0.).a-1.;
   if(coat<.006||dot(normal,vertical)<.92||p.z< -26.)return vec4(0.);
   vec3 ray=reflect(normalize(p),vertical);
   float above=dot(ray,vertical);
@@ -43,7 +43,7 @@ vec4 roughReflection(vec2 centre,vec3 p,vec3 normal){
       strength*=1.-smoothstep(11.,26.,-p.z);
       strength*=smoothstep(.017,.143,b*above);
       if(strength>.001){
-        vec3 reflected=texture2D(sceneColor,uv).rgb;
+        vec3 reflected=textureLod(sceneColor,uv,0.).rgb;
         return vec4(min(reflected,vec3(3.1))*strength,strength);
       }
       break;

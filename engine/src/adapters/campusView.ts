@@ -232,7 +232,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
         const m=(node as T.Mesh).material as T.Material|undefined
         if(!m)return
         if(m.name==='gym-paving'){node.visible=false;node.castShadow=false}
-        if(['gym-seat','gym-led','gym-wood','gym-court','gym-digits','gym-terrazzo'].includes(m.name))node.castShadow=false
+        if(['gym-seat','gym-led','gym-wood','gym-court','gym-digits','gym-terrazzo','gym-sign'].includes(m.name))node.castShadow=false
       })
       exterior=facade(mesh,sky,grounds.noise,outdoor,grounds.root,compact,software,stream?.reflection,scene)
       seatFinish(mesh,compact,software)

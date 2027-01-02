@@ -23,7 +23,11 @@ vec3 screenRay(vec2 uv){
   return vec3((uv*2.-1.+principal)*slope,-1.);
 }
 float linearZ(vec2 uv){
+  #if __VERSION__ >= 300
+  float z=textureLod(sceneDepth,uv,0.).r;
+  #else
   float z=texture2D(sceneDepth,uv).r;
+  #endif
   return clipRange.x*clipRange.y/(clipRange.y-z*(clipRange.y-clipRange.x));
 }
 vec3 pointAt(vec2 uv){

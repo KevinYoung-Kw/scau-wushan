@@ -247,6 +247,35 @@ test('art / a long mobile planting bed loads at its edges and reuses buffers acr
   base.dispose()
 })
 
+test('art / apron plants cast shadows only within the sun frustum with hysteresis',()=>{
+  const entry=s.layers!.fit!.frontages.find(r=>r.spec.id==='qnsouth')!
+  const base=new T.ShaderMaterial(),root=new T.Group(),stream=new ApronStream([entry],root,base,false)
+  const plants=()=>root.children.flatMap(g=>g.children.filter(m=>m instanceof T.InstancedMesh))
+  // Compute the plant bed AABB so the probe walks cleanly across 21m/23m.
+  const box=new T.Box3()
+  const v=new DataView(entry.data.buffer,entry.data.byteOffset,entry.data.byteLength)
+  const origin=entry.spec.origin
+  for(let i=entry.spec.faces*22;i<entry.data.byteLength;i+=10)
+    box.expandByPoint(new T.Vector3(origin[0]+.002*v.getInt16(i,true),origin[1]+.002*v.getInt16(i+2,true),origin[2]+.002*v.getInt16(i+4,true)))
+  const midY=(box.min.y+box.max.y)/2,midZ=(box.min.z+box.max.z)/2
+  const at=(dx:number)=>stream.update(new T.Vector3(box.max.x+dx,midY,midZ))
+  at(30)
+  assert.ok(plants().length>0)
+  assert.ok(plants().every(m=>!m.castShadow))
+  at(22) // approaching inside hysteresis band stays off
+  assert.ok(plants().every(m=>!m.castShadow))
+  at(20) // entering < 21m enables shadow casting
+  assert.ok(plants().every(m=>m.castShadow))
+  at(22) // leaving inside hysteresis band stays on
+  assert.ok(plants().every(m=>m.castShadow))
+  at(24) // leaving >= 23m disables shadow casting
+  assert.ok(plants().every(m=>!m.castShadow))
+  const mobileRoot=new T.Group(),mobile=new ApronStream([entry],mobileRoot,base,true)
+  mobile.update(new T.Vector3(box.max.x+1,midY,midZ))
+  assert.ok(mobileRoot.children.flatMap(g=>g.children.filter(m=>m instanceof T.InstancedMesh)).every(m=>!m.castShadow))
+  base.dispose()
+})
+
 test('flight / reject old terrain, mixed captures and wrongly assigned endpoints even with matching WSP',async()=>{
   const {readFileSync}=await import('node:fs')
   const {staleFlight}=await import('../scripts/inspection/sitefit/flightSource')
