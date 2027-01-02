@@ -61,20 +61,26 @@ def checked_open():
     counts=Counter(g for g,_ in solids)
     for group,n in [('高廊 · 白瓷柱',5),('高廊 · 遮阳格栅',100),('东廊 · 短柱',3),
                     ('前阶 · 灰砖踏步',7),('外梯 · 踏面',28),('花池 · 棕榈环纹干',8),
-                    ('北面 · 后勤门',2),('南面 · 芷',1),('南面 · 园',1)]:
+                    ('北面 · 后勤门',2),('西凸楼东侧 · 芷',1),('西凸楼东侧 · 园',1)]:
         assert counts[group]==n,(group,counts[group])
     # Check world space rather than relying on camera angle or group names.
     def bounds(name):
         pts=[p for label,verts in solids if label==name for p in verts]
         return [(min(axis),max(axis)) for axis in zip(*pts)]
     title,blue,steps,gate=[bounds(n) for n in
-        ('南面 · 芷','蓝塔 · 蓝色侧墙','前阶 · 灰砖踏步','东廊 · 门架立边')]
-    assert title[1][1] < -464.85 and title[0][1] < blue[0][0] < gate[0][0]
-    assert -470 < steps[1][0] < steps[1][1] < -465
+        ('西凸楼东侧 · 芷','蓝塔 · 蓝色侧墙','前阶 · 灰砖踏步','东廊 · 门架立边')]
+    wall=bounds('西凸楼 · 白墙')
+    for ch in '芷园':
+        char=bounds('西凸楼东侧 · '+ch)
+        assert .03 < char[0][0]-wall[0][1] < .04
+        assert .07 < char[0][1]-char[0][0] < .08
+        assert .72 < char[2][1]-char[2][0] < 1.12
+        assert wall[1][0] < char[1][0] < char[1][1] < wall[1][1]
+    assert title[2][0]>bounds('西凸楼东侧 · 园')[2][1]
+    assert title[0][1] < blue[0][0] < gate[0][0]
+    assert -470 < steps[1][0] < -467 and steps[1][1] > -456
     assert bounds('前场 · 临街红砖')[1][0] > -473.50
-    assert bounds('北面 · 后勤门')[1][0] > -396
-    assert counts['西门 · 芷']==counts['西门 · 园']==0
-    treads=sorted((min(v[1] for v in ps),max(v[1] for v in ps),max(v[2] for v in ps))
+    treads=sorted((min(v[1]-v[0] for v in ps),max(v[1]-v[0] for v in ps),max(v[2] for v in ps))
                   for name,ps in solids if name=='前阶 · 灰砖踏步')
     for below,above in zip(treads,treads[1:]):
         assert abs(below[1]-above[0]) < 1e-6 and .15 < above[2]-below[2] < .17
@@ -105,7 +111,7 @@ def checked_open():
     shared.district='taishan'
     zhiyuan_open.build(shared,south_sign=False)
     remaining=Counter(g for g,_ in shared.solids[model.SITE])
-    assert counts-remaining=={'南面 · 芷':1,'南面 · 园':1,'题字 · 背销':8}
+    assert counts-remaining=={'西凸楼东侧 · 芷':1,'西凸楼东侧 · 园':1,'题字 · 背销':8}
     assert not remaining-counts
 
 

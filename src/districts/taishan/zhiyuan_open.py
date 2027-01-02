@@ -5,6 +5,7 @@ The south frontage and southeast loggia fit the old rectangular plot.
 This is a replacement shell, never layer it over the occupied R60 mesh.
 """
 from pathlib import Path
+from math import pi, sqrt
 import json
 
 if __name__ == '__main__':
@@ -20,7 +21,11 @@ GLASS = ('#7C929E', '#8399A5', '#899CA9', '#748C9C')
 LEVELS = ((.86, 3.29), (5.15, 7.68), (9.53, 11.96))
 NORTH, SOUTH, EAST = 34.91, -34.53, 50.50
 LANDING = -.234
-COLUMNS = (1.53, 7.36, 13.19, 19.02, 24.85)
+COLUMNS = (2.42, 9.41, 15.91, 21.58, 24.87)
+RETURN_X = 11.21
+SIGN_N = -.40
+STAIR_X, STAIR_N = 38.13, -3.47
+STAIR_WIDTH = 14.23
 
 
 def face_box(f, side, at, a, b, sill, head, start, end, finish, label):
@@ -76,22 +81,24 @@ def lettering(f):
     """Extruded bronze letters using the project's existing OFL outlines."""
     path = Path(__file__).with_name('zijing_east')/'glyphs.json'
     glyphs = json.loads(path.read_text(encoding='utf8'))['chars']
-    size = 1.83
+    size = 1.02
     for no, char in enumerate('芷园'):
         glyph = glyphs[char]
-        h = 7.62 + (.5-no)*1.43*size
+        h = 6.90 + (.5-no)*2.69
         def position(u, v, depth):
-            return (-.034-depth, 12.93-u, h+v)
-        vertices = [f.point(*position(x*size, y*size, d)) for d in (.14, .26)
+            # Bronze goes on the east return of the projecting west block.
+            # Its outward normal is +X. Reading right moves north, not east.
+            return (SIGN_N+u, AXIS-RETURN_X-depth, h+v)
+        vertices = [f.point(*position(x*size, y*size, d)) for d in (.032, .104)
                     for x, y in glyph['v']]
         n = len(glyph['v'])
         faces = [(c,b,a) for a,b,c in glyph['f']]
         faces += [(a+n,b+n,c+n) for a,b,c in glyph['f']]
         faces += [(a,b,b+n,a+n) for a,b in glyph['e']]
-        f.m.mesh('南面 · '+char, vertices, faces, '#8F692E')
-        for x in (-.34, .34):
-            for y in (-.34, .34):
-                f.rod('题字 · 背销', position(x,y,-.08), position(x,y,.152), .018, METAL, 8)
+        f.m.mesh('西凸楼东侧 · '+char, vertices, faces, '#735533')
+        for x in (-.201, .201):
+            for y in (-.201, .201):
+                f.rod('题字 · 背销', position(x,y,-.08), position(x,y,.062), .018, METAL, 8)
 
 
 
@@ -107,9 +114,20 @@ def shell(f):
         f.rect(name+' · 外墙',left,right,front,back,-3.84,roof,TILE)
         f.rect(name+' · 屋面',left-.058,right+.064,front-.049,back+.053,roof-.06,roof+.15,'#B9BFBF')
         f.rect(name+' · 屋面翻边',left-.065,right+.068,front-.063,front+.09,roof+.13,roof+.47,WHITE)
-    f.rect('南面 · 题字墙',4.58,11.21,SOUTH-.034,SOUTH+4.73,-2.71,14.04,WHITE)
-    f.rect('南面 · 题字墙压顶',4.49,11.27,SOUTH-.132,SOUTH+4.86,14.027,14.25,z.STONE)
-    glazing(f,'南',SOUTH+.15,.16,4.55,1)
+    # The road-facing wall is blank. The lettering sits on the perpendicular
+    # return between the corner and the recessed, glazed entrance.
+    f.rect('西凸楼 · 白墙',.015,RETURN_X,SOUTH-2.34,SOUTH+4.73,-3.48,13.04,WHITE)
+    f.rect('西凸楼 · 压顶',-.04,11.27,SOUTH-2.41,SOUTH+4.86,13.03,13.20,z.STONE)
+    f.rect('西凸楼 · 竖窗',8.91,10.01,SOUTH-2.41,SOUTH-2.323,-1.23,11.96,'#58636A')
+    for h in (2.76, 6.98, 10.68):
+        f.rect('西凸楼 · 竖窗分隔',8.90,10.03,SOUTH-2.47,SOUTH-2.32,h,h+.095,z.STEEL)
+    for i in range(3):
+        for j in range(4):
+            x=1.05+j*1.66
+            f.rect('西凸楼 · 小气窗',x,x+.42,SOUTH-2.414,SOUTH-2.33,
+                   3.4+3.44*i,3.80+3.44*i,'#73818B')
+    f.rect('西凸楼 · 门洞',1.19,4.58,SOUTH-2.46,SOUTH-2.315,-1.38,1.83,'#39454B')
+    f.rect('西凸楼 · 门洞挑板',1.11,4.69,SOUTH-2.97,SOUTH-2.32,1.81,1.94,WHITE)
     glazing(f,'西',.015,SOUTH+.19,-2.19,6)
     glazing(f,'西',.02,-2.11,NORTH-.04,7)
     glazing(f,'北',NORTH,.15,EAST-.09,10,service=(2,8))
@@ -180,7 +198,14 @@ def entrance(f):
 
 
 def gallery(f):
-    f.rect('外梯 · 下平台',-1.20,18.50,-23.43,-5.96,-2.83,LANDING,'#B7B5AF')
+    # The landing is cut obliquely at the corner, flush with the top tread.
+    cut = STAIR_X-STAIR_N-7*.46*sqrt(2)
+    outline = [(26.71,-1.20),(cut-1.20,-1.20),(46.14,46.14-cut),
+               (46.14,18.50),(26.71,18.50)]
+    verts = [z.West.point(x,SOUTH+n,h) for h in (-2.83,LANDING) for x,n in outline]
+    faces = [(4,3,2,1,0),(5,6,7,8,9)]
+    faces += [(i,(i+1)%5,(i+1)%5+5,i+5) for i in range(5)]
+    f.m.mesh('外梯 · 下平台',verts,faces,'#B7B5AF')
     f.rect('外梯 · 廊底',18.48,25.45,-24.08,-16.35,-3.85,LANDING-.008,'#B7B5AF')
     f.rect('外梯 · 梯底灰墙',1.18,9.79,-11.06,-10.62,LANDING-.13,.147,WHITE)
     f.rect('外梯 · 上平台',9.392,18.53,-16.241,-10.737,4.06,4.49,WHITE)
@@ -209,28 +234,40 @@ def gallery(f):
         f.rod('外梯 · 上平台栏杆',(9.39,-16.15,h),(14.76,-16.15,h),.026,z.SS)
     f.rect('外梯 · 雨棚',9.792,11.232,-16.687,-10.762,9.688,9.812,z.GLASS)
     for x in COLUMNS:
-        f.rod('高廊 · 白瓷柱',(x,-17.10,LANDING-.011),(x,-17.10,14.821),.363,WHITE,24)
-        f.rod('高廊 · 柱脚',(x,-17.10,LANDING-.02),(x,-17.10,-.088),.402,z.STONE,24)
-        f.box('高廊 · 横梁',x,-14.276,14.892,.378,6.59,.408,WHITE)
-    for y in (-11.079,-17.119):
-        f.rect('高廊 · 纵梁',1.21,25.46,y-.206,y+.206,14.874,15.102,WHITE)
+        f.rod('高廊 · 白瓷柱',(x,-18.30,LANDING-.011),(x,-18.30,14.069),.363,WHITE,24)
+        f.rod('高廊 · 柱脚',(x,-18.30,LANDING-.02),(x,-18.30,-.088),.402,z.STONE,24)
+        f.box('高廊 · 横梁',x,-14.71,14.14,.378,7.72,.408,WHITE)
+    for y in (-11.079,-18.31):
+        f.rect('高廊 · 纵梁',1.21,25.46,y-.206,y+.206,14.11,14.355,WHITE)
     for j in range(100):
         x=1.24+.241*j
-        f.rect('高廊 · 遮阳格栅',x,x+.116,-17.344,-11.086,15.001,15.182,WHITE)
-    f.rect('高廊 · 檐口包边',1.14,25.49,-17.532,-17.317,14.957,15.226,z.CHINA)
-    f.rect('高廊 · 蓝塔后墙',6.904,25.44,-11.014,-10.672,13.029,14.912,z.CHINA)
+        f.rect('高廊 · 遮阳格栅',x,x+.116,-18.50,-11.086,14.25,14.429,WHITE)
+    f.rect('高廊 · 檐口包边',1.14,25.49,-18.64,-18.436,14.20,14.476,z.CHINA)
+    f.rect('高廊 · 蓝塔后墙',6.904,25.44,-11.014,-10.672,13.029,14.236,z.CHINA)
 
     # Keep the right hand side visually open. The end portal is a frame,
     # with a genuine opening behind the column line.
-    for x in (5.7,14.6):
-        f.rect('东廊 · 门架立边',x,x+.61,-22.48,-21.76,LANDING-.01,10.48,WHITE)
-    f.rect('东廊 · 门架横边',5.68,15.23,-22.49,-21.74,9.28,10.51,WHITE)
-    f.rect('东廊 · 门架收边',5.61,15.3,-22.56,-21.68,10.46,10.56,z.STONE)
+    for x in (9.27,17.63):
+        f.rect('东廊 · 门架立边',x,x+.61,-22.03,-21.28,LANDING-.01,8.18,WHITE)
+    f.rect('东廊 · 门架横边',9.23,18.26,-22.07,-21.25,6.87,8.21,WHITE)
+    f.rect('东廊 · 门架收边',9.18,18.31,-22.10,-21.2,8.16,8.27,z.STONE)
     f.rect('东廊 · 后翼挑廊',17.58,25.39,-24.16,-16.12,4.09,4.495,WHITE)
     for x in (18.01,21.41,24.99):
         f.rod('东廊 · 短柱',(x,-23.33,LANDING-.08),(x,-23.33,4.26),.205,WHITE,16)
     # Second-storey windows, doors and a dark signboard with warm fixtures.
-    f.rect('东廊 · 门楣',13.37,18.47,-18.61,-18.27,7.91,8.74,'#424348')
+    # Recessed dining gallery behind the freestanding colonnade.
+    f.rect('东廊 · 门楣',12.04,17.42,-18.05,-17.7,5.36,6.41,'#38373B')
+    f.rect('东廊 · 暖光标带',12.14,17.32,-18.094,-18.036,5.47,5.56,'#F9C46F')
+    for h in (4.48,8.85,12.56):
+        f.rect('东廊 · 楼层挑檐',8.48,18.94,-12.784,-10.69,h-.231,h,WHITE)
+    for i in range(8):
+        a = 8.50+i*1.29
+        for h in (4.51,8.89):
+            f.rect('东廊 · 玻璃隔间',a,a+1.27,-11.12,-10.91,h,h+3.29,GLASS[i%4])
+            f.rect('东廊 · 白铝梃',a,a+.054,-11.18,-10.86,h,h+3.38,WHITE)
+        f.box('东廊 · 暖光灯',a+.59,-12.53,8.43,.146,.137,.15,'#FFD088')
+    for h in (5.19,5.52,9.54,9.90):
+        f.rod('东廊 · 亮钢护栏',(8.52,-12.59,h),(18.91,-12.59,h),.039,z.SS,12)
     f.rect('东廊 · 灯带托板',7.11,16.33,-11.214,-10.839,8.402,8.51,z.STEEL)
     for i in range(10):
         f.box('东廊 · 廊灯',7.38+i*.952,-11.12,8.35,.135,.17,.14,'#F8D598')
@@ -239,20 +276,25 @@ def gallery(f):
 def forecourt(f):
     """Seven broad treads face the pedestrian crossing. Keep clear of traffic."""
     toe = -1.354
+    # Along the stair nosing the world axes advance equally. Moving up
+    # the seven steps takes pedestrians diagonally northwest to the portal.
+    def tile(label,s,d,h,w,l,dz,material):
+        pt=z.West.point(STAIR_X+(s-d)/sqrt(2), SOUTH+STAIR_N+(s+d)/sqrt(2), h)
+        f.m.box(label,pt,(w,l,dz),material,yaw=pi/4)
     for i in range(7):
-        x = -4.39 + .46*i
-        h = toe+(LANDING-toe)*(i+1)/7
-        a,b = -22.78+.14*i,-10.46-.078*i
-        f.rect('前阶 · 灰砖踏步',x,x+.46,a,b,-2.27,h,'#A99F94')
-        f.rect('前阶 · 米白踏鼻',x-.026,x+.055,a-.011,b+.009,h-.035,h+.004,'#D1C7B4')
-        for k in range(1,38):
-            y = a+(b-a)*k/38
-            f.box('前阶 · 砖缝',x+.21,y,h-.079,.431,.012,.165,'#81796D')
+        h=toe+(LANDING-toe)*(i+1)/7
+        t=i*.46
+        tile('前阶 · 灰砖踏步',STAIR_WIDTH*.5,t+.23,(h-2.27)/2,
+             STAIR_WIDTH,.46,h+2.27,'#998D81')
+        tile('前阶 · 米白踏鼻',STAIR_WIDTH*.5,t+.022,h-.019,
+             STAIR_WIDTH+.016,.077,.044,'#D4CCC2')
+        for k in range(1,46):
+            tile('前阶 · 砖缝',STAIR_WIDTH*k/46,t+.21,h-.079,.013,.435,.166,'#645D57')
     # Red brick path runs past the main hall and returns on the east.
-    f.rect('前场 · 临街红砖',-8.61,-4.384,-29.54,20.56,-3.76,toe,'#AC7361')
-    f.rect('前场 · 东侧红砖',-4.4,18.3,-29.52,-23.43,-3.79,toe-.006,'#A96F5B')
+    f.rect('前场 · 临街红砖',-8.61,-4.384,-29.54,20.56,-3.76,toe,'#985F53')
+    f.rect('前场 · 东侧红砖',-4.4,18.3,-29.52,-25.46,-3.79,toe-.006,'#A96F5B')
     # Tile the little returns to either side of the flaring stair.
-    f.rect('前场 · 阶脚垫层',-4.394,-1.14,-23.45,-10.36,-3.77,toe-.012,'#B36F5C')
+    f.rect('前场 · 阶脚垫层',-4.394,9.63,-25.47,-10.36,-3.77,toe-.012,'#B36F5C')
     f.rect('前场 · 门前地坪',-4.393,.127,-10.45,20.57,-2.15,toe-.005,'#B77C67')
     for i in range(9):
         f.box('前场 · 纵缝',-8.42+i*.451,-4.48,toe+.001,.014,49.8,.005,'#855744')
@@ -269,16 +311,20 @@ def forecourt(f):
             x=-2.84+i*.436
             h=toe+(LANDING-toe)*(i+1)/7
             f.rod('门厅 · 护栏', (x,y,h-.04),(x,y,h+1.),.027,z.SS)
-    for y in (-23.67,-8.01):
+    for y in (-8.01,):
         f.rect('前场 · 花池底托',-3.36,-1.7,y-2.21,y+2.21,-1.83,-.754,z.CHINA)
-    # Glazed door at pavement level just left of the lettering.
-    f.rect('南侧 · 小门',-.082,.117,15.73,18.94,-1.382,2.57,'#47585D')
-    for y in (15.69,17.335,18.98):
-        f.box('南侧 · 小门立框',-.11,y,.63,.11,.098,4.091,METAL)
-    f.box('南侧 · 小门雨棚',-.576,17.34,2.71,1.46,3.86,.137,WHITE)
-    # Tall flagpole next to the blue wall in the 2025 footage.
-    f.rod('门前 · 旗杆',(-3.87,-9.89,toe-.01),(-3.87,-9.89,19.7),.071,z.SS,16)
-    f.rod('门前 · 杆座',(-3.87,-9.89,toe-.04),(-3.87,-9.89,-.91),.146,z.STEEL,16)
+    # Slender silver post at the inside end of the diagonal stair.
+    f.rod('门前 · 旗杆',(-3.28,-17.12,toe-.01),(-3.28,-17.12,17.72),.075,z.SS,16)
+    f.rod('门前 · 杆座',(-3.28,-17.12,toe-.04),(-3.28,-17.12,-.91),.146,z.STEEL,16)
+    f.rect('门前 · 白砖矮池',-3.34,-1.23,-16.92,-10.15,-1.83,-.429,z.CHINA)
+    f.rect('门前 · 矮池覆土',-3.22,-1.35,-16.77,-10.29,-.46,-.381,z.SOIL)
+    for i in range(4):
+        f.rect('门前 · 瓷砖横缝',-3.362,-3.328,-16.914,-10.155,
+               -.56-i*.184,-.547-i*.184,z.STONE)
+    for i in range(39):
+        f.box('门前 · 瓷砖竖缝',-3.347,-16.88+i*.171,-.891,.019,.012,.90,z.STONE)
+    for i in range(3):
+        z.palm(f,-2.21,-11.12-1.88*i,-.396,4.44+i*.52,.27,119+i)
 
 
 def build(m, *, south_sign=True):
@@ -292,25 +338,25 @@ def build(m, *, south_sign=True):
     gallery(f)
     f.rect('外梯 · 窗下白砖',6.879,11.43,-10.988,-10.642,LANDING-.02,5.36,WHITE)
     glazing(z.West(m),'东',31.54,-27.98,-23.44,1,((5.36,8.04),(9.73,12.25)))
-    f.rect('外梯 · 蓝墙内衬',3.61,6.919,-10.982,-10.563,LANDING-.04,13.31,'#126E91')
+    f.rect('外梯 · 蓝墙内衬',3.61,6.919,-10.982,-10.563,LANDING-.04,13.31,'#1881A7')
     z.tower_skin(f, original=False)
     # The blue return extends over the stair, stopping at the first
     # visible glazing. Omit the panels underneath this portion of the wall.
-    f.rect('蓝塔 · 蓝色侧墙',.804,6.94,-11.018,-10.963,.094,17.947,'#116D90')
-    f.rect('蓝塔 · 蓝色山墙',3.61,6.94,-10.982,-6.01,13.112,17.963,'#126E91')
-    f.rect('蓝塔 · 顶部折边',.78,6.98,-11.045,-10.912,17.94,18.13,METAL)
+    f.rect('蓝塔 · 蓝色侧墙',.804,8.48,-11.018,-10.963,.094,17.947,'#1686B1')
+    f.rect('蓝塔 · 蓝色山墙',3.61,8.48,-10.982,-6.01,13.112,17.963,'#1881A7')
+    f.rect('蓝塔 · 顶部折边',.78,8.52,-11.045,-10.912,17.94,18.13,METAL)
     for i in range(4):
-        f.box('蓝塔 · 顶层横窗',1.5+i*1.53,-11.034,17.22,1.48,.072,1.17,'#B9CBD3')
+        f.box('蓝塔 · 顶层横窗',1.77+i*1.92,-11.034,17.22,1.868,.072,1.17,'#B9CBD3')
     for i in range(2):
-        f.box('蓝塔 · 横窗压条',3.84,-11.078,16.62+i*1.21,6.22,.046,.05,'#627B84')
+        f.box('蓝塔 · 横窗压条',4.64,-11.078,16.62+i*1.21,7.79,.046,.05,'#627B84')
     forecourt(f)
     z.palm_box(f,-8.01,-.21,4.334,53)
-    z.palm_box(f,-23.67,-.06,4.426,74)
+    f.rect('东廊 · 回折花台',7.64,17.83,-28.65,-25.34,-1.83,.06,WHITE)
     for i in range(2):
-        x=1.98+4.33*i
+        x=9.54+5.41*i
         f.rect('东廊 · 花池',x-1.11,x+1.11,-25.32,-23.55,-1.46,.31,z.CHINA)
         f.rect('东廊 · 花土',x-.99,x+.99,-25.24,-23.64,.299,.34,z.SOIL)
-        z.palm(f,x,-24.37,.33,7.91+i*.92,.39,87+i)
+        z.palm(f,x,-24.37,.33,9.70+i*.92,.39,87+i)
 
 
 if __name__ == '__main__':
@@ -319,7 +365,7 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, help='Write one isolated site in scene.py format')
     parser.add_argument('--eastapproach', action='store_true',
-                        help='Omit the south letters for tests with a separate title layer')
+                        help='Omit the east return lettering for tests with a separate title layer')
     args = parser.parse_args()
     collector = MeshCollector()
     collector.district = 'taishan'
