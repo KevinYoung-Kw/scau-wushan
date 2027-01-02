@@ -926,7 +926,7 @@ export class Phone{
       const value=settings[id]
       const pressed='on' in value?' aria-pressed="'+value.on+'"':''
       return '<button class="row" data-action="'+id+'"'+pressed+'>'+ico(icon)+
-        '<span><b>'+title+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+tag(this.preferenceLabel(value))+'</button>'
+        '<span><b>'+title+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</span>'+tag(this.preferenceLabel(value))+'</button>'
     }
     const personal='<div class="system-options"><button class="row" data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
       '<button class="row" data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div>'
@@ -939,7 +939,7 @@ export class Phone{
       row('cinema','film','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
       setting('sound','sound','音效')+
       setting('assist','target','投篮瞄准辅助')+
-      setting('quality','monitor','画质')+
+      setting('quality','monitor','画质',view.gpu?.hint??'')+
       setting('minimap','locate','小地图',view.compact?'':'Z')+
       setting('interface','eye','界面提示')
     const more=row('help','keys','操作指南')+row('worlds','compass','选择世界')+

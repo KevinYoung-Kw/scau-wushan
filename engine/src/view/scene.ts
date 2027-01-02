@@ -32,6 +32,7 @@ import {G,HZ,type TravelState} from '../kernel/protocol'
 import {landingBrace} from './landing'
 import {Journey} from './journey'
 import {FirstUse} from './firstUse'
+import {readGpu,type GpuInfo} from './gpu'
 import type {Transit} from './transit'
 import {frameHandset} from './handsetFrame'
 import {Presentation} from './presentation'
@@ -226,6 +227,7 @@ export class View{
   zoom:number=walkFrame.distance
   scale=1
   readonly software:boolean
+  readonly gpu:GpuInfo
   private lastSpeed=0
   private acceleration=0
   private camD=5.4
@@ -464,8 +466,9 @@ export class View{
     this.presentation=new Presentation(w)
     const gl=canvas.getContext('webgl2',{antialias:!compact,alpha:false,powerPreference:'high-performance'})
     if(!gl)throw Error('浏览器未提供 WebGL 2，请启用硬件加速')
-    const info=gl.getExtension('WEBGL_debug_renderer_info')
-    this.software=!!info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    const {gpu,software}=readGpu(gl,this.compact)
+    this.software=software
+    this.gpu=gpu
     const renderer=this.renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,powerPreference:'high-performance'})
     this.firstUse=new FirstUse(renderer)
     this.scale=this.software?.72:1
@@ -1793,6 +1796,6 @@ export class View{
   }
   get metrics(){
     const {render,memory}=this.renderer.info
-    return {driver:this.rideDriver.metrics,practicals:this.practicals.metrics,journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
+    return {driver:this.rideDriver.metrics,practicals:this.practicals.metrics,journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,gpu:this.gpu,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
   }
 }

@@ -1591,6 +1591,7 @@ export class HUD{
       const stats=v.metrics,hit=w.explain()
       c.diagnostic.textContent=[
         Math.round(this.fps)+' fps  '+stats.draws+' draws  '+(stats.triangles/1000).toFixed(1)+'k △',
+        ...(stats.gpu?.label?[stats.gpu.label+(stats.gpu.kind==='software'?' (软件渲染)':stats.gpu.kind==='integrated'?' (核显)':'')]:[]),
         'XYZ  '+a.p.map(n=>n.toFixed(2)).join('  '),
         w.def.version.slice(0,10)+'  t'+w.state.tick+'  #'+w.events.seq,
         hit?'阻挡  '+hit.id+'\n'+abbr(hit.source?.origin??hit.source?.file??''):a.grounded?'接地':'空中'
